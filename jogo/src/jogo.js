@@ -196,7 +196,7 @@ function comecarLouvor() {
 F.louvar = id => {
   const c = culto, m = MUSICAS[id], tp = 60 / m.bpm; c.musica = m; c.combina = id === CULTOS[c.tipo].musica; c.ritmo = m.notas.map(b => ({ t: (4 + b) * tp + .05 })); c.t0 = performance.now(); c.acertos = 0; c.janela = Math.min(R.janelaDoRitmo(s), tp * .42); c.pulso = tp;
   const tem = k => s.itens.some(i => i.t === k) && c.tot.musicos > 0; Som.louvor(m, 4 + m.notas.at(-1) + 3, { violao: tem('violao'), teclado: tem('teclado'), bateria: tem('bateria') });
-  gente.forEach(p => { p.modo = p.toca ? 'tocar' : 'louvar'; if (p.sentar) p.g.position.z = p.sentar.z - .12 * Math.cos(p.giro); }); heroi.modo = 'louvar';
+  gente.forEach(p => { p.modo = p.toca ? 'tocar' : 'louvar'; if (p.sentar) p.g.position.z = p.sentar.z - .36 * Math.cos(p.giro); }); heroi.modo = 'louvar';
   folha('louvor', `<div class="pista"><em></em>${c.ritmo.map(() => '<i></i>').join('')}</div><button class="grande forte" id="bate">Agora</button><p class="sub" id="ritmo" style="text-align:center">Prepare-se</p>`);
   c.els = [...$('folha').querySelectorAll('.pista i')]; $('bate').onpointerdown = e => { e.preventDefault(); bater(); };
 };
@@ -211,7 +211,7 @@ function sentar() { gente.forEach(p => { p.modo = p.toca || p.recebe ? 'parado' 
 
 // ---------- vigília e ceia ----------
 function comecarVisita(tipo) {
-  const P = M.plantaAtual(); sentar(); fechar(); M.telas(tipo === 'ceia' ? 'Santa Ceia' : 'Vigília de oração'); ir(0, P.palcoZ + .5); heroi.g.rotation.y = Math.PI; cam.yaw = Math.PI; cam.pitch = .55;
+  const P = M.plantaAtual(); sentar(); fechar(); M.telas(tipo === 'ceia' ? 'Santa Ceia' : 'Vigília de oração'); ir(0, P.palcoZ + .5); heroi.g.rotation.y = Math.PI; cam.yaw = Math.PI + .42; cam.pitch = .42;
   culto.visita = E.visita(tipo, gente, R.forcaArea(s, 'social') * 2, n => { culto.n.especial = n; culto.visita = null; heroi.modo = 'parado'; seguir_(); }); culto.seg = -1; modo('visita'); aviso(tipo === 'ceia' ? 'Passe perto das fileiras e sirva.' : 'Vá até as pessoas e ore junto.');
 }
 function passoVisita(dt, t) { const v = culto.visita; v.passo(dt, t); if (culto?.visita && Math.ceil(v.tempo) !== culto.seg) { culto.seg = Math.ceil(v.tempo); placar(); } }
@@ -309,9 +309,12 @@ function andar(dt) {
 
 // ---------- câmera ----------
 const qp = new T.Vector3(), ql = new T.Vector3();
+// a câmera encosta na parede em vez de atravessar; muito perto, sobe para não tapar a visão
+function dentro(P) { let k = 1; for (const [e, m] of [['x', P.x - .22], ['z', P.z - .22]]) { const d = qp[e] - ql[e]; if (Math.abs(qp[e]) > m && Math.abs(d) > .01) k = Math.min(k, Math.max(0, (Math.sign(d) * m - ql[e]) / d)); } if (k < 1) { const y = qp.y; qp.lerpVectors(ql, qp, Math.max(k, .12)); qp.y = Math.min(3.3, Math.max(qp.y, y - .2) + (1 - k) * .5); } }
 function filmar(dt, t, salto) {
   const P = M.plantaAtual(), g = heroi?.g.position, vertical = innerHeight > innerWidth, estreito = Math.min(1, innerWidth / innerHeight); let k = dt * 5;
-  if (fase === 'inicio') { const a = calmo ? .5 : Math.sin(t * .12) * .55 + .2; qp.set(Math.sin(a) * 7.5, 4.8, Math.cos(a) * 9); ql.set(0, .7, -.8); }
+  if (cam.fixa) { qp.set(...cam.fixa[0]); ql.set(...cam.fixa[1]); k = 1; }
+  else if (fase === 'inicio') { const a = calmo ? .5 : Math.sin(t * .12) * .55 + .2; qp.set(Math.sin(a) * 3.2, 2.5, P.z - .7); ql.set(0, 1, -P.z + 2.4); }
   else if (fase === 'arrumar') { const d = Math.max((P.z * 2 + 1) * .95, (P.x * 2 + 1) / estreito * .98); qp.set(0, d * .93, d * .42); ql.set(0, 0, .2); }
   else if (fase === 'louvor') { qp.set((calmo ? .6 : Math.sin(t * .25)) * 2.2, 2.9, P.palcoZ + (vertical ? 7.6 : 6)); ql.set(0, 1, P.palcoZ - .8); }
   else if (fase === 'batismo') { qp.set(.9, 3.5, P.palcoZ + 3.1); ql.set(-.05, .6, P.palcoZ + .5); }
@@ -319,35 +322,35 @@ function filmar(dt, t, salto) {
   else if (fase === 'imprevisto') { qp.set(2.4, 3.2, -P.z + 1); ql.set(0, .7, P.palcoZ + 2.8); }
   else if (fase === 'mensagem') { qp.set(culto?.k ? -1.7 : 1.7, 2.5, P.pulpito.z + 3.9); ql.set(0, 1.15, P.pulpito.z); }
   else if (fase === 'fim') { qp.set(2.4, 3.1, -P.z + .6); ql.set(0, .7, P.palcoZ + 2.6); }
-  else if (folhaAtual === 'roupas') { const a = heroi.g.rotation.y; qp.set(g.x - Math.sin(a + .35) * 3.3, g.y + 1.35, g.z - Math.cos(a + .35) * 3.3); ql.set(g.x, g.y + .98, g.z); }
-  else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; }
+  else if (folhaAtual === 'roupas') { const a = heroi.g.rotation.y; qp.set(g.x - Math.sin(a + .35) * 3.3, g.y + 1.35, g.z - Math.cos(a + .35) * 3.3); ql.set(g.x, g.y + .98, g.z); dentro(P); }
+  else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; dentro(P); }
+  if (fase !== 'arrumar') qp.y = Math.min(qp.y, 3.05); // abaixo das vigas
   k = salto ? 1 : Math.min(1, k); cam.pos.lerp(qp, k); cam.olha.lerp(ql, k); camera.position.copy(cam.pos); camera.lookAt(cam.olha);
   // a cena sobe ou vai para o lado para não ficar atrás da folha
   const f = $('folha'), lateral = innerWidth >= 900, ab = !f.hidden && fase !== 'livre' || folhaAtual === 'roupas' || fase === 'inicio', el = fase === 'inicio' ? $('comeco') : f;
   const ay = ab && !lateral ? el.offsetHeight / 2 : 0, ax = ab && lateral ? el.offsetWidth / 2 : 0; cam.desloca += (ay - cam.desloca) * k; cam.lado = (cam.lado || 0) + (ax - (cam.lado || 0)) * k;
   M.portaVisivel(); camera.setViewOffset(innerWidth, innerHeight, cam.lado, cam.desloca, innerWidth, innerHeight);
 }
-function medir() { M.render.setPixelRatio(Math.min(devicePixelRatio, nitidez)); M.render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 60 : 48; camera.updateProjectionMatrix(); }
-let nitidez = 2, lento = 0; addEventListener('resize', medir);
+function medir() { M.tamanho(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 60 : 48; camera.updateProjectionMatrix(); }
+addEventListener('resize', medir);
 
 // ---------- laço ----------
 let ult = performance.now();
 function quadro(agora) {
   requestAnimationFrame(quadro); const real = (agora - ult) / 1000, dt = Math.min(.05, Math.max(0, real)), t = agora / 1000; ult = agora;
-  if (real > .034 && real < .3) lento++; else lento = Math.max(0, lento - .5); if (lento > 90 && nitidez > 1) { nitidez = nitidez > 1.4 ? 1.25 : 1; lento = 0; medir(); }
   if (heroi && fase !== 'inicio') {
     if (fase === 'livre' || fase === 'acolhida' || (fase === 'visita' && culto.visita.ocupado <= 0)) andar(dt); if (fase === 'visita') passoVisita(dt, t); if (culto?.bat) { culto.bat.passo(dt, t); const b = $('nivel'); if (b) b.style.width = culto.bat.nivel * 100 + '%'; } if (culto?.cas) passoCerimonia(dt, t); if (fase === 'acolhida') passoAcolhida(dt); if (fase === 'louvor') passoLouvor();
     const c = contexto(); if (c?.[0] !== ctx?.[0] || !c !== $('acao').hidden) { $('acao').hidden = !c; if (c) $('acao').textContent = c[0]; } ctx = c;
     const [, a] = objetivo(); M.seta.visible = !!a && fase === 'livre'; if (a) { M.seta.position.set(a.x, 2.15 + Math.sin(t * 4) * .08, a.z); M.seta.rotation.y = t * 1.5; }
   }
   heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
-  filmar(dt, t); M.render.render(cena, camera);
+  filmar(dt, t); if (!window.__jogo?.cego) M.desenhar(dt, real);
 }
 
 // ---------- início ----------
 let quem = 0;
 function plateia() { gente.forEach(p => p.some()); gente = s.itens.slice(0, 4).map((i, k) => Object.assign(criar(aparencia(k * 91 + 7, k % 2 > 0), i.x, i.z), { modo: 'sentado' })); }
-function trocarQuem(i) { quem = i; [...$('quem').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); heroi?.some(); heroi = criar({ ...PERSONAGENS[i], roupa: ROUPAS.camisa }, 0, M.plantaAtual().prega.z, Math.PI); heroi.modo = 'pregar'; }
+function trocarQuem(i) { quem = i; [...$('quem').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); heroi?.some(); heroi = criar({ ...PERSONAGENS[i], fino: true, mulher: i % 2 > 0, roupa: ROUPAS.camisa }, 0, M.plantaAtual().prega.z, Math.PI); heroi.modo = 'pregar'; }
 function abrirInicio() { M.clima(); s = R.novoJogo($('nome').value.trim() || 'Casa Cheia'); modo('inicio'); M.seta.visible = false; $('acao').hidden = true; M.montarSala(s); plateia(); trocarQuem(quem); filmar(0, 0, true); }
 $('quem').innerHTML = PERSONAGENS.map((p, i) => `<button type="button" data-q="${i}">${p.nome}</button>`).join('');
 $('quem').onclick = e => { if (e.target.dataset.q) trocarQuem(+e.target.dataset.q); };
@@ -355,10 +358,13 @@ $('quem').onclick = e => { if (e.target.dataset.q) trocarQuem(+e.target.dataset.
 $('comeco').onsubmit = e => e.preventDefault();
 $('nome').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('jogar').click(); } };
 $('jogar').onclick = () => { Som.acordar(); document.activeElement?.blur(); s = R.novoJogo($('nome').value.trim() || 'Casa Cheia', quem); entrar(); aviso('Esta é a Salinha da Rua das Flores!'); };
-function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); }
+function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], fino: true, mulher: s.personagem % 2 > 0, roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); }
 
 medir();
 const guardado = carregar(); abrirInicio(); if (guardado) { s = guardado; entrar(); }
 $('jogar').disabled = false; $('jogar').textContent = 'Abrir as portas'; requestAnimationFrame(quadro);
 document.fonts?.load('800 40px "Baloo 2"').then(f => { if (f.length) { M.montarSala(s); M.telas(s.igreja); } }).catch(() => {});
-window.__jogo = { get s() { return s; }, get fase() { return fase; }, get heroi() { return heroi; }, get culto() { return culto; }, cam, ir, info: () => M.render.info.render, placar, montar: () => M.montarSala(s), bater };
+window.__jogo = { perto() { fase = 'foto'; camera.position.set(0, 0, 0); heroi.modo = 'parado'; gente.slice(0, 5).forEach((p, i) => { p.modo = 'parado'; p.sentar = null; p.g.position.set(-1 + i * .5, 0, 1 + (i % 2) * .15); p.g.rotation.y = Math.PI + (i - 2) * .12; }); ir(0, 2.2); heroi.g.position.x = 5; cam.fixa = [[0, 1.5, 3.1], [0, 1.12, 1]]; },
+  nivel: n => M.fixarNivel(n), cena(k) { // quadros prontos para conferir a imagem
+  s.itens.filter(i => ITENS[i.t].lugar).forEach((i, n) => gente.push(Object.assign(criar(aparencia(n * 91 + 7), i.x, i.z), { sentar: i, modo: 'sentado' }))); M.clima({ noite: 'noite', jovem: 'jovem' }[k] || 'dia'); ir(0, M.plantaAtual().prega.z); heroi.g.rotation.y = Math.PI; heroi.modo = k === 'mensagem' ? 'pregar' : 'louvar'; if (k !== 'mensagem') gente.forEach(p => { p.modo = 'louvar'; p.g.position.z -= .36; }); const z = M.plantaAtual().palcoZ; fase = 'foto'; cam.fixa = k === 'mensagem' ? [[1.7, 2.5, z + 3.1], [0, 1.15, z - .8]] : [[1.2, 2.7, z + 6.4], [0, 1, z - .8]]; },
+  get s() { return s; }, get fase() { return fase; }, get heroi() { return heroi; }, get culto() { return culto; }, cam, ir, info: () => M.render.info.render, placar, montar: () => M.montarSala(s), bater };

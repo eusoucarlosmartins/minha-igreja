@@ -1,7 +1,8 @@
 // Partes especiais dos cultos: vigília, ceia, batismo e casamento. Cada uma chama fim(nota de 0 a 1).
 import * as M from './mundo.js';
+import { reboco } from './visual.js';
 import { PEDIDOS, CERIMONIA } from './dados.js';
-import { unir } from './modelos.js';
+import { unir, B } from './modelos.js';
 const { T, cena } = M;
 const mistura = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 
@@ -32,9 +33,9 @@ export function visita(tipo, gente, extra, fim) {
 const ROUPA_BATISMO = { tipo: 'tunica', a: '#fbfbf5', b: '#fff', calca: '#e9ebe4' };
 export function batismo(pessoas, criarPessoa, apDe, fim) {
   const P = M.plantaAtual(), z = P.palcoZ + .62, tanque = new T.Group(); cena.add(tanque);
-  const B = (w, h, d) => new T.BoxGeometry(w, h, d);
+  
   tanque.add(unir([[B(2.3, .6, .08), '#2f7fb0', 0, .3, -.5], [B(2.3, .6, .08), '#3a91c4', 0, .3, .5], [B(.08, .6, 1), '#2f7fb0', -1.15, .3, 0], [B(.08, .6, 1), '#2f7fb0', 1.15, .3, 0], [B(2.38, .06, .14), '#f4f6f2', 0, .61, -.5], [B(2.38, .06, .14), '#f4f6f2', 0, .61, .5], [B(.14, .06, 1.1), '#f4f6f2', -1.15, .61, 0], [B(.14, .06, 1.1), '#f4f6f2', 1.15, .61, 0]]));
-  const agua = new T.Mesh(new T.PlaneGeometry(2.24, .96, 1, 1), new T.MeshLambertMaterial({ color: '#6cc6e4', transparent: true, opacity: .78 })); agua.rotation.x = -Math.PI / 2; agua.position.y = .5; tanque.add(agua); tanque.position.z = z;
+  const agua = new T.Mesh(new T.PlaneGeometry(2.24, .96, 1, 1), new T.MeshStandardMaterial({ color: '#3f9dbb', transparent: true, opacity: .72, roughness: .06, bumpMap: reboco, bumpScale: 1.5 })); agua.rotation.x = -Math.PI / 2; agua.position.y = .5; tanque.add(agua); tanque.position.z = z;
   const e = { i: 0, soma: 0, nivel: 0, segura: false, estado: 'espera', tanque, z, lista: pessoas };
   e.entrar = heroi => { const p = pessoas[e.i]; e.quem?.some(); e.quem = criarPessoa({ ...apDe(p), cracha: null, roupa: ROUPA_BATISMO }, .15, z, Math.PI / 2); e.quem.modo = 'orar'; heroi.g.position.set(-.5, 0, z - .1); heroi.g.rotation.y = -Math.PI / 2; heroi.modo = 'servir'; e.nivel = 0; e.estado = 'espera'; e.alvo = .6 + Math.random() * .22; return p; };
   e.pegar = () => { if (e.estado === 'espera') e.segura = true; };
@@ -52,14 +53,14 @@ export function casamento(noiva, noivo, criarPessoa, apDe, fim) {
   e.noivo = criarPessoa({ ...apDe(noivo), cracha: null, roupa: { tipo: 'terno', a: '#2b2f3a', b: '#ffffff', c: '#d9c7a1', calca: '#2b2f3a' } }, .5, z, Math.PI / 2);
   e.noiva = criarPessoa({ ...apDe(noiva), cracha: null, roupa: { tipo: 'noiva', a: '#fffdf6', b: '#ffffff', calca: '#fffdf6' } }, 0, P.z + 1, 0); e.noiva.modo = 'servir';
   const flor = [], cores = ['#f0a7b5', '#fbf3e2', '#e2552b'];
-  for (let i = 0; i < 9; i++) flor.push([new T.SphereGeometry(.05, 8, 6), cores[i % 3], Math.cos(i * 2.4) * .07, .93 + (i % 3) * .035, -.34 + Math.sin(i * 2.4) * .05]); e.noiva.g.add(unir(flor));
+  for (let i = 0; i < 9; i++) flor.push([new T.SphereGeometry(.05, 8, 6), cores[i % 3], Math.cos(i * 2.4) * .07, .93 + (i % 3) * .035, -.34 + Math.sin(i * 2.4) * .05]); const bq = unir(flor); bq.position.set(0, .15, -.02); e.noiva.g.add(bq);
   const arco = []; for (let i = 0; i <= 18; i++) { const a = Math.PI * i / 18; for (let q = 0; q < 2; q++) arco.push([new T.SphereGeometry(.11 + (i % 3) * .02, 8, 6), ['#3f8f4c', '#f0a7b5', '#fbf3e2', '#57a862'][(i + q) % 4], Math.cos(a) * 1.25 + q * .07, 1.25 + Math.sin(a) * .95, z - .75 + q * .1]); } for (const l of [-1, 1]) arco.push([new T.CylinderGeometry(.03, .03, 1.3, 8), '#f4f1e6', l * 1.25, .65, z - .72]);
   e.arco = unir(arco); cena.add(e.arco);
   e.opcoes = () => mistura([CERIMONIA[e.k], ...mistura(CERIMONIA.filter((c, i) => i !== e.k)).slice(0, 2)]);
   e.escolher = t => { const ok = t === CERIMONIA[e.k]; if (!ok) { e.erros++; return false; } if (e.k === 0) e.noiva.rota = [[-.5, z]]; if (e.k === 4) e.festa = true; e.k++; return true; };
   e.chegou = () => { e.noiva.g.rotation.y = -Math.PI / 2; e.noiva.modo = 'servir'; };
   e.passo = (dt, t) => { if (e.festa && confetes.length < 70) { const m = new T.Mesh(new T.PlaneGeometry(.07, .07), new T.MeshBasicMaterial({ color: ['#f6c650', '#f0a7b5', '#ffffff', '#e2552b'][confetes.length % 4], side: T.DoubleSide })); m.position.set((Math.random() - .5) * 3.4, 3 + Math.random(), z + (Math.random() - .4) * 2); cena.add(m); confetes.push(m); } confetes.forEach((m, i) => { if (m.position.y > .05) { m.position.y -= dt * (.7 + i % 5 * .12); m.rotation.x = t * 3 + i; m.rotation.y = t * 2 + i; } }); };
-  e.limpar = () => { e.noiva.some(); e.noivo.some(); e.arco.removeFromParent(); confetes.forEach(m => m.removeFromParent()); };
+  e.limpar = () => { e.noiva.some(); e.noivo.some(); for (const m of [e.arco, bq, ...confetes]) { m.removeFromParent(); m.geometry.dispose(); } confetes.forEach(m => m.material.dispose()); };
   e.fim = () => { e.limpar(); fim(Math.max(.1, 1 - e.erros * .18)); };
   return e;
 }
