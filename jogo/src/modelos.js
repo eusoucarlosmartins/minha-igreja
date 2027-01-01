@@ -76,7 +76,7 @@ export const MOVEIS = {
   // balcão com painel: mostra só o que há em estoque
   lojinha: () => {
     const q = id => vitrine[id] || 0, L = [[B(1.56, .05, .5), madeira, 0, .92, .04], [B(1.5, .86, .44), '#1f5a52', 0, .46, .04], [B(1.52, .06, .46), escura, 0, .03, .04], [B(1.56, 1.2, .04), escura, 0, 1.52, -.27], [B(1.5, 1.14, .02), '#e8dcc2', 0, 1.52, -.245], [C(.012, .012, 1.44, 8), metal, 0, 2, -.19, 0, 0, 1.57]], artes = [];
-    const cam = Object.keys(PRODUTOS).filter(id => ROUPAS[id] && q(id)).slice(0, 6), vao = Math.min(.36, 1.42 / Math.max(1, cam.length)), k = Math.min(1, vao / .3);
+    const cam = Object.keys(PRODUTOS).filter(id => ROUPAS[id] && q(id)).slice(0, 6), vao = Math.min(.36, 1.42 / Math.max(1, cam.length)), k = Math.min(1, vao / .41);
     cam.forEach((id, i) => { const r = ROUPAS[id], x = (i - (cam.length - 1) / 2) * vao, y = 1.97 - .22 * k, z = -.19, m = a => a.map(([u, v]) => [u * k, v * k]);
       const s = new T.Shape(m([[-.07, .2], [-.19, .13], [-.15, .04], [-.115, .07], [-.115, -.22], [.115, -.22], [.115, .07], [.15, .04], [.19, .13], [.07, .2], [.03, .175], [-.03, .175]]).map(a => new T.Vector2(...a)));
       L.push([new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 }), r.a, x, y, z], [new T.TorusGeometry(.02, .004, 5, 12), metal, x, y + .2 * k + .012, z + .01]);

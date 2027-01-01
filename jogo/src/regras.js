@@ -216,7 +216,8 @@ export function ocupar(s, id, modo) {
   s.caixa -= custoOcupar(s, id, modo);
   const dz = ESPACOS[id].z - ESPACOS[s.espaco].z;
   s.itens.forEach(i => { i.z -= dz; }); // a arrumação acompanha o altar
-  s.espaco = id; s.proprio = modo === 'comprar';
+  s.espaco = id; const b = s.itens.find(i => i.t === 'lojinha'); if (b) { s.itens.splice(s.itens.indexOf(b), 1); s.itens.push(acharVaga(s, 'lojinha') || b); } // o balcão volta a encostar na parede
+  s.proprio = modo === 'comprar';
   return '';
 }
 

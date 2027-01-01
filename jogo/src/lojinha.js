@@ -9,6 +9,9 @@ export const PRODUTOS = {
   biblia: { nome: 'Bíblia',               grupo: 'Outros produtos', custo: 22, venda: 32, gosto: 1 },
   caneca: { nome: 'Caneca',               grupo: 'Outros produtos', custo: 9,  venda: 18, gosto: 1.2 },
 };
+// nas frases, a camiseta nunca vira só o versículo
+export const falar = id => ROUPAS[id] && id !== 'cIgreja' ? `camiseta “${PRODUTOS[id].nome}”` : id === 'biblia' ? 'Bíblia' : PRODUTOS[id].nome.toLowerCase();
+export function resumo(v) { const c = Object.entries(v.itens), n = c.filter(([id]) => ROUPAS[id]).reduce((a, [, q]) => a + q, 0), pl = { bone: 'bonés', livro: 'livros', biblia: 'Bíblias', caneca: 'canecas' }, um = { bone: 'boné', livro: 'livro', biblia: 'Bíblia', caneca: 'caneca' }; return [n && `${n} ${n > 1 ? 'camisetas' : 'camiseta'}`, ...c.filter(([id]) => pl[id]).map(([id, q]) => `${q} ${q > 1 ? pl[id] : um[id]}`)].filter(Boolean).join(', '); }
 export const novaLojinha = () => ({ estoque: {}, vendidos: {}, total: 0 });
 export const temLojinha = s => s.itens.some(i => i.t === 'lojinha');
 export const qtd = (s, id) => s.lojinha?.estoque[id] || 0;

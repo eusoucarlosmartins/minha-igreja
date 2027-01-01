@@ -18,8 +18,10 @@ const ARTES = {
   igreja(g) { g.lineWidth = 13; g.lineJoin = 'round'; g.beginPath(); g.moveTo(136, 276); g.lineTo(136, 170); g.lineTo(256, 76); g.lineTo(376, 170); g.lineTo(376, 276); g.stroke(); g.beginPath(); g.moveTo(256, 262); g.bezierCurveTo(168, 204, 206, 138, 256, 180); g.bezierCurveTo(306, 138, 344, 204, 256, 262); g.fill(); // casa com um coração
     linha(g, igreja, 364, 440, 86); linha(g, 'aqui é família', 424, 300, 46, LETRA, 500); }
 };
+// a letra do jogo pode chegar depois do desenho: refaz no mesmo lugar
+export function redesenhar() { for (const m of feitas.values()) for (const q of m.values()) q.userData.refaz(); }
 export function estampa(nome, tinta) {
   let m = feitas.get(nome); if (!m) feitas.set(nome, m = new Map()); if (m.has(tinta)) return m.get(tinta);
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); g.fillStyle = g.strokeStyle = '#fff'; g.textAlign = 'center'; g.lineCap = 'round'; ARTES[nome](g);
-  const t = new T.CanvasTexture(c); t.anisotropy = 8; const q = new T.MeshStandardMaterial({ color: tinta, alphaMap: t, transparent: true, depthWrite: false, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); m.set(tinta, q); return q;
+  const t = new T.CanvasTexture(c); t.anisotropy = 8; const q = new T.MeshStandardMaterial({ color: tinta, alphaMap: t, transparent: true, depthWrite: false, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); q.userData = { refaz() { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#fff'; ARTES[nome](g); t.needsUpdate = true; } }; m.set(tinta, q); return q;
 }

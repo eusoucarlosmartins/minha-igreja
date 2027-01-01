@@ -87,6 +87,10 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const sem = media('camisa'), com = media('cFe'); console.log('loja com 25 presentes: vendas', sem[1].toFixed(1), 'lucro', Math.round(sem[2]), '| vestindo o modelo:', com[1].toFixed(1), 'lucro', Math.round(com[2]), '| desse modelo', sem[0].toFixed(2), '→', com[0].toFixed(2)); assert.ok(com[0] > sem[0] * 1.8 && com[1] > sem[1] && com[1] < sem[1] * 1.6);
   assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
+{ // mudança com balcão: continua encostado na parede, com o estoque; frases não confundem camiseta com versículo
+  const s = R.novoJogo('x', 0, sorteio(3)); Object.assign(s, { caixa: 5000, membros: 20, comunhao: 80 }); s.itens.push(R.acharVaga(s, 'lojinha')); L.comprarLote(s, 'cFe'); assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); const b = s.itens.filter(i => i.t === 'lojinha'); assert.equal(b.length, 1); assert.ok(R.cabe(s, b[0], b[0])); assert.ok(Math.abs(Math.abs(b[0].x) - R.planta('salao').x) < .7); assert.equal(L.qtd(s, 'cFe'), 5);
+  assert.equal(L.resumo({ itens: { cFe: 2, cLuz: 1, biblia: 1, caneca: 3 } }), '3 camisetas, 1 Bíblia, 3 canecas'); for (const id of Object.keys(L.PRODUTOS)) assert.ok(L.falar(id));
+}
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
   const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
   const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;
