@@ -1,6 +1,7 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
 import { CANCOES } from '../src/cancoes.js';
 import { existsSync } from 'node:fs';
+import { PALAVRA } from '../src/palavra.js';
 import * as PA from '../src/pastores.js';
 import * as MA from '../src/marca.js';
 import * as L from '../src/lojinha.js';
@@ -45,6 +46,8 @@ assert.equal(s0.acoes, 0); assert.ok(R.agir(s0, 'convidar'), 'sem tempo');
   R.completar(velho); assert.equal(R.paraBatizar(velho).length, 0); R.fecharCulto(velho, R.chamarPovo(velho), { acolhida: 1, louvor: 1, mensagem: 1 });
 }
 TEMAS.forEach(t => assert.equal(t.op.length, 3));
+// toda mensagem tem o trecho da Bíblia, e o trecho curto sai palavra por palavra do completo
+for (const t of TEMAS) for (const o of t.op) { const p = PALAVRA[o]; assert.ok(p?.length === 4, o); assert.ok(p[2].replace(/[“”]/g, '').includes(p[1].replace(/^…|…$/g, '').replace(/[“”]/g, '')), o); assert.ok(p[1].length <= 100 && p[2].length <= 400, o); }
 Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined : r.preco >= 0));
 { // quem chega contorna os móveis: com corredor, sem corredor e com cadeiras viradas
   const atravessa = (s, rota) => { const L = [...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(R.caixaDe)]; let n = 0; for (let i = 1; i < rota.length - 1; i++) { const [a, b] = [rota[i - 1], rota[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(d / .03); for (let k = 0; k <= m; k++) { const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; if (L.some(f => Math.abs(x - f.x) < f.w / 2 + .05 && Math.abs(z - f.z) < f.d / 2 + .05)) n += .03; } } return n; };

@@ -11,6 +11,7 @@ import * as C from './cantina.js';
 import { CANCOES } from './cancoes.js';
 import * as L from './lojinha.js';
 import * as PA from './pastores.js';
+import { PALAVRA } from './palavra.js';
 import { criarTurno } from './turno.js';
 import * as BR from './bairro.js';
 import { criarRua } from './rua.js';
@@ -441,14 +442,17 @@ function comecarMensagem(k) {
   if (!k) { modo('mensagem'); const P = M.plantaAtual(); ir(0, P.prega.z); heroi.g.rotation.y = Math.PI; sentar(); M.telas('Mensagem'); }
   heroi.modo = 'parado'; const tm = culto.temas[k]; let op = tm.op.map((t, i) => ({ t, ok: !i })); if (s.preparo) op.splice(1 + Math.floor(Math.random() * 2), 1); op.sort(() => Math.random() - .5);
   culto.k = k; culto.op = op;
-  folha('msg', topo('Mensagem', false) + `<p>${tm.caso}</p><p class="sub">O que falar hoje?${s.preparo ? ' Você se preparou: uma opção errada saiu.' : ''}</p><div class="opcoes">${op.map((o, i) => `<button data-f="pregar" data-v="${i}">${o.t}</button>`).join('')}</div>`);
+  folha('msg', topo('Mensagem', false) + `<p>${tm.caso}</p><p class="sub">O que falar hoje?${s.preparo ? ' Você se preparou: uma opção errada saiu.' : ''}</p><div class="opcoes">${op.map((o, i) => `<button data-f="pregar" data-v="${i}"><i>${PALAVRA[o.t][0]}</i><b>${o.t.replace(/ \(.*/, '')}</b><q>${PALAVRA[o.t][1]}</q><small>Fala sobre ${PALAVRA[o.t][3]}</small></button>`).join('')}</div>`);
 }
+// o trecho completo fica na tela até tocar em Continuar
+const trecho = t => { const [ref, , todo, fala] = PALAVRA[t]; return `<blockquote class="biblia"><b>${ref}</b><p>${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`; };
 F.pregar = i => {
-  const o = culto.op[i]; if (culto.respondeu) return; culto.respondeu = true; if (o.ok) culto.n.mensagem += 1 / culto.temas.length; else culto.n.mensagem += .24 / culto.temas.length;
-  $('folha').querySelectorAll('.opcoes button').forEach((b, k) => { b.disabled = true; b.style.opacity = 1; b.className = culto.op[k].ok ? 'certo' : k === +i ? 'errado' : ''; });
-  heroi.modo = 'pregar'; M.telas(o.t); o.ok ? Som.fx.bom() : Som.fx.ruim(); gente.filter(p => p.sentar).slice(0, 4).forEach((p, k) => setTimeout(() => culto && balao(p, o.ok ? ['Amém', 'Eu precisava ouvir isso', 'Glória a Deus', 'É verdade'][k] : ['Hum…', 'Não entendi bem', '…', 'Hum…'][k]), 300 + k * 350));
-  setTimeout(() => { culto.respondeu = false; if (culto.k + 1 < culto.temas.length) comecarMensagem(culto.k + 1); else seguir_(); }, 2600);
+  const o = culto.op[i]; if (!o || culto.respondeu) return; culto.respondeu = true; culto.n.mensagem += (o.ok ? 1 : .24) / culto.temas.length;
+  heroi.modo = 'pregar'; M.telas(PALAVRA[o.t][0]); o.ok ? Som.fx.bom() : Som.fx.ruim(); gente.filter(p => p.sentar).slice(0, 4).forEach((p, k) => setTimeout(() => culto && balao(p, o.ok ? ['Amém', 'Eu precisava ouvir isso', 'Glória a Deus', 'É verdade'][k] : ['Hum…', 'Preciso pensar nisso', '…', 'Hum…'][k]), 300 + k * 350));
+  const certa = culto.temas[culto.k].op[0];
+  folha('palavra', topo(o.ok ? 'A palavra certa para hoje' : 'Uma boa palavra, para outro dia', false) + trecho(o.t) + (o.ok ? '' : `<p>Para o que a igreja vive hoje, esta ajudaria mais:</p>${trecho(certa)}`) + '<div class="botoes"><button class="forte grande" data-f="amemPalavra">Continuar</button></div>');
 };
+F.amemPalavra = () => { if (fase !== 'mensagem' || !culto?.respondeu) return; culto.respondeu = false; if (culto.k + 1 < culto.temas.length) comecarMensagem(culto.k + 1); else seguir_(); };
 function encerrar() {
   const pronta = R.metaCumprida(s); gente.forEach(p => { if (p.modo === 'sentado') p.modo = 'sentado'; }); heroi.modo = 'orar';
   const f = R.fecharCulto(s, culto.povo, culto.n); fase = 'fim'; vitrineNova(); salvar(); Som.fx.festa(); M.telas(s.igreja);

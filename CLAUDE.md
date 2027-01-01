@@ -5,6 +5,7 @@ Jogo em terceira pessoa de gestão de uma igreja evangélica fictícia. Celular 
 ## Regras que não mudam
 - **Publicar só com o ok do Carlos, a cada versão.** O site sai da pasta `docs/` da `main`. Publicar é rodar `npm run site` e levar só a pasta `docs/` para a `main`. O ok de uma versão não vale para a próxima.
 - Nada é pago, apagado ou enviado para fora sem aprovação. Senhas e chaves nunca no chat nem no repositório, que é público.
+- **O jogo existe para ensinar e transmitir a Palavra.** Mensagens mostram o trecho da Bíblia (`palavra.js`, Bíblia Portuguesa Mundial, domínio público), copiado sem mudar as palavras.
 - Tom respeitoso com a fé. Não vender bênção, milagre ou oração. Sem caixa-surpresa paga.
 - Sem marcas, igrejas ou pessoas reais. Código de terceiros só depois de revisado.
 - Diga sempre o que não foi testado.
