@@ -149,3 +149,6 @@ export const VISITAS = [
   { quem: 'Dona Iracema', fala: 'A cirurgia foi bem, mas ainda ando devagar.', boa: 'Combinar quem faz as compras dela', outra: 'Desejar melhoras na porta' },
   { quem: 'Cláudia', fala: 'Este ano perdi minha mãe. Tem dia que pesa.', boa: 'Ficar junto, em silêncio, e orar', outra: 'Dizer que o tempo cura' },
 ];
+
+// reforma do salão: paredes escuras, painel de LED e luzes de palco
+export const REFORMA = { nome: 'Ambiente moderno', preco: 1800, louvor: 14, conforto: 6 };

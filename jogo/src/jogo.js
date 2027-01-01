@@ -1,6 +1,6 @@
 // Liga tudo: entrada, câmera, fluxo da semana, culto e telas.
 import * as R from './regras.js';
-import { ITENS, ROUPAS, PERSONAGENS, ESPACOS, CIDADES, QUALIDADES, AREAS, NOTA_BOA, CULTOS, MUSICAS } from './dados.js';
+import { ITENS, ROUPAS, PERSONAGENS, ESPACOS, CIDADES, QUALIDADES, AREAS, NOTA_BOA, CULTOS, MUSICAS, REFORMA } from './dados.js';
 import * as M from './mundo.js';
 import { Pessoa, aparencia, camisetasDoPovo, arrumarVitrine } from './modelos.js';
 import * as Som from './som.js';
@@ -95,8 +95,9 @@ function loja() {
   const g = {}; for (const [id, d] of Object.entries(ITENS)) (g[d.grupo] ||= []).push([id, d]);
   const efeito = d => [d.lugar && '1 lugar', d.louvor && `louvor +${d.louvor}`, d.conforto && `conforto +${d.conforto}`, d.acolhida && `acolhida +${d.acolhida}`, d.instrumento && 'precisa de alguém do louvor', d.unico && 'vende produtos depois do culto'].filter(Boolean).join(', ');
   const tem = t => s.itens.filter(i => i.t === t).length;
-  folha('loja', topo('Comprar') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Lugares: ${R.totais(s).lugares}.</p>` + Object.entries(g).map(([n, l]) => `<h3>${n}</h3><div class="lista">` + l.map(([id, d]) => `<div class="item"><span><b>${d.nome}</b><small>${efeito(d)}${tem(id) ? `. Você tem ${tem(id)}` : ''}</small></span><button data-f="comprar" data-v="${id}" ${s.caixa < d.preco || (d.unico && tem(id)) ? 'disabled' : ''}>${rs(d.preco)}</button></div>`).join('') + '</div>').join(''));
+  folha('loja', topo('Comprar') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Lugares: ${R.totais(s).lugares}.</p><h3>Reforma</h3><div class="lista"><div class="item"><span><b>${REFORMA.nome}</b><small>${s.reformado ? 'O som e a luz ficam nos dois visuais' : `Parede escura, painel de LED e luzes de palco. Louvor +${REFORMA.louvor}, conforto +${REFORMA.conforto}`}</small></span><button data-f="reforma" ${!s.reformado && s.caixa < REFORMA.preco ? 'disabled' : ''}>${s.reformado ? (s.ambiente === 'moderno' ? 'Ver clássico' : 'Ver moderno') : rs(REFORMA.preco)}</button></div></div>` + Object.entries(g).map(([n, l]) => `<h3>${n}</h3><div class="lista">` + l.map(([id, d]) => `<div class="item"><span><b>${d.nome}</b><small>${efeito(d)}${tem(id) ? `. Você tem ${tem(id)}` : ''}</small></span><button data-f="comprar" data-v="${id}" ${s.caixa < d.preco || (d.unico && tem(id)) ? 'disabled' : ''}>${rs(d.preco)}</button></div>`).join('') + '</div>').join(''));
 }
+F.reforma = () => { const nova = !s.reformado, e = R.reformar(s); if (e) return aviso(e); M.montarSala(s); M.telas(s.igreja); nova ? Som.fx.festa() : Som.fx.toque(); fechar(); salvar(); aviso(nova ? 'Reforma pronta! Salão de cara nova.' : s.ambiente === 'moderno' ? 'Ambiente moderno' : 'Ambiente clássico'); };
 // ---------- loja da igreja ----------
 function vitrineNova() { arrumarVitrine(s.lojinha?.estoque); camisetasDoPovo(L.noCorpo(s)); const i = s.itens.find(i => i.t === 'lojinha'); if (i) M.trocarItem(i); }
 function lojinha() {

@@ -102,6 +102,9 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const q = R.novoJogo('x', 0, sorteio(3)); q.cantina = C.novaCantina(); const n0 = C.clientes(q); C.mudarPreco(q.cantina, 'cafe', 3); assert.equal(C.precoDe(q.cantina, 'cafe'), 10); assert.ok(C.clientes(q) < n0); q.cantina.melhorias.coado = 1; assert.equal(C.precoDe(q.cantina, 'cafe'), 13);
   const ren = d => { const z = C.novaCantina(); const w = { confianca: 50, cantina: z }; if (d) for (const t of Object.keys(C.PRODUTOS)) C.mudarPreco(z, t, d); return C.clientes(w) * Object.keys(C.PRODUTOS).reduce((a, t) => a + C.precoDe(z, t) * 1.35 / 3, 0); }; console.log('cantina por expediente: −2', Math.round(ren(-2)), '| justo', Math.round(ren(0)), '| +3', Math.round(ren(3))); assert.ok(ren(3) < ren(0) * 1.05);
 }
+{ // reforma: paga uma vez, melhora o louvor e o visual vai e volta de graça
+  const s = R.novoJogo('x', 0, sorteio(3)), a = R.totais(s).louvor; assert.ok(R.reformar(s)); s.caixa = 2000; assert.equal(R.reformar(s), ''); assert.equal(s.caixa, 200); assert.equal(R.totais(s).louvor, a + 14); R.reformar(s); assert.equal(s.ambiente, 'classico'); assert.equal(s.caixa, 200); assert.equal(R.totais(s).louvor, a + 14);
+}
 { // logo: combinação inválida é ignorada
   assert.equal(MA.valida({ simbolo: 'x', letra: 'forte', cor: 'rio' }), null); assert.ok(MA.valida(MA.PADRAO));
 }

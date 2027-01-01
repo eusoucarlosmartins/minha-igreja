@@ -7,14 +7,14 @@ export const LETRAS = {
   leve:     { nome: 'Leve',     f: R, peso: 400, e: 1, maiuscula: true, solta: .14 },
 };
 export const CORES = {
-  rio:    { nome: 'Verde-água', fundo: '#14544f', tinta: '#fff3d6' },
-  noite:  { nome: 'Preto',      fundo: '#17171a', tinta: '#ffffff' },
-  sol:    { nome: 'Amarelo',    fundo: '#f2c230', tinta: '#1b1a17' },
-  vinho:  { nome: 'Vinho',      fundo: '#5c1320', tinta: '#fbe9dc' },
-  brasa:  { nome: 'Laranja',    fundo: '#dd5a24', tinta: '#fff6ea' },
-  ceu:    { nome: 'Azul',       fundo: '#1d3f78', tinta: '#f5f0df' },
-  areia:  { nome: 'Areia',      fundo: '#eee3cd', tinta: '#4a2f22' },
-  lilas:  { nome: 'Roxo',       fundo: '#4b2c6b', tinta: '#f8e7b8' },
+  rio:    { nome: 'Verde-água', fundo: '#14544f', tinta: '#fff3d6', luz: '#3fd6bb' },
+  noite:  { nome: 'Preto',      fundo: '#17171a', tinta: '#ffffff', luz: '#dfe8ff' },
+  sol:    { nome: 'Amarelo',    fundo: '#f2c230', tinta: '#1b1a17', luz: '#ffc62e' },
+  vinho:  { nome: 'Vinho',      fundo: '#5c1320', tinta: '#fbe9dc', luz: '#ff5470' },
+  brasa:  { nome: 'Laranja',    fundo: '#dd5a24', tinta: '#fff6ea', luz: '#ff7d38' },
+  ceu:    { nome: 'Azul',       fundo: '#1d3f78', tinta: '#f5f0df', luz: '#5a97ff' },
+  areia:  { nome: 'Areia',      fundo: '#eee3cd', tinta: '#4a2f22', luz: '#ffcf8a' },
+  lilas:  { nome: 'Roxo',       fundo: '#4b2c6b', tinta: '#f8e7b8', luz: '#a973ff' },
 };
 // cada símbolo cabe em um quadrado de 100 por 100, só com a cor do traço
 const T = (g, l, ...p) => { g.lineWidth = l; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };

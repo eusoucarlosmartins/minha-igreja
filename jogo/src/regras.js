@@ -1,12 +1,12 @@
 // Regras puras do jogo: sem tela e sem 3D, para poder testar no Node.
-import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CULTOS, IMPREVISTOS, TEMAS } from './dados.js';
+import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CULTOS, IMPREVISTOS, TEMAS, REFORMA } from './dados.js';
 import { venderNoCulto } from './lojinha.js';
 
 const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', reformado: s.reformado || false }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -51,8 +51,10 @@ export function escalar(s, id, area) {
   p.area = area || null; return '';
 }
 
+// reforma: som, luz e painel ficam para sempre; o visual pode ir e voltar
+export function reformar(s) { if (s.reformado) { s.ambiente = s.ambiente === 'moderno' ? 'classico' : 'moderno'; return ''; } if (s.caixa < REFORMA.preco) return 'Falta dinheiro em caixa.'; s.caixa -= REFORMA.preco; s.reformado = true; s.ambiente = 'moderno'; return ''; }
 export function totais(s) {
-  const t = { lugares: 0, louvor: 0, conforto: 0, acolhida: 0, instrumentos: 0 };
+  const t = { lugares: 0, louvor: s.reformado ? REFORMA.louvor : 0, conforto: s.reformado ? REFORMA.conforto : 0, acolhida: 0, instrumentos: 0 };
   for (const i of s.itens) {
     const d = ITENS[i.t];
     t.lugares += d.lugar || 0; if (!d.instrumento) t.louvor += d.louvor || 0; t.conforto += d.conforto || 0;
