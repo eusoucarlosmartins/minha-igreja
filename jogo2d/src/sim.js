@@ -16,6 +16,8 @@ export function criar(s, semente = Date.now() % 1e6 + 1) {
   const M = { s, r: sorteio(semente), t: 0, tem: new Set(s.compras), gente: [], eventos: [], culto: null, pausa: 0, id: 1, rel: { rua: 0, membro: 3, midia: 5, carro: 4, libera: 0 }, filas: { porta: [], gazo: [], cantina: [], loja: [] }, recebe: 0, parado: 0, carros: [], biblias: [], placaT: 0,
     heroi: { heroi: true, x: -60, y: 440, dir: 'baixo', fase: 0, maos: null, n: 0, pegaT: 0, r: R } };
   refazer(M); for (const a of Object.keys(AJUDANTES)) if (M.tem.has(a)) porAjudante(M, a); if (M.tem.has('kids')) porProfessora(M);
+  // quem fechou o jogo no meio da arrumação reencontra as Bíblias
+  const mi = MISSOES[s.missao]; if (mi?.alvo === 'biblia') { M.biblias = [0, 1].map(i => { const a = P.ASSENTOS[i * 3 + 2]; return { a, x: a.x, y: a.y + 2 }; }); M.guarda = 45; }
   // quem volta a jogar encontra gente sentada
   if (s.cultos) for (let i = 0; i < Math.min(s.membros, Math.floor(lugares(M).length * .5)); i++) { const a = vaga(M); if (!a) break; const p = nascer(M, a.x, a.y, true); p.lugar = a; p.estado = 'sentado'; p.dir = 'cima'; p.espera = 8 + M.r() * 20; }
   for (let i = 0; i < 4; i++) passante(M, -420 + i * 230); return M;
@@ -155,12 +157,12 @@ export function encerrar(M) {
 // ---- missões ----
 export function missao(M) { const m = MISSOES[M.s.missao]; if (!m) return null; const v = m.compra ? +M.tem.has(m.compra) : m.bancos ? bancos(M) : Math.min(m.meta, M.s[m.conta]); const k = m.compra || (m.bancos && proximoBanco(M)); return { ...m, v, de: m.meta || m.bancos || 1, k, falta: k && !M.tem.has(k) ? Math.max(0, falta(M, k) - M.s.caixa) : 0 }; }
 const proximoBanco = M => Object.keys(COMPRAS).find(k => k.startsWith('banco') && !M.tem.has(k));
-function missoes(M) { const m = missao(M); if (!m || M.culto || m.v < m.de) return; M.s.caixa += m.premio; M.s.missao++; ev(M, 'missao', m); if (m.festa) ev(M, 'festa'); }
+function missoes(M) { const m = missao(M); if (!m || M.culto || m.v < m.de) return; if (m.dom) dar(M.s, m.dom); else M.s.caixa += m.premio; M.s.missao++; ev(M, 'missao', m); if (m.festa) ev(M, 'festa'); }
 // para onde a seta aponta
 export function alvo(M) {
   const m = missao(M), s = M.s, H = M.heroi; if (!m || M.culto) return null; if (m.compra || m.bancos) { const k = m.compra || abertas(M).find(k => k.startsWith('banco')); if (k && abertas(M).includes(k)) { if (s.caixa >= falta(M, k)) return P.PLACAS[k]; } return biblias(M)[0] ? biblias(M)[0] : s.pilhas.cantina > 30 ? P.PILHAS.cantina : s.pilhas.loja > 40 ? P.PILHAS.loja : podeCulto(M) === '' ? P.PONTOS.pulpito : M.filas.porta.length && !M.tem.has('recepcao') ? P.PONTOS.recepcao : passanteAlvo(M); }
-  if (m.alvo === 'passante') return passanteAlvo(M); if (m.alvo === 'recepcao') return M.filas.porta.length ? P.PONTOS.recepcao : passanteAlvo(M); if (m.alvo === 'biblia') return biblias(M)[0] || null;
-  if (m.alvo === 'pulpito') return !podeCulto(M) && (m.conta !== 'maiorCulto' || sentados(M).length >= m.meta) ? P.PONTOS.pulpito : M.filas.porta.length && !M.tem.has('recepcao') ? P.PONTOS.recepcao : podeCulto(M) === 'pausa' || livres(M) < 1 ? null : passanteAlvo(M);
+  if (m.alvo === 'passante') return passanteAlvo(M); if (m.alvo === 'recepcao') return M.filas.porta.length ? P.PONTOS.recepcao : passanteAlvo(M); if (m.alvo === 'biblia' && biblias(M)[0]) return biblias(M)[0];
+  if (m.alvo === 'pulpito' || m.alvo === 'biblia') return !podeCulto(M) && (m.conta !== 'maiorCulto' || sentados(M).length >= m.meta) ? P.PONTOS.pulpito : M.filas.porta.length && !M.tem.has('recepcao') ? P.PONTOS.recepcao : podeCulto(M) === 'pausa' || livres(M) < 1 ? null : passanteAlvo(M);
   if (m.alvo === 'cafe') return H.maos === 'cantina' ? P.PONTOS.balcaoCafe : s.est.cantina > 4 ? null : P.PONTOS.cafe; if (m.alvo === 'estoque') return H.maos === 'loja' ? P.PONTOS.balcaoLoja : s.est.loja > 3 ? null : P.PONTOS.estoque; return null;
 }
 function passanteAlvo(M) { if (livres(M) < 1) return null; let b = null, d = 1e9; for (const p of M.gente) if (p.estado === 'passeio' && !p.recusou) { const q = Math.hypot(p.x - M.heroi.x, p.y - M.heroi.y); if (q < d) { d = q; b = p; } } return b && { x: b.x, y: b.y - 58 }; }

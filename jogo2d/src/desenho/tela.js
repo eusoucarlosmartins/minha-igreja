@@ -1,5 +1,5 @@
 // Monta cada quadro: chão pronto, móveis e pessoas em ordem de profundidade, placas, efeitos e luz do culto.
-import { T, C, por, caixa, bloco, pinta, disco, bola, risco, linha, texto, definirEscala, assar, FONTE } from './tinta.js';
+import { T, C, por, caixa, bloco, pinta, disco, bola, risco, linha, texto, definirEscala, assar, esquecer, FONTE } from './tinta.js';
 import { movel } from './moveis.js';
 import { desenhar, aparenciaDoHeroi } from './pessoa.js';
 import { pintar, portal } from './chao.js';
@@ -24,11 +24,12 @@ const suave = k => 1 - (1 - k) ** 3, mola = k => (k >= 1 ? 1 : 1 + Math.pow(2, -
 
 const CAPA = {}; // textos das placas viram imagem; só refaz quando o valor muda
 function placa(g, M, k, t, H) {
-  const q = P.PLACAS[k], c = COMPRAS[k], f = falta(M, k), pode = M.s.caixa >= f, perto = M.naPlaca === k, feito = 1 - f / c.preco, h = k.startsWith('a') || AJUDANTES[k]; const id = k + f + pode; let im = CAPA[k]; if (!im || im.id !== id || im.e !== cam.z) { const p = assar('placa:' + id, 84, 64, 42, 32, g => { bloco(g, -37, -25, 74, 52, 11, '#10241f33', 0); bloco(g, -37, -28, 74, 52, 11, pode ? '#fff3d9' : '#f1e3c4'); g.save(); caixa(g, -37, -28, 74, 52, 11); g.clip(); g.fillStyle = pode ? '#8fd3a1' : '#cfd9b8'; g.fillRect(-37, 24 - 52 * feito, 74, 52 * feito); g.restore(); caixa(g, -37, -28, 74, 52, 11); pinta(g, null); g.setLineDash([5, 4]); g.strokeStyle = h ? '#8d5a97' : '#2f7d6b'; g.lineWidth = 1.8; caixa(g, -32.5, -23.5, 65, 43, 7); g.stroke(); g.setLineDash([]); texto(g, h && AJUDANTES[k] ? AJUDANTES[k].nome : c.nome, 0, -12, 12, '#16544f', { max: 60 }); texto(g, real(f), 0, 6, 16.5, pode ? '#b9431a' : '#7d6a4c', { max: 62 }); }); im = CAPA[k] = { id, e: cam.z, p }; }
+  const q = P.PLACAS[k], c = COMPRAS[k], f = falta(M, k), pode = M.s.caixa >= f, perto = M.naPlaca === k, feito = 1 - f / c.preco, h = k.startsWith('a') || AJUDANTES[k]; const id = k + f + pode; let im = CAPA[k]; if (!im || im.id !== id || im.e !== cam.z) { if (im) esquecer('placa:' + im.id); const p = assar('placa:' + id, 84, 64, 42, 32, g => { bloco(g, -37, -25, 74, 52, 11, '#10241f33', 0); bloco(g, -37, -28, 74, 52, 11, pode ? '#fff3d9' : '#f1e3c4'); g.save(); caixa(g, -37, -28, 74, 52, 11); g.clip(); g.fillStyle = pode ? '#8fd3a1' : '#cfd9b8'; g.fillRect(-37, 24 - 52 * feito, 74, 52 * feito); g.restore(); caixa(g, -37, -28, 74, 52, 11); pinta(g, null); g.setLineDash([5, 4]); g.strokeStyle = h ? '#8d5a97' : '#2f7d6b'; g.lineWidth = 1.8; caixa(g, -32.5, -23.5, 65, 43, 7); g.stroke(); g.setLineDash([]); texto(g, h && AJUDANTES[k] ? AJUDANTES[k].nome : c.nome, 0, -12, 12, '#16544f', { max: 60 }); texto(g, real(f), 0, 6, 16.5, pode ? '#b9431a' : '#7d6a4c', { max: 62 }); }); im = CAPA[k] = { id, e: cam.z, p }; }
   const s = perto ? 1.06 : pode ? 1 + Math.sin(t * 4) * .025 : 1; g.save(); g.translate(q.x, q.y); g.scale(s, s); por(g, im.p, 0, 0); g.restore();
 }
 function pilha(g, x, y, v, t) { const n = Math.min(18, 1 + Math.floor(v / 16)); bloco(g, x - 22, y - 9, 44, 24, 6, '#10241f22', 0); for (let i = 0; i < n; i++) por(g, movel('nota'), x + (i % 2 ? 11 : -11), y + 5 - Math.floor(i / 2) * 4.2); const a = y - 14 - Math.floor((n - 1) / 2) * 4.2; texto(g, real(v), x, a - Math.sin(t * 3) * 1.5, 13, '#fff8e8', { borda: 2.4 }); }
-const balao = (g, x, y, tx) => { g.font = `700 12.5px ${FONTE}`; const w = g.measureText(tx).width + 18; x = Math.max(cam.x - L / 2 / cam.z + w / 2 + 4, Math.min(cam.x + L / 2 / cam.z - w / 2 - 4, x)); linha(g, [x - 5, y - 2], [x, y + 6], [x + 5, y - 2]); pinta(g, '#fff8e8', 2); bloco(g, x - w / 2, y - 21, w, 21, 9, '#fff8e8', 2); g.fillStyle = '#fff8e8'; g.fillRect(x - 4, y - 4, 8, 4); texto(g, tx, x, y - 10.5, 12.5, '#1d3f39', { peso: 700 }); };
+let ditas = []; // balões já desenhados neste quadro: o que encostaria em outro espera a vez
+const balao = (g, x, y, tx) => { g.font = `700 12.5px ${FONTE}`; const w = g.measureText(tx).width + 18; x = Math.max(cam.x - L / 2 / cam.z + w / 2 + 4, Math.min(cam.x + L / 2 / cam.z - w / 2 - 4, x)); if (ditas.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 3 && Math.abs(b.y - y) < 27)) return; ditas.push({ x, y, w }); linha(g, [x - 5, y - 2], [x, y + 6], [x + 5, y - 2]); pinta(g, '#fff8e8', 2); bloco(g, x - w / 2, y - 21, w, 21, 9, '#fff8e8', 2); g.fillStyle = '#fff8e8'; g.fillRect(x - 4, y - 4, 8, 4); texto(g, tx, x, y - 10.5, 12.5, '#1d3f39', { peso: 700 }); };
 function anel(g, x, y, r, k, cor, t, cheio) { g.lineWidth = 3.4; g.strokeStyle = '#10241f40'; bola(g, x, y + 2, r, r * .58); g.stroke(); g.strokeStyle = '#fff8e8'; g.setLineDash(cheio ? [] : [9, 7]); g.lineDashOffset = -t * 14; bola(g, x, y, r, r * .58); g.globalAlpha = .9; g.stroke(); g.setLineDash([]); g.globalAlpha = .22; g.fillStyle = cor; g.fill(); g.globalAlpha = 1; if (k > 0) { g.strokeStyle = cor; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, r, r * .58, 0, -1.57, -1.57 + Math.min(1, k) * 6.283); g.stroke(); } }
 function carga(tipo, n) { return g => { for (let i = 0; i < n; i++) tipo === 'cantina' ? por(g, movel('copo'), (i % 2 ? 6 : -6), -20 - Math.floor(i / 2) * 9) : por(g, movel('pacote'), 0, -14 - i * 11); }; }
 
@@ -39,7 +40,7 @@ export function quadro(g, M, t, dt, ui) {
   if (M.tem.has('midia')) for (const l of [-1, 1]) { const txt = ui.telao || 'Bem-vindo'; g.fillStyle = M.culto ? '#1f6f5f' : '#16544f'; g.fillRect(l * 180 - 30, -488, 60, 34); texto(g, txt, l * 180, -471, 10, '#fff8e8', { max: 54 }); }
   // círculos no chão
   const pc = podeCulto(M); if (!M.culto) { const q = P.PONTOS.pulpito; if (!pc) anel(g, q.x, q.y - 14, 27, M.sobe || 0, C.laranja, t); }
-  const rq = P.PONTOS.recepcao; if (!M.tem.has('recepcao')) { anel(g, rq.x, rq.y, 38, M.naPorta ? M.recebe : 0, '#2f8a6b', t, M.naPorta); if (!M.naPorta) texto(g, 'RECEBER', rq.x, rq.y, 11, '#fff8e8', { borda: 2 }); }
+  const rq = P.PONTOS.recepcao; if (!M.tem.has('recepcao') && (M.filas.porta.length || s.recebidos || s.convites >= 3)) { anel(g, rq.x, rq.y, 38, M.naPorta ? M.recebe : 0, '#2f8a6b', t, M.naPorta); if (!M.naPorta) texto(g, 'RECEBER', rq.x, rq.y, 11, '#fff8e8', { borda: 2 }); }
   for (const [f, q] of [['cantina', P.PONTOS.cafe], ['loja', P.PONTOS.estoque]]) if (M.tem.has(f)) anel(g, q.x, q.y + 6, 32, 0, '#f6c650', t, H.maos === f);
   const ab = abertas(M); if (!M.culto) for (const k of ab) { const q = P.PLACAS[k]; if (ve(q.x, q.y)) { const a = P.altura(q.x, q.y); if (a) { g.save(); g.translate(0, -a); placa(g, M, k, t); g.restore(); } else placa(g, M, k, t); } }
   // ordem de profundidade
@@ -62,7 +63,7 @@ function pessoa(g, M, p, t, ui) {
   if (p.convite > 0 && p.estado === 'passeio') anel(g, p.x, p.y, 24, p.convite, C.laranja, t, true);
 }
 function falas(g, M, t, ui, ve) {
-  let n = 0; for (const p of M.gente) if (p.falaT > 0 && p.fala && ve(p.x, p.y) && n++ < 5) balao(g, p.x, p.y - P.altura(p.x, p.y) - (p.crianca ? 54 : 76), p.fala); if (ui.balao && ui.balao.t > 0) { ui.balao.t -= 1 / 60; balao(g, M.heroi.x, M.heroi.y - P.altura(M.heroi.x, M.heroi.y) - 78, ui.balao.x); }
+  ditas = []; let n = 0; for (const p of M.gente) if (p.falaT > 0 && p.fala && ve(p.x, p.y) && n++ < 5) balao(g, p.x, p.y - P.altura(p.x, p.y) - (p.crianca ? 54 : 76), p.fala); if (ui.balao && ui.balao.t > 0) { ui.balao.t -= 1 / 60; balao(g, M.heroi.x, M.heroi.y - P.altura(M.heroi.x, M.heroi.y) - 78, ui.balao.x); }
   for (const p of M.gente) if (p.area && p.area !== 'prof' && p.falaT <= 0 && ve(p.x, p.y)) texto(g, p.nome, p.x, p.y - P.altura(p.x, p.y) + 11, 11, '#fff8e8', { borda: 2 });
 }
 function luzes(g, M, t, dt, x0, x1, y0, y1) {

@@ -67,8 +67,8 @@ export const MISSOES = [
   { t: 'Abra o estacionamento', compra: 'estac', premio: 300 },
   { t: 'Complete os 8 bancos', bancos: 8, premio: 300 },
   { t: 'Faça um culto com 20 pessoas sentadas', conta: 'maiorCulto', meta: 20, premio: 500, alvo: 'pulpito', festa: true },
-  { t: 'Aprenda 15 palavras da Bíblia nos cultos', conta: 'palavras', meta: 15, premio: 500, alvo: 'pulpito' },
-  { t: 'Aprenda 30 palavras da Bíblia nos cultos', conta: 'palavras', meta: 30, premio: 1000, alvo: 'pulpito' },
+  { t: 'Aprenda 15 palavras da Bíblia nos cultos', conta: 'palavras', meta: 15, dom: 10, alvo: 'pulpito' },
+  { t: 'Aprenda 30 palavras da Bíblia nos cultos', conta: 'palavras', meta: 30, dom: 20, alvo: 'pulpito' },
 ];
 
 // ---- aparência ----

@@ -47,7 +47,7 @@ function medirUi() { const a = $('topo').hidden ? 0 : $('topo').offsetHeight + 8
 let vis = { caixa: -1 }, pisca = 0;
 function topoDaTela() {
   const c = Math.round(s.caixa); if (vis.caixa !== c) { const dif = c - vis.caixa; vis.caixa = vis.caixa < 0 || Math.abs(dif) < 3 ? c : vis.caixa + Math.trunc(dif * .22) + Math.sign(dif); $('caixa').textContent = real(vis.caixa); } if (vis.m !== s.membros) { vis.m = s.membros; $('membros').textContent = s.membros; } if (vis.ta !== s.talentos) { vis.ta = s.talentos; $('talentos').textContent = s.talentos; }
-  if (pisca > 0) return; const m = S.missao(M), id = m ? s.missao + '.' + m.v + '.' + m.falta : 'fim'; if (vis.mi === id) return; vis.mi = id; $('missao').hidden = !m; if (!m) return; const p = m.k ? COMPRAS[m.k].preco : 0; $('mTexto').textContent = m.t; $('mBarra').style.width = (m.k ? 100 * (1 - m.falta / p) : 100 * m.v / m.de) + '%'; $('mConta').textContent = m.k ? (m.falta ? `Faltam ${real(m.falta)}` : 'Já dá! Pare em cima da placa') : `${m.v} de ${m.de}`; $('mPremio').innerHTML = `<small>Prêmio</small>${real(m.premio)}`; medirUi();
+  if (pisca > 0) return; const m = S.missao(M), id = m ? s.missao + '.' + m.v + '.' + m.falta : 'fim'; if (vis.mi === id) return; vis.mi = id; $('missao').hidden = !m; if (!m) return; const p = m.k ? COMPRAS[m.k].preco : 0; $('mTexto').textContent = m.t; $('mBarra').style.width = (m.k ? 100 * (1 - m.falta / p) : 100 * m.v / m.de) + '%'; $('mConta').textContent = m.k ? (m.falta ? `Faltam ${real(m.falta)}` : 'Já dá! Pare em cima da placa') : `${m.v} de ${m.de}`; $('mPremio').innerHTML = `<small>Prêmio</small>${m.dom ? m.dom + ' talentos' : real(m.premio)}`; medirUi();
 }
 const pular = id => { const e = $(id).closest('.ficha'); e.classList.remove('pula'); void e.offsetWidth; e.classList.add('pula'); };
 
@@ -61,13 +61,14 @@ const EV = {
   vendeu(e) { TL.efeito({ tipo: 'texto', tx: '+' + real(e.v), x: e.x, y: e.y - 74, tam: 14, d: .9 }); }, pegou() { Som.fx.caixa(); }, repos() { Som.fx.toque(); },
   arrumou(e) { TL.efeito({ tipo: 'voa', im: 'biblia', x: e.x, y: e.y, d: .35 }); Som.fx.toque(); if (e.fim) { Som.fx.bom(); TL.efeito({ tipo: 'sobe', im: 'talento', x: e.x, y: e.y - 60, d: 1.3 }); aviso('Salão arrumado. Servir vale 1 talento.'); pular('talentos'); } },
   comprou(e) { novaObra = e.k; Som.fx.festa(); const sala = COMPRAS[e.k].tipo === 'sala', q = { cantina: [-394, 100], loja: [394, 100], kids: [-394, -270], midia: [394, -270], estac: [330, 410] }[e.k] || [e.x, e.y]; TL.poeira(q[0], q[1], sala ? 22 : 12); TL.confete(e.x, e.y - 30, sala ? 60 : 24); if (AJUDANTES[e.k]) aviso(`${AJUDANTES[e.k].nome} agora serve com você.`); else if (sala) aviso(`${COMPRAS[e.k].nome}: portas abertas!`); salvar(); },
-  missao(m) { pisca = 1; const q = $('missao'); q.classList.remove('feita'); void q.offsetWidth; q.classList.add('feita'); $('mTexto').textContent = 'Missão cumprida!'; $('mBarra').style.width = '100%'; $('mConta').textContent = ''; Som.fx.bom(); for (let i = 0; i < 5; i++) TL.efeito({ tipo: 'texto', tx: i ? '' : '+' + real(m.premio), x: M.heroi.x, y: M.heroi.y - 84, tam: 19, d: 1.3, cor: '#ffe08a' }); pular('caixa'); },
+  missao(m) { pisca = 1; const q = $('missao'); q.classList.remove('feita'); void q.offsetWidth; q.classList.add('feita'); $('mTexto').textContent = 'Missão cumprida!'; $('mBarra').style.width = '100%'; $('mConta').textContent = ''; Som.fx.bom(); for (let i = 0; i < 5; i++) TL.efeito({ tipo: 'texto', tx: i ? '' : '+' + (m.dom ? m.dom + ' talentos' : real(m.premio)), x: M.heroi.x, y: M.heroi.y - 84, tam: 19, d: 1.3, cor: '#ffe08a' }); pular(m.dom ? 'talentos' : 'caixa'); },
   festa() { setTimeout(() => { for (let i = 0; i < 4; i++) setTimeout(() => TL.confete(-120 + i * 80, 380, 40), i * 250); Som.fx.festa(); folha('festa', topo('Casa cheia!', false) + `<p>A ${esc(s.igreja)} encheu. Todas as salas estão abertas, e a equipe serve com alegria.</p><p class="sub">Este é o fim do protótipo, mas dá para continuar: ainda há palavras para aprender.</p><div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`); }, 900); },
   culto() {}, fimCulto() {},
 };
 
 // ---------- louvor ----------
-let louvando = null; const pv = $('pista'), pg = pv.getContext('2d');
+let louvando = null; $('louvor').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); Som.acordar(); bater(); }); // o painel inteiro vale como toque
+const pv = $('pista'), pg = pv.getContext('2d');
 async function comecar() {
   if (!S.comecarCulto(M)) return; solta(); const c = M.culto, can = CANCOES[c.cancao]; Object.assign(ui, { telao: can.nome, dePe: true, orando: false, animo: .3, ritmo: 60 / can.bpm > .7 ? 3 : 5 }); $('lado').hidden = true; $('topo').hidden = true; $('louvor').hidden = false; $('verso').textContent = `“${can.nome}”`; $('ritmo').textContent = 'Toque quando a nota chegar ao círculo'; const a = $('auto'); a.hidden = !M.tem.has('louvor'); a.textContent = 'A Keila dirige'; medirUi();
   const d = await Promise.race([Som.baixar('musicas/' + c.cancao + '.mp3'), new Promise(r => setTimeout(r, 6000, null))]); if (M.culto !== c) return; const atraso = d ? Som.tocarDisco(d) : .1; louvando = { c, t0: performance.now() / 1000 + atraso, auto: false, acertos: 0, brilho: 0, tem: !!d };
@@ -140,4 +141,8 @@ function laco(agora) {
 }
 addEventListener('resize', () => { TL.medir(cv); if (M) { TL.refazer(M, t); ui.corta = true; medirUi(); } });
 async function abrir() { try { await Promise.race([document.fonts.load('800 16px "Baloo 2"'), new Promise(r => setTimeout(r, 2500))]); } catch { /* usa a letra do aparelho */ } TL.medir(cv); const d = ler(); s = d ? S.abrir(d) : null; if (s) { iniciar(false); voltou(); } else abrirCriacao(); requestAnimationFrame(laco); }
+// recém-aberto e sem nenhum toque: se houver versão nova no site, abre a nova, uma vez só
+let mexeu = false; for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { mexeu = true; }, { once: true, capture: true });
+async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; if (!/^\d+\.\d+\.\d+$/.test(v) || !/^\d/.test(VERSAO)) return; const a = v.split('.'), b = VERSAO.split('.'), i = [0, 1, 2].find(i => +a[i] !== +b[i]); if (i === undefined || +a[i] < +b[i] || mexeu || sessionStorage.getItem('casa-cheia-2d-foi') === v) return; sessionStorage.setItem('casa-cheia-2d-foi', v); salvar(); location.replace(location.pathname + '?v=' + v); } catch { /* sem internet */ } }
+if (location.protocol.startsWith('http')) verVersao();
 abrir(); window.__c2d = { get M() { return M; }, get s() { return s; }, get ui() { return ui; }, get louvando() { return louvando; }, S, TL, bater, get folha() { return folhaAberta; } };
