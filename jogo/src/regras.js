@@ -2,12 +2,13 @@
 import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CULTOS, IMPREVISTOS, TEMAS, CRESCER } from './dados.js';
 import { venderNoCulto } from './lojinha.js';
 import * as PA from './pastores.js';
+import * as TA from './talentos.js';
 
 const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0) }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0) }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -213,7 +214,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
     const livre = m => s.pessoas.find(p => p.mulher === m && !p.casado), a = livre(true), b = livre(false);
     if (a && b) { s.noivos = [a.id, b.id]; noivos = [a.nome, b.nome]; }
   }
-  const fim = { dirigiu: dir ? `${PA.titulo(dir)} ${dir.nome}` : '', consagrado: consagrado && `${PA.titulo(consagrado)} ${consagrado.nome}`, tipo, loja, notas, rotina, noivos, pausas, novos, semana: s.semana, presentes, ofertas, contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
+  const fim = { talentos: TA.doCulto(s, n, qualidade, !!dir), dirigiu: dir ? `${PA.titulo(dir)} ${dir.nome}` : '', consagrado: consagrado && `${PA.titulo(consagrado)} ${consagrado.nome}`, tipo, loja, notas, rotina, noivos, pausas, novos, semana: s.semana, presentes, ofertas, contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
   s.historico = [...s.historico, { semana: s.semana, presentes, caixa: s.caixa }].slice(-20);
   s.semana++; s.cultos++; s.acoes = 2; s.convites = 0; s.preparo = false;
   return fim;
@@ -312,7 +313,7 @@ export function cabe(s, item, ignora) {
 export function acharVaga(s, t, perto) {
   const P = planta(s), cadeira = !!ITENS[t].lugar, grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
   for (let z = cadeira ? P.palcoZ + 1.6 : -P.z + .5; z <= P.z - 2; z += pz) for (let x = .5; x <= P.x - .25; x += px) for (const l of [1, -1]) grade.push({ t, x: x * l, z, r: t === 'lojinha' || t === 'kids' ? (l < 0 ? 3 : 1) : 0 });
-  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ITENS[t].louvor ? { x: -2.5, z: -P.z + 1.5 } : t === 'midia' ? { x: 2, z: P.z - 1 } : t === 'kids' ? { x: P.x - 1, z: P.z - 4.2 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
+  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ITENS[t].louvor && !ITENS[t].unico ? { x: -2.5, z: -P.z + 1.5 } : t === 'midia' ? { x: 2, z: P.z - 1 } : t === 'kids' ? { x: P.x - 1, z: P.z - 4.2 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
   const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z);
   grade.sort((a, b) => dist(a) - dist(b));
   // cadeiras deixam o corredor do meio livre quando há outro lugar

@@ -1,4 +1,5 @@
 // Regras do bairro: convites, cestas, visitas e mutirão. Sem tela, para poder testar.
+import { dar, AJUDA } from './talentos.js';
 // Cada atividade gasta uma tarefa da semana quando começa; o resultado entra aos poucos, a cada pessoa ajudada.
 import { normaliza } from './regras.js';
 import { VISITAS } from './dados.js';
@@ -38,7 +39,7 @@ export function pegarCestas(s) {
 export const querCesta = (b, casa) => b.cestas > 0 && b.pedem.includes(casa);
 export function entregar(s, casa) {
   const b = semanaDe(s); if (!querCesta(b, casa)) return { erro: 'Esta família não precisa agora.' };
-  b.pedem = b.pedem.filter(c => c !== casa); b.cestas--; s.confianca += 4; s.comunhao += b.cestas ? 1 : 0; return { fim: !b.cestas, ...ajudou(s, 1) };
+  b.pedem = b.pedem.filter(c => c !== casa); b.cestas--; if (!b.cestas) dar(s, AJUDA); s.confianca += 4; s.comunhao += b.cestas ? 1 : 0; return { fim: !b.cestas, ...ajudou(s, 1) };
 }
 export function catar(s, i) {
   const b = semanaDe(s); if (!b.lixo.includes(i)) return { erro: 'Já está limpo.' };
@@ -53,4 +54,4 @@ export function visitar(s, casa) {
 }
 // a conversa fica guardada até a resposta: fechar o jogo no meio não perde a visita
 export const conversaAberta = s => (s.bairro?.aberta != null ? VISITAS[s.bairro.aberta] : null);
-export function responder(s, boa) { if (s.bairro.aberta == null) return { erro: 'Esta conversa já terminou.' }; s.bairro.aberta = null; s.comunhao += boa ? 10 : 5; return ajudou(s, 2); }
+export function responder(s, boa) { if (s.bairro.aberta == null) return { erro: 'Esta conversa já terminou.' }; s.bairro.aberta = null; s.comunhao += boa ? 10 : 5; if (boa) dar(s, AJUDA); return ajudou(s, 2); }

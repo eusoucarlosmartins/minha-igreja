@@ -21,7 +21,7 @@ export const ITENS = {
   cruz:      { nome: 'Cruz de madeira',     preco: 110, w: .7,  d: .4,  acolhida: 4, grupo: 'Ambiente' },
 };
 
-// premium: só pode ser provada. Não existe cobrança neste protótipo.
+// talentos: preço na moeda especial, ganha servindo e aprendendo a Palavra. Não existe cobrança em dinheiro de verdade.
 export const ROUPAS = {
   camisa:  { nome: 'Camisa azul',       tipo: 'camisa',  a: '#5b93c9', b: '#e9f1f7', calca: '#3b4250', preco: 0 },
   polo:    { nome: 'Polo verde',        tipo: 'polo',    a: '#2f8a5b', b: '#f4f0e2', calca: '#57493c', preco: 120 },
@@ -35,9 +35,9 @@ export const ROUPAS = {
   cTemas:   { nome: 'Não temas',                  tipo: 'camiseta', a: '#22335c', b: '#f4e7c8', arte: 'temas',    calca: '#57493c', sapato: '#e9e5dc', preco: 45 },
   cLuz:     { nome: 'Luz do mundo',               tipo: 'camiseta', a: '#4c5539', b: '#f3dfa6', arte: 'luz',      calca: '#25232b', sapato: '#e9e5dc', preco: 45 },
   cFe:      { nome: 'Fé como um grão de mostarda', tipo: 'camiseta', a: '#5d3a2a', b: '#f0dfc2', arte: 'fe',      calca: '#3b4250', sapato: '#e9e5dc', preco: 45 },
-  noite:   { nome: 'Terno azul-noite',  tipo: 'terno',   a: '#1d2b57', b: '#ffffff', c: '#e0a72e', calca: '#1d2b57', premium: true },
-  linho:   { nome: 'Linho e tênis dourado', tipo: 'jaqueta', a: '#d9c7a1', b: '#ffffff', calca: '#cdb98f', sapato: '#e0a72e', premium: true },
-  vinho:   { nome: 'Blazer vinho',      tipo: 'jaqueta', a: '#7a1f3a', b: '#f3e9df', calca: '#25232b', premium: true },
+  noite:   { nome: 'Terno azul-noite',  tipo: 'terno',   a: '#1d2b57', b: '#ffffff', c: '#e0a72e', calca: '#1d2b57', talentos: 60 },
+  linho:   { nome: 'Linho e tênis dourado', tipo: 'jaqueta', a: '#d9c7a1', b: '#ffffff', calca: '#cdb98f', sapato: '#e0a72e', talentos: 40 },
+  vinho:   { nome: 'Blazer vinho',      tipo: 'jaqueta', a: '#7a1f3a', b: '#f3e9df', calca: '#25232b', talentos: 25 },
 };
 
 export const PERSONAGENS = [

@@ -2,6 +2,7 @@
 import { CANCOES } from '../src/cancoes.js';
 import { existsSync } from 'node:fs';
 import { PALAVRA } from '../src/palavra.js';
+import * as TA from '../src/talentos.js';
 import * as PA from '../src/pastores.js';
 import * as MA from '../src/marca.js';
 import * as L from '../src/lojinha.js';
@@ -48,7 +49,7 @@ assert.equal(s0.acoes, 0); assert.ok(R.agir(s0, 'convidar'), 'sem tempo');
 TEMAS.forEach(t => assert.equal(t.op.length, 3));
 // toda mensagem tem o trecho da Bíblia, e o trecho curto sai palavra por palavra do completo
 for (const t of TEMAS) for (const o of t.op) { const p = PALAVRA[o]; assert.ok(p?.length === 4, o); assert.ok(p[2].replace(/[“”]/g, '').includes(p[1].replace(/^…|…$/g, '').replace(/[“”]/g, '')), o); assert.ok(p[1].length <= 100 && p[2].length <= 400, o); }
-Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined : r.preco >= 0));
+Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined : r.preco >= 0));
 { // quem chega contorna os móveis: com corredor, sem corredor e com cadeiras viradas
   const atravessa = (s, rota) => { const L = [...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(R.caixaDe)]; let n = 0; for (let i = 1; i < rota.length - 1; i++) { const [a, b] = [rota[i - 1], rota[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(d / .03); for (let k = 0; k <= m; k++) { const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; if (L.some(f => Math.abs(x - f.x) < f.w / 2 + .05 && Math.abs(z - f.z) < f.d / 2 + .05)) n += .03; } } return n; };
   for (const espaco of ['sala', 'salao']) { const s = R.novoJogo(); s.espaco = espaco; s.itens = []; const P = R.planta(espaco);
@@ -122,6 +123,11 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   p.energia = 100; s.cansaco = 40; const g = R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { ...PA.notas(s, p, CULTOS.celebracao.pesos, sorteio(1)), dirigiu: p.id }, sorteio(1)); assert.equal(s.cansaco, 32); assert.ok(g.dirigiu && p.xp === 1 && p.energia === 35, String(p.energia)); R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { ...PA.notas(s, p, CULTOS.celebracao.pesos), dirigiu: p.id }); assert.ok(PA.podeDirigir(s, p, 'ceia'));
   const m = (e, c, xp) => { const r = sorteio(4); let n = 0; for (let i = 0; i < 300; i++) { const v = PA.notas(s, { q: { ...p.q, ensino: e, carisma: c, cuidado: 5, canto: 4 }, xp }, CULTOS.celebracao.pesos, r); n += v.acolhida * .28 + v.louvor * .32 + v.mensagem * .4; } return n / 300; }; console.log('culto de outro pastor: iniciante', m(6, 5, 0).toFixed(2), '| bom', m(8, 8, 3).toFixed(2), '| experiente', m(10, 9, 12).toFixed(2)); assert.ok(m(6, 5, 0) < .6 && m(10, 9, 12) > .75 && m(10, 9, 12) < .93);
   assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
+}
+{ // talentos: passagem nova vale uma vez só; compram roupa, nunca resultado
+  const s = R.novoJogo('x', 0, sorteio(3)), a = TEMAS[0].op[0], m = TEMAS[2].op[0], fc = n => R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { acolhida: 0, louvor: 0, mensagem: 0, ...n }, sorteio(1)).talentos;
+  assert.equal(fc({ palavras: [a], certas: 1 }), 3); assert.equal(fc({ palavras: [a, a], certas: 1 }), 1); assert.equal(fc({}), 0); assert.equal(fc({ palavras: [m, TEMAS[0].op[1]], certas: 0 }), 2); assert.equal(s.aprendidas.length, 2); assert.equal(TA.aprendidas(s).length, 2); assert.equal(s.talentos, 6);
+  assert.ok(TA.comprar(s, 'vinho')); s.talentos = 30; const c = s.caixa; assert.equal(TA.comprar(s, 'vinho'), ''); assert.equal(s.talentos, 5); assert.equal(s.caixa, c); assert.ok(TA.comprar(s, 'vinho')); assert.ok(TA.comprar(s, 'terno')); assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
 { // logo: combinação inválida é ignorada
   assert.equal(MA.valida({ simbolo: 'x', letra: 'forte', cor: 'rio' }), null); assert.ok(MA.valida(MA.PADRAO));
