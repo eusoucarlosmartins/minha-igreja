@@ -80,6 +80,7 @@ export const AREAS = {
   louvor:   { nome: 'Louvor',        pede: ['canto', 'instrumento'], cor: '#8d5a97', efeito: 'Canta e toca. Com nota 6 ou mais em Tocar, assume um instrumento' },
   recepcao: { nome: 'Recepção',      pede: ['carisma'], cor: '#e2552b', efeito: 'Recebe quem você não conseguir cumprimentar' },
   gestao:   { nome: 'Administração', pede: ['gestao'],  cor: '#30415d', efeito: 'Reduz as contas da semana' },
+  cantina:  { nome: 'Cantina',       pede: ['cuidado', 'carisma'], cor: '#c4703a', efeito: 'Limpa as mesas e repõe as caixas da entrada' },
   kids:     { nome: 'Infantil',      pede: ['ensino'],  cor: '#e0a72e', efeito: 'Mais visitantes decidem ficar' },
   midia:    { nome: 'Mídia',         pede: ['tecnica'], cor: '#4c78a8', efeito: 'Som melhor e mais visitantes' },
   social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe toda semana' },

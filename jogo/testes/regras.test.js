@@ -1,6 +1,7 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
 import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
+import * as C from '../src/cantina.js';
 import { ITENS, TEMAS, ROUPAS, ESPACOS, AREAS, CULTOS, MUSICAS, IMPREVISTOS } from '../src/dados.js';
 
 const sorteio = semente => () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -51,15 +52,38 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   for (let i = 0; i < 22; i++) { const v = R.acharVaga(s, 'plastica'); assert.ok(v, 'salão vaga ' + i); s.itens.push(v); }
   s.caixa = 14000; assert.equal(R.ocupar(s, 'salao', 'comprar'), ''); assert.equal(s.proprio, true); assert.equal(s.caixa, 0);
 }
+{ // cantina: abrir, caixas, bolso com limite, cofre e chave
+  const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
+  const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;
+  assert.equal(C.pegar(c, 0), ''); assert.ok(C.pegar(c, 0)); assert.ok(C.repor(c, 'suco')); assert.equal(C.repor(c, 'cafe'), ''); assert.equal(c.estoque.cafe, 20); C.pegar(c, 0); assert.ok(C.repor(c, 'cafe')); assert.equal(C.devolver(c), ''); assert.equal(c.caixas.length, 3);
+  c.estoque.suco = 1; assert.equal(C.servir(c, { t: 'suco', n: 2 }), 9); assert.equal(C.servir(c, { t: 'suco', n: 1 }), 0);
+  C.deixar(c, 0, 60, 'cafe'); C.deixar(c, 1, 40, 'suco'); assert.equal(C.livre(c), 2); assert.equal(C.livre(c, [2, 3]), -1);
+  assert.deepEqual(C.recolher(c, 0), { pegou: 80, resta: 20 }); assert.equal(C.livre(c), 0); assert.ok(C.temNaMesa(c, 0));
+  assert.deepEqual(C.depositar(s), { v: 80, chave: false }); assert.equal(s.caixa, 80); assert.ok(R.ocupar(s, 'salao', 'alugar'));
+  c.bolso = 80; c.total = 1690; assert.ok(C.depositar(s).chave); assert.ok(R.metaCumprida(s)); const cx = s.caixa; assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.caixa, cx); assert.ok(!R.metaCumprida(s));
+  assert.equal(C.hora(0), '14:00'); assert.equal(C.hora(1), '18:00'); s.acoes = 1; assert.equal(C.comecar(s), ''); assert.ok(C.comecar(s));
+  const j = JSON.parse(JSON.stringify(s)); assert.deepEqual(R.completar(j), s);
+}
+// um expediente sem tela. cuidado = quanto do movimento a pessoa dá conta de atender
+function expediente(s, r, cuidado) {
+  const c = s.cantina; if (C.comecar(s)) return;
+  for (let i = C.clientes(s); i > 0; i--) {
+    for (const t of Object.keys(C.PRODUTOS)) if (c.estoque[t] < 6 && !C.pedir(s, t)) { c.mao = []; C.pegar(c, 0); C.repor(c, t); }
+    if (r() > cuidado) continue; const v = C.servir(c, C.pedido(r)); c.bolso += v;
+  }
+  C.depositar(s); C.convidar(s); C.convidar(s);
+}
 const conta = {};
-function partida(semente, notas, esperto) {
+function partida(semente, notas, esperto, cant) {
   const r = sorteio(semente), s = R.novoJogo('x', 0, r);
   for (let w = 1; w <= 80; w++) {
     if (esperto) { // recruta e escala no dom, com rodízio
-      for (const p of s.pessoas) { const d = Object.keys(AREAS).sort((x, y) => R.notaNa(p, y) - R.notaNa(p, x))[0];
+      for (const p of s.pessoas) { const d = Object.keys(AREAS).filter(a => a !== 'cantina').sort((x, y) => R.notaNa(p, y) - R.notaNa(p, x))[0];
         if (!p.serve && s.acoes === 2 && w > 1) R.convidarParaServir(s, p.id);
         if (p.serve) R.escalar(s, p.id, p.energia < 35 ? null : p.energia > 70 ? d : p.area); }
     }
+    if (cant && !s.cantina && s.caixa > 220) C.abrir(s);
+    if (cant && s.cantina) { for (const id of ['placa', 'forno', 'coado', 'mesa']) if (s.caixa > C.MELHORIAS[id].preco + 200) C.melhorar(s, id); if (s.cansaco < 65) { expediente(s, r, cant); s.turnos = (s.turnos || 0) + 1; } if (s.cantina.chave) s.wc ??= w; }
     for (let k = 0; k < 2; k++) {
       const a = esperto ? (s.cansaco > 60 ? 'descansar' : s.caixa < 0 ? 'bazar' : k ? (s.comunhao < 65 ? 'visitar' : 'preparar') : 'convidar') : ['convidar', 'bazar', 'descansar', 'visitar'][Math.floor(r() * 4)];
       R.agir(s, a);
@@ -82,5 +106,7 @@ for (const [nome, n, e] of [['bom', { acolhida: .9, louvor: .85, mensagem: 1 }, 
   const med = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
   console.log(nome.padEnd(10), 'semana da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)));
 }
+for (const cuid of [.95, .6]) { const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, { acolhida: .7, louvor: .65, mensagem: .7 }, 1, cuid)), m = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
+  console.log('cantina', cuid, 'mudança na semana:', m(x => x.s.w1 ?? Infinity), '| chave:', m(x => x.s.wc ?? Infinity), '| fim:', m(x => x.w), '| arrecadou:', m(x => x.s.cantina.total), '| por expediente:', m(x => Math.round(x.s.cantina.total / x.s.cantina.turnos)), '| menor caixa', Math.min(...p.map(x => x.s.caixa))); assert.ok(p.every(x => Number.isFinite(x.s.caixa))); }
 console.log('cultos jogados', conta);
 console.log('regras ok');

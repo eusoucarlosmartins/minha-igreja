@@ -5,7 +5,7 @@ const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '' }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -182,7 +182,9 @@ export function fecharCulto(s, povo, n, r = Math.random) {
 
 export const proximo = s => (s.espaco === 'sala' ? 'salao' : null);
 export const meta = s => (proximo(s) ? ESPACOS[proximo(s)].meta : META_FINAL);
-export const metaCumprida = s => { const m = meta(s); return s.membros >= m.membros && s.comunhao >= m.comunhao && s.caixa >= m.caixa; };
+// a chave ganha na cantina libera o salão sem outras exigências
+export const temChave = s => s.espaco === 'sala' && !!s.cantina?.chave;
+export const metaCumprida = s => { const m = meta(s); return temChave(s) || s.membros >= m.membros && s.comunhao >= m.comunhao && s.caixa >= m.caixa; };
 
 // ---- imóveis ----
 // modo: 'alugar' ou 'comprar'. Devolve o motivo quando não dá.
@@ -194,12 +196,13 @@ export function podeOcupar(s, id, modo) {
     if (s.proprio) return 'Este espaço já é da igreja.';
   } else {
     if (e.x < ESPACOS[s.espaco].x) return 'Pequeno demais para a igreja de hoje.';
+    if (id === 'salao' && temChave(s)) return s.caixa < custoOcupar(s, id, modo) ? 'Falta dinheiro em caixa.' : '';
     if (s.membros < e.meta.membros) return `Precisa de ${e.meta.membros} membros.`;
     if (s.comunhao < e.meta.comunhao) return `Precisa de comunhão ${e.meta.comunhao}.`;
   }
   return s.caixa < custoOcupar(s, id, modo) ? 'Falta dinheiro em caixa.' : '';
 }
-export const custoOcupar = (s, id, modo) => (modo === 'comprar' ? ESPACOS[id].compra : 0) + (id === s.espaco ? 0 : ESPACOS[id].mudanca);
+export const custoOcupar = (s, id, modo) => (modo === 'comprar' ? ESPACOS[id].compra : 0) + (id === s.espaco || (id === 'salao' && temChave(s)) ? 0 : ESPACOS[id].mudanca);
 
 export function ocupar(s, id, modo) {
   const erro = podeOcupar(s, id, modo);
