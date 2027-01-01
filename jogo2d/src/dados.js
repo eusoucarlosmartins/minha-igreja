@@ -1,0 +1,100 @@
+// Tudo o que dá para ajustar sem mexer na lógica: preços, missões, roupas e ajudantes do protótipo 2D.
+
+export const CHAVE = 'casa-cheia-2d';
+export const VEL = { heroi: 176, gente: 92, ajudante: 112 };
+export const MAOS = 4;               // quantos cafés ou pacotes cabem nas mãos
+export const ESTOQUE = 12;           // quanto cabe em cada balcão
+export const MIN_CULTO = 4;          // pessoas sentadas para começar um culto
+export const PAUSA_CULTO = 30;       // segundos entre um culto e outro
+export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
+
+// Compras feitas parando em cima da placa. tipo diz o que aparece; depois = o que precisa existir antes; cultos = quantos cultos antes.
+export const COMPRAS = {
+  banco3:  { nome: 'Banco',            preco: 60,   tipo: 'banco', n: 2, cultos: 1 },
+  som:     { nome: 'Caixas de som',    preco: 80,  tipo: 'palco', depois: ['banco3'] },
+  recepcao:{ nome: 'Recepção',         preco: 110,  tipo: 'ajudante', depois: ['som'] },
+  banco4:  { nome: 'Banco',            preco: 90,  tipo: 'banco', n: 3, depois: ['som'] },
+  cantina: { nome: 'Cantina',          preco: 230,  tipo: 'sala', depois: ['recepcao', 'banco4'] },
+  aCantina:{ nome: 'Ajuda na cantina', preco: 170,  tipo: 'ajudante', depois: ['cantina'] },
+  banco5:  { nome: 'Banco',            preco: 150,  tipo: 'banco', n: 4, depois: ['cantina'] },
+  musica:  { nome: 'Violão e teclado', preco: 220,  tipo: 'palco', depois: ['aCantina'] },
+  louvor:  { nome: 'Louvor',           preco: 190,  tipo: 'ajudante', depois: ['musica'] },
+  banco6:  { nome: 'Banco',            preco: 230,  tipo: 'banco', n: 5, depois: ['musica'] },
+  loja:    { nome: 'Lojinha',          preco: 390,  tipo: 'sala', depois: ['louvor'] },
+  bolo:    { nome: 'Bolo caseiro',     preco: 270,  tipo: 'melhoria', depois: ['aCantina', 'louvor'] },
+  aLoja:   { nome: 'Ajuda na loja',    preco: 300,  tipo: 'ajudante', depois: ['loja'] },
+  kids:    { nome: 'Sala Kids',        preco: 510, tipo: 'sala', depois: ['loja'] },
+  banco7:  { nome: 'Banco',            preco: 330,  tipo: 'banco', n: 6, depois: ['loja'] },
+  bateria: { nome: 'Bateria',          preco: 330,  tipo: 'palco', depois: ['kids'] },
+  midia:   { nome: 'Sala de mídia',    preco: 620, tipo: 'sala', depois: ['kids'] },
+  aMidia:  { nome: 'Equipe de mídia',  preco: 350,  tipo: 'ajudante', depois: ['midia'] },
+  banco8:  { nome: 'Banco',            preco: 430,  tipo: 'banco', n: 7, depois: ['kids'] },
+  estac:   { nome: 'Estacionamento',   preco: 740, tipo: 'sala', depois: ['aMidia'] },
+};
+export const TOTAL_COMPRAS = Object.keys(COMPRAS).length;
+
+// Quem serve. São voluntários: o valor é o preparo (curso, camiseta e material).
+export const AJUDANTES = {
+  recepcao: { nome: 'Cida',   cor: '#e8622c', semente: 11, fala: 'Seja bem-vindo!' },
+  aCantina: { nome: 'Tião',   cor: '#b5532a', semente: 29, fala: 'Café fresquinho!' },
+  louvor:   { nome: 'Keila',  cor: '#8d5a97', semente: 35, fala: 'Vamos cantar!' },
+  aLoja:    { nome: 'Samuel', cor: '#2f7f8f', semente: 53, fala: 'Tem Bíblia nova!' },
+  aMidia:   { nome: 'Renan',  cor: '#3c6ba5', semente: 77, fala: 'Estamos ao vivo!' },
+};
+
+// Missões em fila, uma por vez. conta = contador do jogo salvo; compra = item da lista de compras.
+export const MISSOES = [
+  { t: 'Convide 3 pessoas na calçada', conta: 'convites', meta: 3, premio: 20, alvo: 'passante' },
+  { t: 'Receba 3 pessoas na porta', conta: 'recebidos', meta: 3, premio: 20, alvo: 'recepcao' },
+  { t: 'Com 4 pessoas sentadas, suba ao púlpito e comece o culto', conta: 'cultos', meta: 1, premio: 30, alvo: 'pulpito' },
+  { t: 'Guarde as Bíblias que ficaram nos bancos', conta: 'arrumadas', meta: 2, premio: 20, alvo: 'biblia' },
+  { t: 'Coloque mais um banco', compra: 'banco3', premio: 30 },
+  { t: 'Compre as caixas de som', compra: 'som', premio: 40 },
+  { t: 'Prepare a Cida para servir na recepção', compra: 'recepcao', premio: 50 },
+  { t: 'Coloque o quarto banco', compra: 'banco4', premio: 50 },
+  { t: 'Abra a cantina', compra: 'cantina', premio: 60 },
+  { t: 'Leve café ao balcão e sirva 4 pessoas', conta: 'cafes', meta: 4, premio: 60, alvo: 'cafe' },
+  { t: 'Prepare o Tião para cuidar da cantina', compra: 'aCantina', premio: 80 },
+  { t: 'Compre o violão e o teclado', compra: 'musica', premio: 100 },
+  { t: 'Prepare a Keila para dirigir o louvor', compra: 'louvor', premio: 100 },
+  { t: 'Abra a lojinha', compra: 'loja', premio: 150 },
+  { t: 'Leve produtos ao balcão e atenda 3 pessoas', conta: 'vendas', meta: 3, premio: 150, alvo: 'estoque' },
+  { t: 'Prepare o Samuel para cuidar da lojinha', compra: 'aLoja', premio: 150 },
+  { t: 'Abra a sala Kids', compra: 'kids', premio: 200 },
+  { t: 'Compre a bateria', compra: 'bateria', premio: 200 },
+  { t: 'Abra a sala de mídia', compra: 'midia', premio: 250 },
+  { t: 'Prepare o Renan para transmitir o culto', compra: 'aMidia', premio: 250 },
+  { t: 'Abra o estacionamento', compra: 'estac', premio: 300 },
+  { t: 'Complete os 8 bancos', bancos: 8, premio: 300 },
+  { t: 'Faça um culto com 20 pessoas sentadas', conta: 'maiorCulto', meta: 20, premio: 500, alvo: 'pulpito', festa: true },
+  { t: 'Aprenda 15 palavras da Bíblia nos cultos', conta: 'palavras', meta: 15, premio: 500, alvo: 'pulpito' },
+  { t: 'Aprenda 30 palavras da Bíblia nos cultos', conta: 'palavras', meta: 30, premio: 1000, alvo: 'pulpito' },
+];
+
+// ---- aparência ----
+export const PELES = ['#ffd9bd', '#f0bd93', '#d79a6b', '#b0744a', '#8a5433', '#5f3822'];
+export const CABELOS = { curto: 'Curto', topete: 'Topete', cacheado: 'Cacheado', black: 'Black power', careca: 'Sem cabelo', longo: 'Longo', coque: 'Coque', rabo: 'Rabo de cavalo', trancas: 'Tranças', chanel: 'Chanel' };
+export const CORES_CABELO = ['#2a1c18', '#4b2c1c', '#8a4e25', '#c98a3a', '#a33b22', '#b9b4ab'];
+// a = cor principal, b = detalhe, c = calça. As de talentos são só enfeite.
+export const ROUPAS = {
+  camisa:  { nome: 'Camisa clara',     tipo: 'camisa',   a: '#fff3dc', b: '#e8622c', c: '#2f4a5c' },
+  verde:   { nome: 'Camiseta verde',   tipo: 'camiseta', a: '#2b8a67', b: '#fff3dc', c: '#4a3b33' },
+  vestido: { nome: 'Vestido laranja',  tipo: 'vestido',  a: '#e8622c', b: '#ffd98a', c: '#e8622c' },
+  moletom: { nome: 'Moletom azul',     tipo: 'moletom',  a: '#4a7fb5', b: '#fff3dc', c: '#33383f' },
+  terno:   { nome: 'Terno verde',      tipo: 'terno',    a: '#1f5a52', b: '#ffffff', c: '#1f5a52', gravata: '#e8622c', talentos: 6 },
+  flores:  { nome: 'Vestido de flores', tipo: 'vestido', a: '#b6457a', b: '#ffe2a6', c: '#b6457a', flores: true, talentos: 8 },
+  jeans:   { nome: 'Jaqueta jeans',    tipo: 'jaqueta',  a: '#3f6fa3', b: '#fff8ec', c: '#2b2f3a', talentos: 12 },
+  vinho:   { nome: 'Blazer vinho',     tipo: 'jaqueta',  a: '#7d2340', b: '#f7e9d8', c: '#2d2630', talentos: 16 },
+  linho:   { nome: 'Linho claro',      tipo: 'terno',    a: '#e2cfa4', b: '#ffffff', c: '#d3bd8d', gravata: '#2b8a67', talentos: 24 },
+  noite:   { nome: 'Terno azul-noite', tipo: 'terno',    a: '#25356b', b: '#ffffff', c: '#25356b', gravata: '#f2b632', talentos: 32 },
+};
+export const PADRAO = { mulher: false, pele: 3, cabelo: 'curto', corCabelo: 0, roupa: 'camisa' };
+
+const CORES_ROUPA = ['#d9573a', '#3f8f78', '#4a7fb5', '#e0a02f', '#8d5a97', '#c9547a', '#5d8f3c', '#f2e3c4', '#37596b', '#b5723c'], CALCAS = ['#33414f', '#4a3b33', '#5b6b7a', '#2e5148', '#6b4a3a'];
+// a mesma semente dá sempre a mesma pessoa: quem volta é reconhecido
+export function pessoaDe(semente, { crianca = false, cor } = {}) {
+  let n = (semente * 48271 + 11) % 2147483647; const r = k => (n = (n * 16807) % 2147483647) % k; r(9); r(9);
+  const mulher = !!(r(2)), cabelos = mulher ? ['longo', 'coque', 'rabo', 'trancas', 'chanel', 'black', 'cacheado'] : ['curto', 'topete', 'cacheado', 'black', 'curto', 'careca', 'topete'], idoso = !crianca && !r(6), a = cor || CORES_ROUPA[r(CORES_ROUPA.length)];
+  const pele = r(PELES.length), tipo = cor ? 'camiseta' : mulher ? ['vestido', 'camiseta', 'vestido', 'moletom'][r(4)] : ['camiseta', 'camisa', 'moletom', 'camiseta'][r(4)], c = tipo === 'vestido' ? a : CALCAS[r(CALCAS.length)];
+  return { mulher, pele, cabelo: crianca && !mulher ? ['curto', 'cacheado', 'topete'][r(3)] : cabelos[r(cabelos.length)], corCabelo: idoso ? 5 : r(pele > 2 ? 2 : 5), barba: !mulher && !crianca && !r(3), oculos: !r(5), crianca, veste: { tipo, a, b: '#fff3dc', c, flores: tipo === 'vestido' && !r(2) } };
+}
