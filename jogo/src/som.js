@@ -1,0 +1,22 @@
+// Música e efeitos gerados na hora (composição própria, sem arquivos nem direitos de terceiros).
+let ac, saida, ligado = true;
+export const BPM = 80, TEMPO = 60 / BPM;
+const ACORDES = [[55, 59, 62, 67], [50, 57, 62, 66], [52, 55, 59, 64], [48, 55, 60, 64]]; // G D Em C
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+export function acordar() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); saida = ac.createGain(); saida.gain.value = ligado ? .5 : 0; saida.connect(ac.destination); } ac.resume()?.catch?.(() => {}); } catch { ac = null; } }
+export function alternar() { ligado = !ligado; if (saida) saida.gain.value = ligado ? .5 : 0; return ligado; }
+function nota(n, t, d, v, tipo = 'triangle', dest = saida) { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = hz(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
+function batida(t, f0, f1, d, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(saida.canal || saida); o.start(t); o.stop(t + d); }
+let canal;
+export function louvor(tempos, tem) {
+  if (!ac) return; canal = ac.createGain(); canal.connect(saida); saida.canal = canal; const t0 = ac.currentTime + .05;
+  for (let b = 0; b < tempos; b++) { const t = t0 + b * TEMPO, a = ACORDES[(b >> 2) % 4];
+    if (b < 4) { batida(t, 900, 700, .05, .25); continue; }
+    a.forEach((n, i) => nota(n, t + i * .018, 1.1, .13, tem.violao ? 'triangle' : 'sine', canal)); if (b % 2) nota(a[3] + 12, t + TEMPO / 2, .5, .05, 'sine', canal);
+    if (tem.teclado && b % 4 === 0) a.forEach(n => nota(n + 12, t, TEMPO * 4, .045, 'sine', canal));
+    if (b % 4 === 0) nota(a[0] - 12, t, 1.6, .22, 'triangle', canal);
+    if (tem.bateria) { batida(t, b % 2 ? 220 : 120, b % 2 ? 140 : 42, .14, b % 2 ? .22 : .5); } }
+}
+export function calar() { if (canal && ac) { canal.gain.linearRampToValueAtTime(0, ac.currentTime + .4); canal = null; saida.canal = null; } }
+const toca = (...ns) => { if (ac) ns.forEach(([n, d]) => nota(n, ac.currentTime + d, .35, .16)); };
+export const fx = { toque: () => toca([72, 0]), bom: () => toca([72, 0], [76, .08], [79, .16]), compra: () => toca([67, 0], [74, .07]), ruim: () => toca([55, 0], [52, .1]), festa: () => toca([67, 0], [71, .12], [74, .24], [79, .36], [83, .48]) };

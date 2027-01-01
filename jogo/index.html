@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Casa Cheia, o jogo</title>
+<meta name="claude:search" content="Protótipo de jogo 3D em terceira pessoa de gestão de uma igreja fictícia brasileira. A pessoa anda por uma salinha colorida, recebe visitantes, conduz o louvor, escolhe a mensagem, recruta voluntários, compra cadeiras e instrumentos e se muda para um salão maior. Jogo de simulação e administração, para celular e computador.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Igreja em 3D"></canvas>
+<header id="hud" hidden>
+  <div class="linha"><b id="semana"></b><b id="caixa"></b><b id="membros"></b><button id="menu" aria-label="Menu">Menu</button></div>
+  <div class="barras" id="barras"></div>
+  <p id="objetivo"></p>
+</header>
+<div id="baloes" aria-hidden="true"></div>
+<p id="aviso" role="status"></p>
+<div id="manche" hidden><i></i></div>
+<button id="acao" hidden></button>
+<nav id="nav" hidden></nav>
+<section id="folha" hidden></section>
+<section id="inicio">
+  <form id="comeco">
+    <h1>Casa Cheia</h1>
+    <p>Comece em uma salinha, cuide das pessoas e veja a igreja crescer.</p>
+    <label for="nome">Nome da sua igreja</label>
+    <input id="nome" maxlength="26" autocomplete="off" value="Igreja Casa Cheia">
+    <fieldset><legend>Quem vai cuidar dela</legend><div id="quem"></div></fieldset>
+    <button id="jogar" class="forte" disabled>Abrindo a porta…</button>
+  </form>
+</section>
+<script type="module" src="src/jogo.js"></script>
+</body>
+</html>

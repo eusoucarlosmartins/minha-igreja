@@ -1,0 +1,202 @@
+// Regras puras do jogo: sem tela e sem 3D, para poder testar no Node.
+import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA } from './dados.js';
+
+const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
+
+export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
+  const itens = [];
+  for (const z of [-1.5, -.6]) for (const x of [-2, -1.25, 1.25]) itens.push({ t: 'plastica', x, z, r: 0 });
+  const s = { v: 3, igreja, personagem, semana: 1, caixa: 320, membros: 4, comunhao: 50, confianca: 50, cansaco: 15,
+    acoes: 2, convites: 0, preparo: false, itens, roupas: ['camisa'], roupa: 'camisa', cultos: 0, espaco: 'sala', proprio: false, historico: [], pessoas: [], proxId: 1 };
+  chegaPessoa(s, r, 'instrumento'); chegaPessoa(s, r, 'carisma');
+  return s;
+}
+
+// ---- equipe ----
+const sorte = (a, r) => a[Math.floor(r() * a.length)];
+// Cada pessoa tem uma qualidade forte, uma boa e as outras variam (1 a 10).
+export function chegaPessoa(s, r = Math.random, forte) {
+  const mulher = r() < .55, chaves = Object.keys(QUALIDADES), q = {};
+  const usados = s.pessoas.map(p => p.nome), livres = NOMES[mulher ? 'm' : 'h'].filter(n => !usados.includes(n));
+  forte ||= sorte(chaves.filter(k => k !== 'folego'), r);
+  const boa = sorte(chaves.filter(k => k !== forte), r);
+  for (const k of chaves) q[k] = k === forte ? 8 + Math.floor(r() * 3) : k === boa ? 6 + Math.floor(r() * 2) : 1 + Math.floor(r() * 5);
+  const p = { id: s.proxId++, nome: livres.length ? sorte(livres, r) : sorte(NOMES[mulher ? 'm' : 'h'], r) + ' ' + s.proxId, mulher, semente: Math.floor(r() * 1e6) + 1, q, serve: false, area: null, energia: 100 };
+  s.pessoas.push(p); return p;
+}
+export const vagasArea = s => (s.espaco === 'sala' ? 2 : 3);
+export const naArea = (s, a) => s.pessoas.filter(p => p.area === a);
+export const notaNa = (p, a) => Math.max(...AREAS[a].pede.map(k => p.q[k]));
+// 10 pontos de nota valem 5 de força
+export const forcaArea = (s, a) => naArea(s, a).reduce((n, p) => n + notaNa(p, a) / 2 * (p.energia < 30 ? .5 : 1), 0);
+
+export function convidarParaServir(s, id) {
+  const p = s.pessoas.find(x => x.id === id);
+  if (!p || p.serve) return 'Essa pessoa já serve.';
+  if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
+  s.acoes--; p.serve = true; return '';
+}
+export function escalar(s, id, area) {
+  const p = s.pessoas.find(x => x.id === id);
+  if (!p?.serve) return 'Convide a pessoa primeiro.';
+  if (area && area !== p.area) {
+    if (p.energia < 30) return `${p.nome} precisa descansar antes de voltar.`;
+    if (naArea(s, area).length >= vagasArea(s)) return `${AREAS[area].nome} já está com a equipe completa.`;
+  }
+  p.area = area || null; return '';
+}
+
+export function totais(s) {
+  const t = { lugares: 0, louvor: 0, conforto: 0, acolhida: 0, instrumentos: 0 };
+  for (const i of s.itens) {
+    const d = ITENS[i.t];
+    t.lugares += d.lugar || 0; if (!d.instrumento) t.louvor += d.louvor || 0; t.conforto += d.conforto || 0;
+    t.acolhida += d.acolhida || 0; t.instrumentos += d.instrumento ? 1 : 0;
+  }
+  // instrumento só rende tudo com alguém do louvor tocando; os melhores são tocados primeiro
+  const inst = s.itens.map(i => ITENS[i.t]).filter(d => d.instrumento).sort((a, b) => b.louvor - a.louvor);
+  t.musicos = Math.min(inst.length, naArea(s, 'louvor').filter(p => p.q.instrumento >= NOTA_BOA).length);
+  inst.forEach((d, i) => { t.louvor += d.louvor * (i < t.musicos ? 1 : .3); });
+  t.louvor = Math.round(t.louvor + forcaArea(s, 'louvor') * 2.5 + forcaArea(s, 'midia') * 1.5);
+  return t;
+}
+
+// Trabalho da semana. Cada ação gasta uma das duas disponíveis.
+export const ACOES = {
+  preparar: { nome: 'Preparar a mensagem', efeito: 'Tira uma opção errada na hora de pregar', pode: s => !s.preparo, faz: s => { s.preparo = true; s.cansaco += 5; } },
+  convidar: { nome: 'Convidar o bairro', efeito: 'Traz mais visitantes ao próximo culto', faz: s => { s.convites++; s.cansaco += 8; } },
+  visitar:  { nome: 'Visitar famílias', efeito: 'Comunhão +8', faz: s => { s.comunhao += 8; s.cansaco += 7; } },
+  cestas:   { nome: 'Montar cestas básicas', efeito: 'Confiança +12, custa R$ 80', custo: 80, faz: s => { s.confianca += 12; s.comunhao += 2; s.cansaco += 6; } },
+  bazar:    { nome: 'Fazer um bazar', efeito: 'Arrecada R$ 140', faz: s => { s.caixa += 140; s.cansaco += 12; } },
+  descansar:{ nome: 'Descansar com a família', efeito: 'Cansaço −25', faz: s => { s.cansaco -= 25; } },
+};
+
+export function podeAgir(s, id) {
+  const a = ACOES[id];
+  if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
+  if (a.custo && s.caixa < a.custo) return 'Falta dinheiro em caixa.';
+  if (a.pode && !a.pode(s)) return 'Já está feito.';
+  if (s.cansaco >= 85 && id !== 'descansar') return 'Cansaço alto demais. Descanse primeiro.';
+  return '';
+}
+
+export function agir(s, id) {
+  const erro = podeAgir(s, id);
+  if (erro) return erro;
+  s.acoes--; s.caixa -= ACOES[id].custo || 0;
+  ACOES[id].faz(s); normaliza(s);
+  return '';
+}
+
+function normaliza(s) { for (const k of ['comunhao', 'confianca', 'cansaco']) s[k] = Math.round(lim(s[k])); }
+
+export function chamarPovo(s, r = Math.random) {
+  const t = totais(s);
+  const regulares = Math.max(1, Math.min(s.membros, arred(s.membros * (.72 + s.comunhao / 350), r)));
+  const visitantes = arred(.8 + s.convites * 2 + s.confianca / 100 + forcaArea(s, 'midia') * .12, r);
+  const musicos = Math.min(t.musicos, Math.max(0, regulares - 1));
+  const vagas = t.lugares + musicos;
+  const reg = Math.min(regulares, vagas), vis = Math.min(visitantes, vagas - reg);
+  return { regulares: reg, visitantes: vis, musicos: Math.min(musicos, reg), semLugar: regulares + visitantes - reg - vis };
+}
+
+export const janelaDoRitmo = s => .17 + Math.min(.13, totais(s).louvor * .0012);
+
+// notas de 0 a 1 para acolhida, louvor e mensagem
+export function fecharCulto(s, povo, n, r = Math.random) {
+  const t = totais(s), presentes = povo.regulares + povo.visitantes;
+  const acolhida = lim(n.acolhida + (1 - n.acolhida) * Math.min(.9, forcaArea(s, 'recepcao') * .13) + t.acolhida / 100, 0, 1);
+  const louvor = lim(n.louvor * .8 + Math.min(.3, t.louvor / 300), 0, 1);
+  const qualidade = .28 * acolhida + .32 * louvor + .4 * n.mensagem;
+  const antes = { comunhao: s.comunhao, confianca: s.confianca, cansaco: s.cansaco, membros: s.membros };
+
+  const ofertas = Math.round(presentes * (13 + s.confianca * .2));
+  const contas = Math.round((1 - Math.min(.35, forcaArea(s, 'gestao') * .045)) * ((s.proprio ? 0 : ESPACOS[s.espaco].aluguel) + LUZ + t.louvor * .3));
+  s.caixa += ofertas - contas;
+
+  const ficaram = Math.min(povo.visitantes, arred(povo.visitantes * lim(.1 + .5 * qualidade + Math.min(.15, t.conforto / 300) + forcaArea(s, 'kids') * .02, 0, .85), r));
+  s.comunhao += (qualidade - .5) * 22 - povo.semLugar * 1.5;
+  s.confianca += (n.mensagem - .5) * 10 + (s.caixa < 0 ? -6 : 1) + forcaArea(s, 'social') * .5;
+  s.cansaco += 10 - Math.min(7, s.pessoas.filter(p => p.area).length * 1.2);
+  normaliza(s);
+  const sairam = s.membros > 3 && (s.comunhao < 35 || s.cansaco >= 85) ? 1 : 0;
+  s.membros += ficaram - sairam;
+
+  const pausas = [];
+  for (const p of s.pessoas) {
+    if (!p.area) { p.energia = Math.min(100, p.energia + 35); continue; }
+    p.energia -= Math.round((notaNa(p, p.area) >= NOTA_BOA ? 10 : 19) * (1.3 - p.q.folego * .06)); // servir fora do dom cansa o dobro
+    if (p.energia <= 0) { p.energia = 0; p.area = null; pausas.push(p.nome); }
+  }
+  const novos = [];
+  for (let i = 0; i < ficaram; i++) if (s.pessoas.length < Math.min(s.membros - 1, 24) && r() < .6) novos.push(chegaPessoa(s, r).nome);
+  const fim = { pausas, novos, semana: s.semana, presentes, ofertas, contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
+  s.historico = [...s.historico, { semana: s.semana, presentes, caixa: s.caixa }].slice(-20);
+  s.semana++; s.cultos++; s.acoes = 2; s.convites = 0; s.preparo = false;
+  return fim;
+}
+
+export const proximo = s => (s.espaco === 'sala' ? 'salao' : null);
+export const meta = s => (proximo(s) ? ESPACOS[proximo(s)].meta : META_FINAL);
+export const metaCumprida = s => { const m = meta(s); return s.membros >= m.membros && s.comunhao >= m.comunhao && s.caixa >= m.caixa; };
+
+// ---- imóveis ----
+// modo: 'alugar' ou 'comprar'. Devolve o motivo quando não dá.
+export function podeOcupar(s, id, modo) {
+  const e = ESPACOS[id];
+  if (e.breve) return 'Chega na próxima etapa do jogo.';
+  if (id === s.espaco) {
+    if (modo === 'alugar') return 'Vocês já estão aqui.';
+    if (s.proprio) return 'Este espaço já é da igreja.';
+  } else {
+    if (e.x < ESPACOS[s.espaco].x) return 'Pequeno demais para a igreja de hoje.';
+    if (s.membros < e.meta.membros) return `Precisa de ${e.meta.membros} membros.`;
+    if (s.comunhao < e.meta.comunhao) return `Precisa de comunhão ${e.meta.comunhao}.`;
+  }
+  return s.caixa < custoOcupar(s, id, modo) ? 'Falta dinheiro em caixa.' : '';
+}
+export const custoOcupar = (s, id, modo) => (modo === 'comprar' ? ESPACOS[id].compra : 0) + (id === s.espaco ? 0 : ESPACOS[id].mudanca);
+
+export function ocupar(s, id, modo) {
+  const erro = podeOcupar(s, id, modo);
+  if (erro) return erro;
+  s.caixa -= custoOcupar(s, id, modo);
+  const dz = ESPACOS[id].z - ESPACOS[s.espaco].z;
+  s.itens.forEach(i => { i.z -= dz; }); // a arrumação acompanha o altar
+  s.espaco = id; s.proprio = modo === 'comprar';
+  return '';
+}
+
+// ---- posição dos móveis ----
+export function planta(id) {
+  const { x, z } = ESPACOS[id];
+  return { x, z, palcoZ: -z + 2.9, palcoY: .18, pulpito: { x: 0, z: -z + 2.1 }, prega: { x: 0, z: -z + 1.5 },
+    mesa: { x: x - .75, z: z - 1.5 }, armario: { x: -x + .5, z: z - 1.4 } };
+}
+export function fixos(id) { // púlpito, mesa e armário
+  const p = planta(id);
+  return [{ ...p.pulpito, w: .7, d: .5 }, { ...p.mesa, w: 1.1, d: 1.7 }, { ...p.armario, w: .8, d: 1.5 }];
+}
+export const caixaDe = i => { const d = ITENS[i.t], g = i.r % 2; return { x: i.x, z: i.z, w: g ? d.d : d.w, d: g ? d.w : d.d }; };
+const bate = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - .01 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - .01;
+
+export function cabe(s, item, ignora) {
+  const P = planta(s.espaco), c = caixaDe(item), chao = ITENS[item.t].camada === 'chao';
+  if (Math.abs(c.x) + c.w / 2 > P.x - .05 || Math.abs(c.z) + c.d / 2 > P.z - .05) return false;
+  if (c.z - c.d / 2 < P.palcoZ && c.z + c.d / 2 > P.palcoZ) return false; // metade no degrau
+  if (c.z + c.d / 2 > P.z - 1.4 && Math.abs(c.x) - c.w / 2 < 1) return false; // porta livre
+  if (!chao && bate(c, { ...P.prega, w: .8, d: .7 })) return false; // lugar de quem prega
+  if (fixos(s.espaco).some(f => bate(c, f))) return false;
+  return !s.itens.some(o => o !== ignora && (ITENS[o.t].camada === 'chao') === chao && bate(c, caixaDe(o)));
+}
+
+export function acharVaga(s, t, perto) {
+  const P = planta(s.espaco), cadeira = !!ITENS[t].lugar, grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
+  for (let z = cadeira ? P.palcoZ + 1.6 : -P.z + .5; z <= P.z - 2; z += pz) for (let x = .5; x <= P.x - .25; x += px) for (const l of [1, -1]) grade.push({ t, x: x * l, z, r: 0 });
+  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ITENS[t].louvor ? { x: -2.5, z: -P.z + 1.5 } : { x: -P.x + 1, z: P.z - 4 });
+  const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z);
+  grade.sort((a, b) => dist(a) - dist(b));
+  // cadeiras deixam o corredor do meio livre quando há outro lugar
+  return (cadeira && grade.find(i => cabe(s, i) && Math.abs(i.x) > .8)) || grade.find(i => cabe(s, i)) || null;
+}
