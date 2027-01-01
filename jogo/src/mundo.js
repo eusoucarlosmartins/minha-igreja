@@ -185,6 +185,7 @@ export function montarSala(s, cantina = false) {
 export function porItem(i) { const m = MOVEIS[i.t](); m.userData.item = i; malhas.set(i, m); grupoItens.add(m); mover(i); if (m.userData.tela) telas(linhaTela); return m; }
 // um móvel alto some enquanto estiver entre a câmera e a pessoa
 export function sumirNaFrente(t, a, b) { for (const [i, m] of malhas) if (i.t === t) { let v = true; if (a) { const dx = b.x - a.x, dz = b.z - a.z, k = Math.max(0, Math.min(1, ((i.x - a.x) * dx + (i.z - a.z) * dz) / (dx * dx + dz * dz || 1))); v = Math.hypot(a.x + dx * k - i.x, a.z + dz * k - i.z) > 1; } m.visible = v; } }
+export const mostrarItem = (i, v) => { const m = malhas.get(i); if (m) m.visible = v; };
 export function trocarItem(i) { const m = malhas.get(i); if (m) { m.removeFromParent(); limpar(m); malhas.delete(i); porItem(i); } }
 export function mover(i) { const m = malhas.get(i); if (m) { m.position.set(i.x, altura(i.z), i.z); m.rotation.y = -i.r * Math.PI / 2; teto_(); } }
 export function tirarItem(i) { const m = malhas.get(i); if (m) { m.removeFromParent(); limpar(m); teto_(); } malhas.delete(i); }

@@ -94,6 +94,7 @@ export const AREAS = {
   gestao:   { nome: 'Administração', pede: ['gestao'],  cor: '#30415d', efeito: 'Reduz as contas do mês' },
   cantina:  { nome: 'Cantina',       pede: ['cuidado', 'carisma'], cor: '#c4703a', efeito: 'Limpa as mesas e repõe as caixas da entrada' },
   kids:     { nome: 'Infantil',      pede: ['ensino'],  cor: '#e0a72e', efeito: 'Mais visitantes decidem ficar' },
+  lojinha:  { nome: 'Loja',          pede: ['carisma', 'gestao'], cor: '#2f7f8c', efeito: 'Atende na loja da igreja depois do culto e vende mais' },
   midia:    { nome: 'Mídia',         pede: ['tecnica'], cor: '#4c78a8', efeito: 'Som melhor e mais visitantes' },
   social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe todo mês' },
 };

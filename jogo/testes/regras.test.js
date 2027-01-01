@@ -243,4 +243,15 @@ for (const cuid of [.95, .6]) { const p = Array.from({ length: 200 }, (_, i) => 
   const c = p.reduce((a, x) => a + x.cheio, 0) / p.length / 17, m = p.reduce((a, x) => a + x.media, 0) / p.length; console.log('capricho no bairro: semanas com as duas barras cheias', Math.round(c * 100) + '%', '| média', Math.round(m)); if (!process.env.ANTES) assert.ok(c < .1 && m > 65);
 }
 console.log('cultos jogados', conta);
+{ // banda: canta quem canta melhor, todo instrumento com gente é tocado e ninguém aparece duas vezes
+  const s = R.novoJogo('x', 0, sorteio(3)), base = s.pessoas[0], g = (id, instrumento, canto) => ({ ...base, id, serve: true, area: 'louvor', q: { ...base.q, instrumento, canto } });
+  s.itens = s.itens.filter(i => !ITENS[i.t].instrumento && i.t !== 'microfone'); s.pessoas = [g(1, 2, 9)]; s.itens.push({ t: 'microfone', x: 0, z: 0, r: 0 }); let b = R.banda(s); assert.deepEqual([b.tocam.length, b.cantam[0].p.id, !!b.cantam[0].item], [0, 1, true]);
+  s.itens.push({ t: 'violao', x: 0, z: 0, r: 0 }); b = R.banda(s); assert.deepEqual([b.tocam.length, b.livres.length], [0, 1]); const so = R.totais(s).louvor; s.pessoas.push(g(2, 3, 2)); b = R.banda(s); assert.deepEqual([b.tocam[0].p.id, b.tocam[0].bom, b.cantam[0].p.id], [2, false, 1]); const ap = R.totais(s).louvor; s.pessoas[1].q.instrumento = 9; assert.ok(ap > so && R.totais(s).louvor > ap);
+  s.itens.push({ t: 'bateria', x: 1, z: 0, r: 0 }); s.pessoas.push(g(3, 7, 9)); b = R.banda(s); assert.deepEqual([b.tocam[0].item.t, b.tocam[0].p.id, b.tocam[1].p.id], ['bateria', 2, 3]); assert.equal(new Set([...b.tocam, ...b.cantam].map(x => x.p.id)).size, 3); assert.ok(![...R.banda(s, s.pessoas[1]).tocam].some(x => x.p.id === 2));
+}
+{ // loja: com alguém atendendo vende mais, e quem compra volta usando
+  const s = R.novoJogo('x', 0, sorteio(3)), vende = area => { let n = 0; for (let k = 0; k < 300; k++) { const q = structuredClone(s); q.itens.push({ t: 'lojinha', x: 0, z: 0, r: 0 }); q.pessoas[0].area = area; q.lojinha = L.novaLojinha(); for (const id of Object.keys(L.PRODUTOS)) q.lojinha.estoque[id] = 20; n += L.venderNoCulto(q, 30, sorteio(k + 1)).n; } return n; }; assert.ok(vende('lojinha') > vende(null) * 1.5);
+  s.lojinha = L.novaLojinha(); const gente = [{ semente: 11 }, { semente: 22 }, { pessoa: s.pessoas[0] }], l = L.entregar(s, { cFe: 3, bone: 1 }, gente, sorteio(4)); assert.equal(l.length, 4); assert.equal(L.donos(s).filter(d => d.usa.roupa === 'cFe').length, 2); assert.equal(s.pessoas[0].usa.roupa, 'cFe');
+  for (let k = 0; k < 400; k++) L.entregar(s, { caneca: 1 }, [{ semente: 1000 + k }]); assert.equal(L.donos(s).length, 150); assert.deepEqual(L.entregar(s, { cFe: 1 }, []), []);
+}
 console.log('regras ok');
