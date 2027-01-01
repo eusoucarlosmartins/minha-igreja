@@ -85,3 +85,48 @@ export const AREAS = {
   social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe toda semana' },
 };
 export const NOMES = { m: ['Ana', 'Débora', 'Rute', 'Lídia', 'Cida', 'Jussara', 'Marta', 'Priscila', 'Noemi', 'Tainá', 'Sônia', 'Bianca', 'Raquel', 'Ivone', 'Keila'], h: ['João', 'Davi', 'Samuel', 'Natanael', 'Tião', 'Lucas', 'Elias', 'Wesley', 'Jonas', 'Caio', 'Silas', 'Edson', 'Mateus', 'Nilton', 'Renan'] };
+
+// ---- tipos de culto ----
+// pesos: quanto cada parte conta na nota. espera: semanas até poder repetir.
+export const CULTOS = {
+  celebracao: { nome: 'Culto de celebração', sobre: 'Receber, louvar e pregar.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 2, pesos: { acolhida: .28, louvor: .32, mensagem: .4 } },
+  jovens:     { nome: 'Culto de jovens', sobre: 'Traz mais visitantes. Pede música animada e cansa mais.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 1, pesos: { acolhida: .25, louvor: .45, mensagem: .3 }, visitas: 2, cansaco: 4, oferta: .7, espera: 2, musica: 'animada', luz: 'jovem' },
+  oracao:     { nome: 'Vigília de oração', sobre: 'À noite. Vá até quem precisa e ore junto. Fortalece a comunhão.', etapas: ['oracao', 'mensagem'], temas: 1, pesos: { especial: .6, mensagem: .4 }, visitas: -1, comunhao: 4, cansaco: 2, oferta: .7, espera: 2, luz: 'noite' },
+  ceia:       { nome: 'Santa Ceia', sobre: 'Sirva o pão e o cálice, de fileira em fileira.', etapas: ['acolhida', 'louvor', 'ceia'], pesos: { acolhida: .2, louvor: .3, especial: .5 }, comunhao: 5, espera: 4, musica: 'calma' },
+  batismo:    { nome: 'Culto de batismo', sobre: 'Batize quem decidiu seguir a Jesus.', etapas: ['acolhida', 'batismo', 'louvor'], pesos: { acolhida: .2, louvor: .25, especial: .55 }, visitas: 1, comunhao: 7, confianca: 3, musica: 'hino' },
+  casamento:  { nome: 'Casamento', sobre: 'Conduza a cerimônia na ordem certa.', etapas: ['acolhida', 'cerimonia'], pesos: { acolhida: .3, especial: .7 }, visitas: 3, comunhao: 3, confianca: 7, oferta: .6 },
+};
+
+// notas: em que tempo (batida) cada toque acontece, contando depois da entrada
+export const MUSICAS = {
+  calma:   { nome: 'Calma', sobre: 'Lenta e fácil', bpm: 70, acordes: [[48, 55, 60, 64], [45, 52, 57, 60], [53, 57, 60, 65], [55, 59, 62, 67]], notas: [0, 2, 4, 6, 8, 10, 12, 14] },
+  hino:    { nome: 'Hino', sobre: 'Ritmo firme', bpm: 84, acordes: [[55, 59, 62, 67], [50, 57, 62, 66], [52, 55, 59, 64], [48, 55, 60, 64]], notas: [0, 2, 4, 5, 6, 8, 10, 12, 13, 14, 16, 18] },
+  animada: { nome: 'Animada', sobre: 'Rápida, vale mais se acertar', bpm: 108, acordes: [[50, 57, 62, 66], [47, 54, 59, 62], [55, 59, 62, 67], [57, 61, 64, 69]], notas: [0, 2, 3, 4, 6, 8, 10, 11, 12, 14, 16, 18, 19, 20, 22, 24], bonus: .12 },
+};
+
+TEMAS.push(
+  { caso: 'Uma mãe está exausta cuidando sozinha dos filhos.', op: ['Levem as cargas uns dos outros (Gálatas 6)', 'A queda dos muros (Josué 6)', 'Os gafanhotos (Joel 1)'] },
+  { caso: 'O bairro está assustado depois de uma noite de tiroteio.', op: ['Ainda que eu ande pelo vale (Salmo 23)', 'A mulher virtuosa (Provérbios 31)', 'As bodas de Caná (João 2)'] },
+  { caso: 'Uma enchente levou os móveis de três famílias.', op: ['Dividir com quem tem necessidade (Atos 2)', 'A torre de Babel (Gênesis 11)', 'Os dons de línguas (1 Coríntios 14)'] },
+  { caso: 'Muita gente está desanimada porque ora e não vê resposta.', op: ['Orar sempre e não desanimar (Lucas 18)', 'O tabernáculo (Êxodo 26)', 'A genealogia (Mateus 1)'] },
+  { caso: 'É fim de ano e a igreja quer agradecer pelo que viveu.', op: ['Não esqueça nenhum dos benefícios (Salmo 103)', 'As pragas do Egito (Êxodo 7)', 'A traição de Judas (Mateus 26)'] },
+  { caso: 'Um irmão se sente inútil por não saber cantar nem pregar.', op: ['Cada um sirva com o dom que recebeu (1 Pedro 4)', 'Davi e Golias (1 Samuel 17)', 'O dilúvio (Gênesis 7)'] },
+  { caso: 'A prova da faculdade está chegando e os jovens estão ansiosos.', jovem: true, op: ['Entreguem a ele toda ansiedade (1 Pedro 5)', 'A lei do sábado (Êxodo 20)', 'A viúva de Naim (Lucas 7)'] },
+  { caso: 'Uma adolescente se compara com todo mundo nas redes.', jovem: true, op: ['De modo admirável me fizeste (Salmo 139)', 'O muro de Neemias (Neemias 4)', 'A figueira (Marcos 11)'] },
+  { caso: 'Um rapaz acha que é novo demais para servir.', jovem: true, op: ['Ninguém despreze a sua juventude (1 Timóteo 4)', 'O rico e Lázaro (Lucas 16)', 'O bezerro de ouro (Êxodo 32)'] },
+  { caso: 'A turma está se afastando por causa de amizades ruins.', jovem: true, op: ['Quem anda com sábios será sábio (Provérbios 13)', 'A arca da aliança (Êxodo 25)', 'A cura do cego (João 9)'] },
+);
+
+// v: 1 resolve muito bem, .6 dá conta, .2 atrapalha. area: precisa de alguém servindo nela.
+export const IMPREVISTOS = [
+  { id: 'apito', t: 'O som começou a apitar no meio do culto.', op: [{ t: 'A equipe de mídia resolve', area: 'midia', v: 1, r: 'Em segundos o som voltou limpo.' }, { t: 'Seguir sem microfone', v: .6, r: 'Você falou mais alto e deu certo.' }, { t: 'Parar até consertar', v: .2, r: 'A espera foi longa e o povo se dispersou.' }] },
+  { id: 'choro', t: 'Um bebê não para de chorar e a mãe está sem graça.', op: [{ t: 'O infantil acolhe a família', area: 'kids', v: 1, r: 'A mãe respirou aliviada e ficou até o fim.' }, { t: 'Dizer que criança é bem-vinda', v: .7, r: 'Todos sorriram e a mãe relaxou.' }, { t: 'Pedir silêncio', v: .1, r: 'A mãe foi embora envergonhada.' }] },
+  { id: 'chuva', t: 'Chuva forte! Abriu uma goteira bem em cima das cadeiras.', op: [{ t: 'Puxar as cadeiras e continuar', v: .8, r: 'Todos se apertaram e riram juntos.' }, { t: 'A administração já tem balde e lona', area: 'gestao', v: 1, r: 'Estava tudo previsto. Ninguém se molhou.' }, { t: 'Encerrar mais cedo', v: .3, r: 'O povo saiu na chuva.' }] },
+  { id: 'luz', t: 'Acabou a luz no bairro inteiro.', op: [{ t: 'Cantar só com as vozes', v: .9, r: 'As lanternas dos celulares iluminaram a sala. Foi lindo.' }, { t: 'O louvor puxa um canto sem som', area: 'louvor', v: 1, r: 'A igreja inteira cantou em coro.' }, { t: 'Mandar todos para casa', v: .2, r: 'A luz voltou cinco minutos depois.' }] },
+  { id: 'mal', t: 'Um senhor passou mal durante o culto.', op: [{ t: 'Parar, chamar o socorro e amparar', v: .9, r: 'Ele foi atendido a tempo. A família agradeceu.' }, { t: 'A ação social cuida e acompanha', area: 'social', v: 1, r: 'Ele recebeu cuidado e companhia até em casa.' }, { t: 'Continuar sem chamar atenção', v: 0, r: 'As pessoas acharam frio demais.' }] },
+  { id: 'cao', t: 'Um cachorro entrou e deitou no altar.', op: [{ t: 'Brincar com a situação e seguir', v: .8, r: 'Todo mundo riu. Ele dormiu a pregação inteira.' }, { t: 'A recepção leva ele para fora', area: 'recepcao', v: 1, r: 'Ganhou água, carinho e um lugar na calçada.' }, { t: 'Expulsar aos gritos', v: .1, r: 'As crianças ficaram tristes.' }] },
+  { id: 'timido', t: 'Um homem ficou parado na porta, sem coragem de entrar.', op: [{ t: 'A recepção convida e senta ao lado', area: 'recepcao', v: 1, r: 'Ele entrou, sentou e chorou baixinho.' }, { t: 'Acenar para ele entrar', v: .6, r: 'Ele entrou e ficou no fundo.' }, { t: 'Chamar a atenção dele no microfone', v: .1, r: 'Ele se assustou e foi embora.' }] },
+  { id: 'vizinho', t: 'O vizinho veio reclamar do barulho.', op: [{ t: 'Pedir desculpas e baixar o som', v: .9, r: 'Ele agradeceu e aceitou um café.' }, { t: 'A mídia ajusta o volume na hora', area: 'midia', v: 1, r: 'Ficou bom para todos, dentro e fora.' }, { t: 'Aumentar o volume', v: 0, r: 'O bairro inteiro comentou.' }] },
+];
+export const PEDIDOS = ['Pela saúde da minha mãe', 'Por um emprego', 'Pelo meu casamento', 'Pelo meu filho que se afastou', 'Estou com medo', 'Quero agradecer', 'Pela prova de amanhã', 'Pela minha vizinha doente', 'Por paz em casa', 'Por quem perdeu alguém'];
+export const CERIMONIA = ['Entrada da noiva', 'Palavras de boas-vindas', 'Votos do casal', 'Troca das alianças', 'Bênção final'];

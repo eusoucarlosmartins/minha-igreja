@@ -101,15 +101,17 @@ export class Pessoa {
   montar(r) {
     const ap = this.ap, s = ap.pele, h = ap.corCabelo;
     this.corpo.traverse(o => o.geometry?.dispose()); this.corpo.clear();
+    const saia = r.tipo === 'vestido' || r.tipo === 'tunica' || r.tipo === 'noiva';
     const tr = new T.CapsuleGeometry(.185, .26, 8, 28);
-    const t = unir([[tr, troncoCor(r), 0, 1.0, 0], ...frente(r), [C(.06, .07, .1, 10), s, 0, 1.33, 0], ...(r.tipo === 'vestido' ? [[C(.19, .3, .46, 18), r.a, 0, .66, 0]] : [[B(.3, .12, .2), r.calca, 0, .78, 0]]), ...(ap.cracha ? [[B(.13, .17, .02), ap.cracha, .0, 1.0, -.195], [B(.09, .05, .022), '#ffffff', 0, 1.02, -.197], [B(.018, .2, .02), ap.cracha, -.05, 1.17, -.165, -.3, 0, -.25], [B(.018, .2, .02), ap.cracha, .05, 1.17, -.165, -.3, 0, .25]] : [])]);
+    const t = unir([[tr, troncoCor(r), 0, 1.0, 0], ...frente(r), [C(.06, .07, .1, 10), s, 0, 1.33, 0], ...(saia ? [[C(.19, r.tipo === 'noiva' ? .46 : .3, r.tipo === 'vestido' ? .46 : .78, 20), r.a, 0, r.tipo === 'vestido' ? .66 : .5, 0]] : [[B(.3, .12, .2), r.calca, 0, .78, 0]]), ...(ap.cracha ? [[B(.13, .17, .02), ap.cracha, .0, 1.0, -.195], [B(.09, .05, .022), '#ffffff', 0, 1.02, -.197], [B(.018, .2, .02), ap.cracha, -.05, 1.17, -.165, -.3, 0, -.25], [B(.018, .2, .02), ap.cracha, .05, 1.17, -.165, -.3, 0, .25]] : [])]);
     const cab = [[S(.215, 20, 14), s, 0, .17, 0], [S(.026, 8, 6), '#201815', -.075, .18, -.2], [S(.026, 8, 6), '#201815', .075, .18, -.2], [S(.028, 8, 6), s, 0, .13, -.217], [new T.TorusGeometry(.055, .009, 5, 10, Math.PI), '#7c3b33', 0, .1, -.2, .2, 0, Math.PI], [S(.04, 8, 6), s, -.21, .16, 0], [S(.04, 8, 6), s, .21, .16, 0]];
     const calota = [S(.232, 20, 10, 0, Math.PI * 2, 0, 1.45), h, 0, .19, .025, .32];
     if (ap.cabelo !== 'careca') cab.push(calota);
     if (ap.cabelo === 'longo') cab.push([K(.15, .2), h, 0, .03, .12], [K(.055, .22), h, -.19, .04, .03], [K(.055, .22), h, .19, .04, .03]);
     if (ap.cabelo === 'crespo') for (let i = 0; i < 12; i++) { const a = i * 2.4, k = i / 12; cab.push([S(.1, 8, 6), h, Math.cos(a) * .19 * (1 - k * .6), .25 + k * .17, .05 + Math.sin(a) * .15 * (1 - k * .5)]); }
     if (ap.cabelo === 'coque') cab.push([S(.1, 10, 8), h, 0, .34, .17]);
-    this.cab = unir(cab); this.cab.position.y = 1.36;
+    if (r.tipo === 'noiva') cab.push([S(.25, 18, 10, 0, Math.PI * 2, 0, 1.2), '#ffffff', 0, .2, .05, .5], [new T.CylinderGeometry(.2, .36, .75, 16, 1, true, -.9, 1.8), '#ffffff', 0, -.1, .1], [new T.TorusGeometry(.2, .02, 6, 20), '#f6c650', 0, .33, 0, 1.45]);
+    this.cab = unir(cab, r.tipo === 'noiva' ? matDois : mat); this.cab.position.y = 1.36;
     const longa = r.tipo !== 'polo' && r.tipo !== 'vestido', x = [];
     const braco = l => { const o = new T.Group(); o.position.set(l * .225, 1.16, 0); o.add(unir([[K(.056, longa ? .3 : .1), r.tipo === 'xadrez' ? r.a : r.a, 0, longa ? -.18 : -.07, 0], [K(.045, .3), s, 0, -.24, 0], [S(.058, 8, 6), s, 0, -.45, 0]])); this.corpo.add(o); return o; };
     const perna = l => { const o = new T.Group(), b = new T.Group(); o.position.set(l * .088, .76, 0); const c = r.tipo === 'vestido' ? s : r.calca;
@@ -124,6 +126,8 @@ export class Pessoa {
     if (m === 'sentado') { aD = aE = 1.5; j = 1.5; y = -.28; bD = bE = .62; cx = Math.sin(f * .7) * .05; }
     if (m === 'louvar') { const a = Math.sin(t * 4.2) * .5 + .5; rz = Math.sin(t * 2.1) * .05; y = a * .02; const alto = this.fase > 4.5; bD = bE = alto ? 2.6 + a * .15 : 1.25 + a * .25; zD = alto ? .35 : -.25; zE = -zD; cx = alto ? .15 : 0; }
     if (m === 'orar') { bD = bE = 1; zD = -.42; zE = .42; cx = -.38; }
+    if (m === 'servir') { bD = 1.15; bE = 1.15; zD = -.2; zE = .2; cx = -.12; }
+    if (m === 'orarSentado') { aD = aE = 1.5; j = 1.5; y = -.28; bD = bE = 1.1; zD = -.4; zE = .4; cx = -.42; }
     if (m === 'pregar') { bD = .9 + Math.sin(f * 2.3) * .5; bE = .55 + Math.sin(f * 1.7 + 2) * .4; cz = Math.sin(f * .9) * .25; y = Math.abs(Math.sin(f * 2.3)) * .01; }
     if (m === 'tocar') { bD = .95 + Math.sin(t * 8.4) * .13; bE = .95; zD = -.3; zE = .25; cx = -.2; rz = Math.sin(t * 2.1) * .03; }
     if (m === 'acenar') { bD = 2.7; zD = .2 + Math.sin(t * 11) * .3; }
@@ -131,7 +135,7 @@ export class Pessoa {
     q(this.pD.rotation, 'x', aD); q(this.pE.rotation, 'x', aE); q(this.jD.rotation, 'x', -(m === 'andar' ? Math.max(0, -aD) * 1.3 + .1 : j)); q(this.jE.rotation, 'x', -(m === 'andar' ? Math.max(0, -aE) * 1.3 + .1 : j));
     q(this.bD.rotation, 'x', bD); q(this.bE.rotation, 'x', bE); q(this.bD.rotation, 'z', zD); q(this.bE.rotation, 'z', zE);
     q(this.corpo.position, 'y', y); q(this.corpo.rotation, 'z', rz); q(this.cab.rotation, 'x', cx); q(this.cab.rotation, 'y', cz);
-    this.sombra.visible = m !== 'sentado';
+    this.sombra.visible = m !== 'sentado' && m !== 'orarSentado';
   }
   some() { this.g.removeFromParent(); this.g.traverse(o => o.geometry?.dispose()); }
 }

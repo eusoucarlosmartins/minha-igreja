@@ -1,14 +1,14 @@
 // Música e efeitos gerados na hora (composição própria, sem arquivos nem direitos de terceiros).
 let ac, saida, ligado = true;
-export const BPM = 80, TEMPO = 60 / BPM;
-const ACORDES = [[55, 59, 62, 67], [50, 57, 62, 66], [52, 55, 59, 64], [48, 55, 60, 64]]; // G D Em C
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 export function acordar() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); saida = ac.createGain(); saida.gain.value = ligado ? .5 : 0; saida.connect(ac.destination); } ac.resume()?.catch?.(() => {}); } catch { ac = null; } }
 export function alternar() { ligado = !ligado; if (saida) saida.gain.value = ligado ? .5 : 0; return ligado; }
 function nota(n, t, d, v, tipo = 'triangle', dest = saida) { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = hz(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
 function batida(t, f0, f1, d, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(saida.canal || saida); o.start(t); o.stop(t + d); }
 let canal;
-export function louvor(tempos, tem) {
+// musica: { bpm, acordes }
+export function louvor(musica, tempos, tem) {
+  const TEMPO = 60 / musica.bpm, ACORDES = musica.acordes;
   if (!ac) return; canal = ac.createGain(); canal.connect(saida); saida.canal = canal; const t0 = ac.currentTime + .05;
   for (let b = 0; b < tempos; b++) { const t = t0 + b * TEMPO, a = ACORDES[(b >> 2) % 4];
     if (b < 4) { batida(t, 900, 700, .05, .25); continue; }

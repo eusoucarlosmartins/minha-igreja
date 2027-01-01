@@ -13,7 +13,7 @@ export function iniciar(tela) {
   render = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
   render.shadowMap.enabled = true; render.shadowMap.type = T.PCFShadowMap;
 }
-cena.add(new T.HemisphereLight('#fff6e6', '#d6b594', 2.5));
+const ceu = new T.HemisphereLight('#fff6e6', '#d6b594', 2.5); cena.add(ceu);
 const sol = new T.DirectionalLight('#ffe6bd', 1.9); sol.castShadow = true; sol.shadow.mapSize.set(1536, 1536); sol.shadow.bias = -.0006; sol.shadow.normalBias = .03; cena.add(sol, sol.target);
 
 const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -40,6 +40,10 @@ function parede(larg, nome, cobogo) {
       const y = h - 2.45 * m; g.fillStyle = '#c04a26'; g.fillText(nome, w / 2 + 3, y + 4); g.fillStyle = '#14544f'; g.fillText(nome, w / 2, y); }
   });
 }
+
+// clima: dia, noite (vigília) ou jovem (luzes coloridas)
+const CLIMA = { dia: ['#f0b98a', '#fff6e6', 2.5, '#ffe6bd', 1.9], noite: ['#1c2547', '#8ea3e6', 1.15, '#ffc476', 1.1], jovem: ['#3a2150', '#c59bff', 1.5, '#ff9a6b', 1.6] };
+export function clima(n = 'dia') { const c = CLIMA[n]; cena.background.set(c[0]); cena.fog.color.set(c[0]); ceu.color.set(c[1]); ceu.intensity = c[2]; sol.color.set(c[3]); sol.intensity = c[4]; }
 
 let sala, P, porta, grupoItens = new T.Group(); cena.add(grupoItens);
 // some quando a câmera está do lado de fora, para não tapar o personagem
