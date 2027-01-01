@@ -2,39 +2,39 @@
 
 // w/d = largura e profundidade em metros. camada 'chao' não bloqueia ninguém.
 export const ITENS = {
-  plastica:  { nome: 'Cadeira de plástico', preco: 35,  w: .5,  d: .55, lugar: 1, conforto: 0, grupo: 'Lugares' },
-  estofada:  { nome: 'Cadeira estofada',    preco: 95,  w: .55, d: .6,  lugar: 1, conforto: 2, grupo: 'Lugares' },
-  microfone: { nome: 'Microfone',           preco: 120, w: .4,  d: .4,  louvor: 8,  grupo: 'Louvor' },
-  violao:    { nome: 'Violão',              preco: 220, w: .5,  d: .5,  louvor: 14, instrumento: true, grupo: 'Louvor' },
-  caixa:     { nome: 'Caixa de som',        preco: 280, w: .5,  d: .5,  louvor: 14, grupo: 'Louvor' },
-  teclado:   { nome: 'Teclado',             preco: 650, w: 1.2, d: .5,  louvor: 22, instrumento: true, grupo: 'Louvor' },
-  bateria:   { nome: 'Bateria',             preco: 1200,w: 1.6, d: 1.3, louvor: 30, instrumento: true, grupo: 'Louvor' },
-  telao:     { nome: 'Projetor e telão',    preco: 900, w: 1.8, d: .4,  louvor: 16, conforto: 6, grupo: 'Mídia' },
-  refletor:  { nome: 'Refletor',            preco: 240, w: .5,  d: .5,  louvor: 8,  grupo: 'Mídia' },
-  cafe:      { nome: 'Mesa do café',        preco: 130, w: 1.2, d: .6,  acolhida: 14, grupo: 'Ambiente' },
-  ventilador:{ nome: 'Ventilador',          preco: 160, w: .5,  d: .5,  conforto: 12, grupo: 'Ambiente' },
-  planta:    { nome: 'Vaso de samambaia',   preco: 45,  w: .5,  d: .5,  acolhida: 3, conforto: 2, grupo: 'Ambiente' },
-  tapete:    { nome: 'Tapete',              preco: 90,  w: 1.4, d: 2.4, conforto: 5, camada: 'chao', grupo: 'Ambiente' },
-  lojinha:   { nome: 'Balcão da loja da igreja', preco: 180, w: 1.6, d: .6, unico: true, sobre: 'vende produtos depois do culto', grupo: 'Projetos' },
-  kids:      { nome: 'Sala Kids', preco: 700, w: 2.6, d: 2.1, acolhida: 6, unico: true, sobre: 'mais famílias decidem ficar', grupo: 'Projetos' },
-  midia:     { nome: 'Mídia e transmissão', preco: 1100, w: 1.7, d: .9, louvor: 8, unico: true, sobre: 'traz mais visitantes', grupo: 'Projetos' },
-  cruz:      { nome: 'Cruz de madeira',     preco: 110, w: .7,  d: .4,  acolhida: 4, grupo: 'Ambiente' },
+  plastica:  { nome: 'Cadeira de plástico', preco: 80,  w: .5,  d: .55, lugar: 1, conforto: 0, grupo: 'Lugares' },
+  estofada:  { nome: 'Cadeira estofada',    preco: 560, w: .55, d: .6,  lugar: 1, conforto: 2, grupo: 'Lugares' },
+  microfone: { nome: 'Microfone',           preco: 600, w: .4,  d: .4,  louvor: 8,  grupo: 'Louvor' },
+  violao:    { nome: 'Violão',              preco: 1500, w: .5,  d: .5,  louvor: 14, instrumento: true, grupo: 'Louvor' },
+  caixa:     { nome: 'Caixa de som',        preco: 2500, w: .5,  d: .5,  louvor: 14, grupo: 'Louvor' },
+  teclado:   { nome: 'Teclado',             preco: 2600, w: 1.2, d: .5,  louvor: 22, instrumento: true, grupo: 'Louvor' },
+  bateria:   { nome: 'Bateria',             preco: 3300, w: 1.6, d: 1.3, louvor: 30, instrumento: true, grupo: 'Louvor' },
+  telao:     { nome: 'Projetor e telão',    preco: 4800, w: 1.8, d: .4,  louvor: 16, conforto: 6, grupo: 'Mídia' },
+  refletor:  { nome: 'Refletor',            preco: 150, w: .5,  d: .5,  louvor: 8,  grupo: 'Mídia' },
+  cafe:      { nome: 'Mesa do café',        preco: 310, w: 1.2, d: .6,  acolhida: 14, grupo: 'Ambiente' },
+  ventilador:{ nome: 'Ventilador',          preco: 260, w: .5,  d: .5,  conforto: 12, grupo: 'Ambiente' },
+  planta:    { nome: 'Vaso de samambaia',   preco: 70,  w: .5,  d: .5,  acolhida: 3, conforto: 2, grupo: 'Ambiente' },
+  tapete:    { nome: 'Tapete',              preco: 350, w: 1.4, d: 2.4, conforto: 5, camada: 'chao', grupo: 'Ambiente' },
+  lojinha:   { nome: 'Balcão da loja da igreja', preco: 750, w: 1.6, d: .6, unico: true, sobre: 'vende produtos depois do culto', grupo: 'Projetos' },
+  kids:      { nome: 'Sala Kids', preco: 5000, w: 2.6, d: 2.1, acolhida: 6, unico: true, sobre: 'mais famílias decidem ficar', grupo: 'Projetos' },
+  midia:     { nome: 'Mídia e transmissão', preco: 8300, w: 1.7, d: .9, louvor: 8, unico: true, sobre: 'traz mais visitantes', grupo: 'Projetos' },
+  cruz:      { nome: 'Cruz de madeira',     preco: 500, w: .7,  d: .4,  acolhida: 4, grupo: 'Ambiente' },
 };
 
 // talentos: preço na moeda especial, ganha servindo e aprendendo a Palavra. Não existe cobrança em dinheiro de verdade.
 export const ROUPAS = {
   camisa:  { nome: 'Camisa azul',       tipo: 'camisa',  a: '#5b93c9', b: '#e9f1f7', calca: '#3b4250', preco: 0 },
-  polo:    { nome: 'Polo verde',        tipo: 'polo',    a: '#2f8a5b', b: '#f4f0e2', calca: '#57493c', preco: 120 },
-  xadrez:  { nome: 'Camisa xadrez',     tipo: 'xadrez',  a: '#b5402f', b: '#f0dcc0', calca: '#2f4a6d', preco: 180 },
-  jeans:   { nome: 'Jaqueta jeans',     tipo: 'jaqueta', a: '#3f6a98', b: '#f5f5f0', calca: '#2b2d33', preco: 320 },
-  terno:   { nome: 'Terno cinza',       tipo: 'terno',   a: '#5a6069', b: '#ffffff', c: '#9c2f2f', calca: '#5a6069', preco: 480 },
+  polo:    { nome: 'Polo verde',        tipo: 'polo',    a: '#2f8a5b', b: '#f4f0e2', calca: '#57493c', preco: 90 },
+  xadrez:  { nome: 'Camisa xadrez',     tipo: 'xadrez',  a: '#b5402f', b: '#f0dcc0', calca: '#2f4a6d', preco: 130 },
+  jeans:   { nome: 'Jaqueta jeans',     tipo: 'jaqueta', a: '#3f6a98', b: '#f5f5f0', calca: '#2b2d33', preco: 200 },
+  terno:   { nome: 'Terno cinza',       tipo: 'terno',   a: '#5a6069', b: '#ffffff', c: '#9c2f2f', calca: '#5a6069', preco: 600 },
   // camisetas com frases: versículos e expressões comuns, com desenho próprio
-  cIgreja:  { nome: 'Camiseta da igreja',         tipo: 'camiseta', a: '#1f5a52', b: '#f4ead2', arte: 'igreja',   calca: '#2b2d33', sapato: '#e9e5dc', preco: 45 },
-  cPastor:  { nome: 'O Senhor é o meu pastor',    tipo: 'camiseta', a: '#ece5d6', b: '#4a3222', arte: 'pastor',   calca: '#3b4250', sapato: '#e9e5dc', preco: 45 },
-  cMaranata:{ nome: 'Maranata',                   tipo: 'camiseta', a: '#1b1b1e', b: '#f1ece1', arte: 'maranata', calca: '#2f4a6d', sapato: '#e9e5dc', preco: 45 },
-  cTemas:   { nome: 'Não temas',                  tipo: 'camiseta', a: '#22335c', b: '#f4e7c8', arte: 'temas',    calca: '#57493c', sapato: '#e9e5dc', preco: 45 },
-  cLuz:     { nome: 'Luz do mundo',               tipo: 'camiseta', a: '#4c5539', b: '#f3dfa6', arte: 'luz',      calca: '#25232b', sapato: '#e9e5dc', preco: 45 },
-  cFe:      { nome: 'Fé como um grão de mostarda', tipo: 'camiseta', a: '#5d3a2a', b: '#f0dfc2', arte: 'fe',      calca: '#3b4250', sapato: '#e9e5dc', preco: 45 },
+  cIgreja:  { nome: 'Camiseta da igreja',         tipo: 'camiseta', a: '#1f5a52', b: '#f4ead2', arte: 'igreja',   calca: '#2b2d33', sapato: '#e9e5dc', preco: 60 },
+  cPastor:  { nome: 'O Senhor é o meu pastor',    tipo: 'camiseta', a: '#ece5d6', b: '#4a3222', arte: 'pastor',   calca: '#3b4250', sapato: '#e9e5dc', preco: 60 },
+  cMaranata:{ nome: 'Maranata',                   tipo: 'camiseta', a: '#1b1b1e', b: '#f1ece1', arte: 'maranata', calca: '#2f4a6d', sapato: '#e9e5dc', preco: 60 },
+  cTemas:   { nome: 'Não temas',                  tipo: 'camiseta', a: '#22335c', b: '#f4e7c8', arte: 'temas',    calca: '#57493c', sapato: '#e9e5dc', preco: 60 },
+  cLuz:     { nome: 'Luz do mundo',               tipo: 'camiseta', a: '#4c5539', b: '#f3dfa6', arte: 'luz',      calca: '#25232b', sapato: '#e9e5dc', preco: 60 },
+  cFe:      { nome: 'Fé como um grão de mostarda', tipo: 'camiseta', a: '#5d3a2a', b: '#f0dfc2', arte: 'fe',      calca: '#3b4250', sapato: '#e9e5dc', preco: 60 },
   noite:   { nome: 'Terno azul-noite',  tipo: 'terno',   a: '#1d2b57', b: '#ffffff', c: '#e0a72e', calca: '#1d2b57', talentos: 60 },
   linho:   { nome: 'Linho e tênis dourado', tipo: 'jaqueta', a: '#d9c7a1', b: '#ffffff', calca: '#cdb98f', sapato: '#e0a72e', talentos: 40 },
   vinho:   { nome: 'Blazer vinho',      tipo: 'jaqueta', a: '#7a1f3a', b: '#f3e9df', calca: '#25232b', talentos: 25 },
@@ -62,24 +62,26 @@ export const TEMAS = [
 
 // x/z = metade da largura e do comprimento, em metros.
 // meta = o que libera a mudança para este espaço.
+// aluguel e compra por mês e em reais: a salinha é cedida, com uma ajuda de custo; o salão é um galpão simples (R$ 15 por m²).
+// mudança: três aluguéis de caução (o limite da lei) e R$ 3.000 de frete e pintura.
 export const ESPACOS = {
-  sala:   { nome: 'Salinha da Rua das Flores', cidade: 'vila', x: 4, z: 6, aluguel: 90, compra: 4500, mudanca: 0 },
-  salao:  { nome: 'Salão da Avenida Central',  cidade: 'vila', x: 5.5, z: 8, aluguel: 240, compra: 14000, mudanca: 1200,
-            meta: { membros: 15, comunhao: 60, caixa: 1500 } },
-  templo: { nome: 'Templo da Praça', cidade: 'vila', aluguel: 620, compra: 48000, breve: true },
-  porto1: { nome: 'Loja perto do cais', cidade: 'porto', aluguel: 180, compra: 11000, breve: true },
-  serra1: { nome: 'Galpão da estação', cidade: 'serra', aluguel: 150, compra: 9500, breve: true },
-  capital1:{ nome: 'Antigo cinema', cidade: 'capital', aluguel: 1400, compra: 120000, breve: true },
+  sala:   { nome: 'Salinha da Rua das Flores', cidade: 'vila', x: 4, z: 6, aluguel: 300, compra: 430000, mudanca: 0, cedida: true },
+  salao:  { nome: 'Salão da Avenida Central',  cidade: 'vila', x: 5.5, z: 8, aluguel: 2600, compra: 790000, mudanca: 10800, caucao: true,
+            meta: { membros: 15, comunhao: 60, caixa: 15000 } },
+  templo: { nome: 'Templo da Praça', cidade: 'vila', aluguel: 10500, compra: 1300000, breve: true },
+  porto1: { nome: 'Loja perto do cais', cidade: 'porto', aluguel: 4200, compra: 750000, breve: true },
+  serra1: { nome: 'Galpão da estação', cidade: 'serra', aluguel: 4500, compra: 900000, breve: true },
+  capital1:{ nome: 'Antigo cinema', cidade: 'capital', aluguel: 21000, compra: 2700000, breve: true },
 };
 // Cidades fictícias. mx/my = posição no mapa, em %.
 export const CIDADES = {
-  vila:    { nome: 'Vila Esperança', perfil: 'Bairro de interior. Aluguel barato, todo mundo se conhece.', mx: 34, my: 62 },
+  vila:    { nome: 'Vila Esperança', perfil: 'Bairro tranquilo, de preços parecidos com os de Florianópolis. Todo mundo se conhece.', mx: 34, my: 62 },
   porto:   { nome: 'Porto Sereno',   perfil: 'Litoral. Muita gente de passagem, público varia bastante.', mx: 80, my: 70, trava: true },
   serra:   { nome: 'Serra Alta',     perfil: 'Frio e comunidade unida. Cresce devagar, mas quem vem fica.', mx: 24, my: 24, trava: true },
   capital: { nome: 'Nova Aurora',    perfil: 'Capital. Público enorme, aluguel alto e muita concorrência de agenda.', mx: 66, my: 30, trava: true },
 };
-export const META_FINAL = { membros: 32, comunhao: 65, caixa: 5000 };
-export const LUZ = 15;
+export const META_FINAL = { membros: 32, comunhao: 65, caixa: 12000, obras: true }; // obras: todas as do salão
+export const LUZ = { sala: 350, salao: 800 }; // luz, água e internet do mês, sem o som do culto
 
 // ---- equipe ----
 // Notas de 1 a 10. Fôlego não pede área: quem tem mais cansa menos.
@@ -89,21 +91,21 @@ export const NOTA_BOA = 6; // a partir daqui a pessoa combina com a área
 export const AREAS = {
   louvor:   { nome: 'Louvor',        pede: ['canto', 'instrumento'], cor: '#8d5a97', efeito: 'Canta e toca. Com nota 6 ou mais em Tocar, assume um instrumento' },
   recepcao: { nome: 'Recepção',      pede: ['carisma'], cor: '#e2552b', efeito: 'Recebe quem você não conseguir cumprimentar' },
-  gestao:   { nome: 'Administração', pede: ['gestao'],  cor: '#30415d', efeito: 'Reduz as contas da semana' },
+  gestao:   { nome: 'Administração', pede: ['gestao'],  cor: '#30415d', efeito: 'Reduz as contas do mês' },
   cantina:  { nome: 'Cantina',       pede: ['cuidado', 'carisma'], cor: '#c4703a', efeito: 'Limpa as mesas e repõe as caixas da entrada' },
   kids:     { nome: 'Infantil',      pede: ['ensino'],  cor: '#e0a72e', efeito: 'Mais visitantes decidem ficar' },
   midia:    { nome: 'Mídia',         pede: ['tecnica'], cor: '#4c78a8', efeito: 'Som melhor e mais visitantes' },
-  social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe toda semana' },
+  social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe todo mês' },
 };
 export const NOMES = { m: ['Ana', 'Débora', 'Rute', 'Lídia', 'Cida', 'Jussara', 'Marta', 'Priscila', 'Noemi', 'Tainá', 'Sônia', 'Bianca', 'Raquel', 'Ivone', 'Keila'], h: ['João', 'Davi', 'Samuel', 'Natanael', 'Tião', 'Lucas', 'Elias', 'Wesley', 'Jonas', 'Caio', 'Silas', 'Edson', 'Mateus', 'Nilton', 'Renan'] };
 
 // ---- tipos de culto ----
-// pesos: quanto cada parte conta na nota. espera: semanas até poder repetir.
+// pesos: quanto cada parte conta na nota. espera: meses até poder repetir.
 export const CULTOS = {
   celebracao: { nome: 'Culto de celebração', sobre: 'Receber, louvar e pregar.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 2, pesos: { acolhida: .28, louvor: .32, mensagem: .4 } },
   jovens:     { nome: 'Culto de jovens', sobre: 'Traz mais visitantes. Pede música animada e cansa mais.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 1, pesos: { acolhida: .25, louvor: .45, mensagem: .3 }, visitas: 2, cansaco: 4, oferta: .7, espera: 2, musica: 'animada', luz: 'jovem' },
   oracao:     { nome: 'Vigília de oração', sobre: 'À noite. Vá até quem precisa e ore junto. Fortalece a comunhão.', etapas: ['oracao', 'mensagem'], temas: 1, pesos: { especial: .6, mensagem: .4 }, visitas: -1, comunhao: 4, cansaco: 2, oferta: .7, espera: 2, luz: 'noite' },
-  ceia:       { nome: 'Santa Ceia', sobre: 'Sirva o pão e o cálice, de fileira em fileira.', etapas: ['acolhida', 'louvor', 'ceia'], pesos: { acolhida: .2, louvor: .3, especial: .5 }, comunhao: 5, espera: 4, musica: 'calma' },
+  ceia:       { nome: 'Santa Ceia', sobre: 'Sirva o pão e o cálice, de fileira em fileira.', etapas: ['acolhida', 'louvor', 'ceia'], pesos: { acolhida: .2, louvor: .3, especial: .5 }, comunhao: 5, espera: 2, musica: 'calma' },
   batismo:    { nome: 'Culto de batismo', sobre: 'Batize quem decidiu seguir a Jesus.', etapas: ['acolhida', 'batismo', 'louvor'], pesos: { acolhida: .2, louvor: .25, especial: .55 }, visitas: 1, comunhao: 7, confianca: 3, musica: 'hino' },
   casamento:  { nome: 'Casamento', sobre: 'Conduza a cerimônia na ordem certa.', etapas: ['acolhida', 'cerimonia'], pesos: { acolhida: .3, especial: .7 }, visitas: 3, comunhao: 3, confianca: 7, oferta: .6 },
   consagracao: { nome: 'Culto de consagração', sobre: 'Consagre um pastor auxiliar.', etapas: ['acolhida', 'louvor', 'consagra'], pesos: { acolhida: .25, louvor: .3, especial: .45 }, visitas: 1, comunhao: 6, confianca: 6, musica: 'hino' },
@@ -157,17 +159,17 @@ export const VISITAS = [
 // amplia: novo tamanho x/z; moderno: nível do visual; estacionamento: 1 terreno, 2 pronto; item: projeto que ocupa lugar na igreja
 export const CRESCER = [
   { nome: 'Convidar gente na rua', sobre: 'Saia pela porta e converse com quem passa', rua: 6, membros: 0, preco: 0 },
-  { em: 'sala', nome: 'Ampliar a salinha', sobre: 'Derruba a parede dos fundos. Cabem mais cadeiras', membros: 7, preco: 500, amplia: 1, x: 4, z: 7.2 },
-  { nome: 'Loja da igreja', sobre: 'Camisetas, Bíblias e canecas depois do culto', membros: 9, preco: 180, item: 'lojinha' },
-  { nome: 'Cantina', sobre: 'Ao lado da igreja. Junta gente e ajuda nas contas', membros: 11, preco: 150, cantina: true },
-  { nome: 'Mudar para o salão', sobre: 'Alugue ou compre no Mapa. A ampliação fica na salinha', membros: 15, preco: 1200, muda: true },
-  { em: 'salao', nome: 'Paredes e piso modernos', sobre: 'Parede escura, ripas de madeira e piso de cimento', membros: 16, preco: 900, moderno: 1, conforto: 6 },
-  { nome: 'Sala Kids', sobre: 'Espaço seguro para as crianças. Mais famílias ficam', membros: 18, preco: 700, item: 'kids', grande: true },
-  { em: 'salao', nome: 'Ampliar os fundos', sobre: 'O salão fica mais comprido. Cabem mais fileiras', membros: 20, preco: 1500, amplia: 1, x: 5.5, z: 9.2 },
-  { em: 'salao', nome: 'Comprar o terreno ao lado', sobre: 'O lote vizinho passa a ser da igreja. Depois vira estacionamento', membros: 21, preco: 1900, estacionamento: 1 },
-  { nome: 'Implantar a mídia', sobre: 'Câmera e mesa de transmissão. O culto chega a mais gente', membros: 22, preco: 1100, item: 'midia', grande: true },
-  { em: 'salao', nome: 'Luzes de palco', sobre: 'Refletores e fitas de luz na cor da igreja', membros: 24, preco: 1600, moderno: 2, louvor: 6 },
-  { em: 'salao', nome: 'Fazer o estacionamento', sobre: 'Piso, vagas pintadas e postes de luz. Mais visitantes vêm', membros: 25, preco: 1400, estacionamento: 2, conforto: 4 },
-  { em: 'salao', nome: 'Alargar o salão', sobre: 'Mais largo e mais comprido. O maior espaço até aqui', membros: 26, preco: 2600, amplia: 2, x: 6.5, z: 10.4 },
-  { em: 'salao', nome: 'Painel de LED', sobre: 'Ocupa a parede do palco e mostra a sua logo', membros: 29, preco: 2800, moderno: 3, louvor: 8 },
+  { em: 'sala', nome: 'Ampliar a salinha', sobre: 'Derruba a parede dos fundos. Cabem mais cadeiras', membros: 7, preco: 3500, amplia: 1, x: 4, z: 7.2 },
+  { nome: 'Loja da igreja', sobre: 'Camisetas, Bíblias e canecas depois do culto', membros: 9, preco: 750, item: 'lojinha' },
+  { nome: 'Cantina', sobre: 'Ao lado da igreja. Junta gente e ajuda nas contas', membros: 11, preco: 3200, cantina: true },
+  { nome: 'Mudar para o salão', sobre: 'R$ 10.800 de mudança e caução, no Mapa. A ampliação fica na salinha', membros: 15, preco: 10800, muda: true },
+  { em: 'salao', nome: 'Paredes e piso modernos', sobre: 'Parede escura, ripas de madeira e piso de cimento', membros: 16, preco: 9000, moderno: 1, conforto: 6 },
+  { nome: 'Sala Kids', sobre: 'Espaço seguro para as crianças. Mais famílias ficam', membros: 18, preco: 5000, item: 'kids', grande: true },
+  { em: 'salao', nome: 'Ampliar os fundos', sobre: 'O salão fica mais comprido. Cabem mais fileiras', membros: 20, preco: 10000, amplia: 1, x: 5.5, z: 9.2 },
+  { em: 'salao', nome: 'Comprar o terreno ao lado', sobre: 'O lote vizinho passa a ser da igreja. Depois vira estacionamento', membros: 21, preco: 10000, estacionamento: 1 },
+  { nome: 'Implantar a mídia', sobre: 'Câmera e mesa de transmissão. O culto chega a mais gente', membros: 22, preco: 8300, item: 'midia', grande: true },
+  { em: 'salao', nome: 'Luzes de palco', sobre: 'Refletores e fitas de luz na cor da igreja', membros: 24, preco: 6000, moderno: 2, louvor: 6 },
+  { em: 'salao', nome: 'Fazer o estacionamento', sobre: 'Piso, vagas pintadas e postes de luz. Mais visitantes vêm', membros: 25, preco: 20000, estacionamento: 2, conforto: 4 },
+  { em: 'salao', nome: 'Alargar o salão', sobre: 'Mais largo e mais comprido. O maior espaço até aqui', membros: 26, preco: 22000, amplia: 2, x: 6.5, z: 10.4 },
+  { em: 'salao', nome: 'Painel de LED', sobre: 'Ocupa a parede do palco e mostra a sua logo', membros: 29, preco: 20000, moderno: 3, louvor: 8 },
 ];

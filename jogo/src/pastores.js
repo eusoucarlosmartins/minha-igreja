@@ -15,9 +15,9 @@ export function podePreparar(s, p) {
   if ((p.preparo || 0) >= ETAPAS) return 'Tudo pronto. Faça o culto de consagração.';
   if (auxiliares(s).length + s.pessoas.filter(q => q !== p && !q.pastor && q.preparo).length >= vagas(s)) return s.espaco === 'sala' ? 'A salinha comporta um pastor auxiliar.' : 'O salão comporta três pastores auxiliares.';
   if (s.cultos < 4) return 'Disponível depois de 4 cultos.';
-  return s.acoes < 1 ? 'Sem tempo nesta semana. Faça o culto.' : s.cansaco >= CHEIO ? 'Cansaço alto demais. Descanse primeiro.' : '';
+  return s.acoes < 1 ? 'Sem tempo neste mês. Faça o culto.' : s.cansaco >= CHEIO ? 'Cansaço alto demais. Descanse primeiro.' : '';
 }
-// cada encontro usa uma tarefa da semana e ensina um pouco
+// cada encontro usa uma tarefa do mês e ensina um pouco
 export function preparar(s, id) { const p = s.pessoas.find(x => x.id === id), e = podePreparar(s, p); if (e) return e; s.acoes--; p.preparo = (p.preparo || 0) + 1; p.q.ensino = Math.min(10, p.q.ensino + (p.preparo === ETAPAS ? 1 : 0)); return ''; }
 // desistir do preparo libera a vaga
 export function parar(s, id) { const p = s.pessoas.find(x => x.id === id); if (p && !p.pastor) p.preparo = 0; }
@@ -31,7 +31,7 @@ export function notas(s, p, pesos, r = Math.random) {
   const x = Math.min(.18, (p.xp || 0) * .015), v = (a, b) => lim(.22 + p.q[a] * .035 + p.q[b] * .025 + x + (r() - .5) * .16, .1, .95);
   const n = { acolhida: v('carisma', 'cuidado'), louvor: v('carisma', 'canto'), mensagem: v('ensino', 'carisma'), especial: v('cuidado', 'ensino') }; return { acolhida: n.acolhida, louvor: n.louvor, ...(pesos.mensagem ? { mensagem: n.mensagem } : {}), ...(pesos.especial ? { especial: n.especial } : {}) };
 }
-export function depois(p) { p.xp = (p.xp || 0) + 1; p.energia = Math.max(0, p.energia - CANSA - 35); } // os 35 compensam o descanso que a semana já deu
+export function depois(p) { p.xp = (p.xp || 0) + 1; p.energia = Math.max(0, p.energia - CANSA - 35); } // os 35 compensam o descanso que o mês já deu
 export const CONSELHOS = [
   { t: 'Sirva antes de ser servido. Cuide de cada pessoa pelo nome.', v: 1, r: 'A igreja inteira se emocionou.' },
   { t: 'Não tenha medo de pedir ajuda. Ninguém pastoreia sozinho.', v: .9, r: 'Um conselho para a vida toda.' },

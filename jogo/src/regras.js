@@ -3,17 +3,18 @@ import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CU
 import { venderNoCulto } from './lojinha.js';
 import * as PA from './pastores.js';
 import * as TA from './talentos.js';
+import * as EC from './economia.js';
 
 const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, estacionamento: s.estacionamento || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0) }); }
+export function completar(s) { Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, estacionamento: s.estacionamento || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0), campanha: s.campanha || 0 }); return EC.converter(s); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
   for (const z of [-1.5, -.6]) for (const x of [-2, -1.25, 1.25]) itens.push({ t: 'plastica', x, z, r: 0 });
-  const s = completar({ v: 3, igreja, personagem, semana: 1, caixa: 320, membros: 4, comunhao: 50, confianca: 50, cansaco: 15,
+  const s = completar({ v: 3, economia: EC.ECONOMIA, igreja, personagem, semana: 1, caixa: 2000, membros: 4, comunhao: 50, confianca: 50, cansaco: 15,
     acoes: 2, convites: 0, preparo: false, itens, roupas: ['camisa'], roupa: 'camisa', cultos: 0, espaco: 'sala', proprio: false, historico: [], pessoas: [], proxId: 1 });
   chegaPessoa(s, r, 'instrumento'); chegaPessoa(s, r, 'carisma');
   return s;
@@ -40,7 +41,7 @@ export const forcaArea = (s, a) => naArea(s, a).reduce((n, p) => n + notaNa(p, a
 export function convidarParaServir(s, id) {
   const p = s.pessoas.find(x => x.id === id);
   if (!p || p.serve) return 'Essa pessoa já serve.';
-  if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
+  if (s.acoes < 1) return 'Sem tempo neste mês. Faça o culto.';
   if (s.cansaco >= PA.CHEIO) return 'Cansaço alto demais. Descanse primeiro.';
   s.acoes--; p.serve = true; return '';
 }
@@ -96,21 +97,27 @@ export function totais(s) {
   return t;
 }
 
-// Trabalho da semana. Cada ação gasta uma das duas disponíveis.
+// Trabalho do mês. Cada ação gasta uma das duas disponíveis.
 export const ACOES = {
   preparar: { nome: 'Preparar a mensagem', efeito: 'Tira uma opção errada na hora de pregar', pode: s => !s.preparo, faz: s => { s.preparo = true; s.cansaco += 2; } },
   convidar: { nome: 'Convidar o bairro', efeito: 'Traz mais visitantes ao próximo culto', faz: s => { s.convites++; s.convidados += 4; s.cansaco += 4; } },
   visitar:  { nome: 'Visitar famílias', efeito: 'Comunhão +8', faz: s => { s.comunhao += 8; s.cansaco += 3; } },
-  cestas:   { nome: 'Montar cestas básicas', efeito: 'Confiança +12, custa R$ 80', custo: 80, faz: s => { s.confianca += 12; s.comunhao += 2; s.cansaco += 3; } },
-  bazar:    { nome: 'Fazer um bazar', efeito: 'Arrecada R$ 140', faz: s => { s.caixa += 140; s.cansaco += 7; } },
+  cestas:   { nome: 'Montar cestas básicas', efeito: 'Confiança +12, custa R$ 270', custo: 270, faz: s => { s.confianca += 12; s.comunhao += 2; s.cansaco += 3; } },
+  bazar:    { nome: 'Fazer um bazar', efeito: s => `Arrecada R$ ${EC.bazar(s).toLocaleString('pt-BR')}`, faz: s => { s.caixa += EC.bazar(s); s.cansaco += 7; } },
+  campanha: { nome: 'Mostrar o projeto da obra', efeito: 'No próximo culto, quem quiser oferta também para a obra', pode: s => !faltaCampanha(s), porque: faltaCampanha, faz: s => { s.campanha = s.semana; s.cansaco += 3; } },
   descansar:{ nome: 'Descansar com a família', efeito: 'Cansaço −40', faz: s => { s.cansaco -= 40; } },
 };
 
+// a campanha pede uma obra à espera e descansa dois meses entre uma e outra, para não cansar o povo
+export const obraDaVez = s => CRESCER.find(c => (c.em === s.espaco || (c.grande && s.espaco !== 'sala')) && !feita(s, c) && s.membros >= c.membros) || null;
+function faltaCampanha(s) { const n = s.campanha ? s.campanha + 3 - s.semana : 0; return s.campanha === s.semana ? 'Já está feito.' : n > 0 ? `Disponível em ${n} ${n > 1 ? 'meses' : 'mês'}, para não cansar o povo.` : obraDaVez(s) ? '' : 'Nenhuma obra esperando por agora.'; }
+export const efeitoDe = (s, id) => (typeof ACOES[id].efeito === 'function' ? ACOES[id].efeito(s) : ACOES[id].efeito);
+
 export function podeAgir(s, id) {
   const a = ACOES[id];
-  if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
+  if (s.acoes < 1) return 'Sem tempo neste mês. Faça o culto.';
   if (a.custo && s.caixa < a.custo) return 'Falta dinheiro em caixa.';
-  if (a.pode && !a.pode(s)) return 'Já está feito.';
+  if (a.pode && !a.pode(s)) return a.porque?.(s) || 'Já está feito.';
   if (s.cansaco >= 85 && id !== 'descansar') return 'Cansaço alto demais. Descanse primeiro.';
   return '';
 }
@@ -131,9 +138,9 @@ export function normaliza(s) { for (const k of ['comunhao', 'confianca', 'cansac
 export const paraBatizar = s => s.pessoas.filter(p => p.batizado === false);
 export function podeCulto(s, tipo) {
   const c = CULTOS[tipo], falta = c.espera && s.ultimaVez[tipo] ? s.ultimaVez[tipo] + c.espera - s.semana : 0;
-  if (falta > 0) return `Disponível em ${falta} ${falta > 1 ? 'semanas' : 'semana'}.`;
+  if (falta > 0) return `Disponível em ${falta} ${falta > 1 ? 'meses' : 'mês'}.`;
   if (tipo === 'jovens' && !naArea(s, 'louvor').length) return 'Precisa de alguém no louvor.';
-  if (tipo === 'ceia' && s.semana < 3) return 'Disponível a partir da semana 3.';
+  if (tipo === 'ceia' && s.semana < 3) return 'Disponível a partir do mês 3.';
   if (tipo === 'batismo' && paraBatizar(s).length < 2) return `Precisa de 2 pessoas esperando. Hoje: ${paraBatizar(s).length}.`;
   if (tipo === 'consagracao' && !PA.pronto(s)) return 'Prepare alguém na tela Equipe.';
   if (tipo === 'casamento' && !s.noivos) return 'Nenhum casal marcou data.';
@@ -168,6 +175,7 @@ export function chamarPovo(s, r = Math.random, tipo = 'celebracao') {
   return { tipo, regulares: reg, visitantes: Math.max(0, vis), musicos: Math.min(musicos, reg), emPe: Math.min(emPe, reg), semLugar: regulares + visitantes - reg - vis };
 }
 
+export const contasDe = s => EC.contasDoMes(s, totais(s).louvor, forcaArea(s, 'gestao'));
 export const janelaDoRitmo = s => .17 + Math.min(.13, totais(s).louvor * .0012);
 
 // notas de 0 a 1 para as partes que o culto tem; n.imprevisto é opcional
@@ -180,10 +188,9 @@ export function fecharCulto(s, povo, n, r = Math.random) {
   const qualidade = lim(Object.entries(C.pesos).reduce((q, [k, p]) => q + p * (notas[k] || 0), 0), 0, 1);
   const antes = { comunhao: s.comunhao, confianca: s.confianca, cansaco: s.cansaco, membros: s.membros };
 
-  const ofertas = Math.round(presentes * (13 + s.confianca * .2) * (C.oferta || 1));
-  const contas = Math.round((1 - Math.min(.35, forcaArea(s, 'gestao') * .045)) * ((s.proprio ? 0 : ESPACOS[s.espaco].aluguel) + LUZ + t.louvor * .3));
-  s.caixa += ofertas - contas;
-  const loja = venderNoCulto(s, presentes, r);
+  const entrou = EC.entradas(s, povo, C.oferta), { dizimos, ofertas } = entrou, contas = contasDe(s).total;
+  s.caixa += dizimos + ofertas + entrou.obra - contas;
+  const loja = venderNoCulto(s, presentes * 2, r); // o mês tem outros cultos, e a loja abre neles também
 
   const ficaram = Math.min(povo.visitantes, arred(povo.visitantes * lim(.1 + .5 * qualidade + Math.min(.15, t.conforto / 300) + forcaArea(s, 'kids') * .02 + (temItem(s, 'kids') ? .08 : 0), 0, .88), r));
   const tipo = povo.tipo || 'celebracao';
@@ -216,8 +223,8 @@ export function fecharCulto(s, povo, n, r = Math.random) {
     const livre = m => s.pessoas.find(p => p.mulher === m && !p.casado), a = livre(true), b = livre(false);
     if (a && b) { s.noivos = [a.id, b.id]; noivos = [a.nome, b.nome]; }
   }
-  const fim = { talentos: TA.doCulto(s, n, qualidade, !!dir), dirigiu: dir ? `${PA.titulo(dir)} ${dir.nome}` : '', consagrado: consagrado && `${PA.titulo(consagrado)} ${consagrado.nome}`, tipo, loja, notas, rotina, noivos, pausas, novos, semana: s.semana, presentes, ofertas, contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
-  s.historico = [...s.historico, { semana: s.semana, presentes, caixa: s.caixa }].slice(-20);
+  const fim = { talentos: TA.doCulto(s, n, qualidade, !!dir), dirigiu: dir ? `${PA.titulo(dir)} ${dir.nome}` : '', consagrado: consagrado && `${PA.titulo(consagrado)} ${consagrado.nome}`, tipo, loja, notas, rotina, noivos, pausas, novos, semana: s.semana, presentes, dizimos, dizimistas: entrou.dizimistas, ofertas, obra: entrou.obra, contas, saldo: dizimos + ofertas + entrou.obra + loja.valor - contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
+  s.historico = [...s.historico, { semana: s.semana, presentes, caixa: s.caixa, dizimos, ofertas: ofertas + entrou.obra, contas }].slice(-20);
   s.semana++; s.cultos++; s.acoes = 2; s.convites = 0; s.preparo = false;
   return fim;
 }
@@ -226,7 +233,8 @@ export const proximo = s => (s.espaco === 'sala' ? 'salao' : null);
 export const meta = s => (proximo(s) ? ESPACOS[proximo(s)].meta : META_FINAL);
 // a chave ganha na cantina libera o salão sem outras exigências
 export const temChave = s => s.espaco === 'sala' && !!s.cantina?.chave;
-export const metaCumprida = s => { const m = meta(s); return temChave(s) || s.membros >= m.membros && s.comunhao >= m.comunhao && s.caixa >= m.caixa; };
+export const faltamObras = s => CRESCER.filter(c => c.em === 'salao' && !feita(s, c)).length;
+export const metaCumprida = s => { const m = meta(s); return temChave(s) || s.membros >= m.membros && s.comunhao >= m.comunhao && s.caixa >= m.caixa && (!m.obras || faltamObras(s) === 0); };
 
 // ---- imóveis ----
 // modo: 'alugar' ou 'comprar'. Devolve o motivo quando não dá.

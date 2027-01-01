@@ -1,27 +1,27 @@
 // Regras da cantina, sem tela: estoque, caixas, bolso, cofre, melhorias e a missão da chave do salão.
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PRODUTOS = {
-  cafe:    { nome: 'Café',    preco: 7,  caixa: 24, x: -2.6, cor: '#7a4a2b' },
-  salgado: { nome: 'Salgado', preco: 10, caixa: 42, x: 0,    cor: '#d99a3e' },
-  suco:    { nome: 'Suco',    preco: 9,  caixa: 36, x: 2.6,  cor: '#f08a24' },
+  cafe:    { nome: 'Café',    preco: 5,  caixa: 15, x: -2.6, cor: '#7a4a2b' },
+  salgado: { nome: 'Salgado', preco: 8,  caixa: 36, x: 0,    cor: '#d99a3e' },
+  suco:    { nome: 'Suco',    preco: 8,  caixa: 30, x: 2.6,  cor: '#f08a24' },
 };
 export const POR_CAIXA = 12, CABE = 24, ESPERA = 4; // unidades por caixa, no balcão e caixas na entrada
-export const ABRIR = 150, MISSAO = 1750, DURA = 100; // preço da cantina, meta em reais e segundos de um expediente
+export const ABRIR = 3200, MISSAO = 3500, DURA = 100; // preço da cantina, meta em reais e segundos de um expediente
 export const MELHORIAS = {
-  mesa:  { nome: 'Mais uma mesa',      preco: 180, max: 1, efeito: 'Dois lugares a mais' },
-  placa: { nome: 'Placa na calçada',   preco: 160, max: 1, efeito: 'Mais gente entra na cantina' },
-  bolso: { nome: 'Pochete',            preco: 120, max: 1, efeito: 'Leva até R$ 160 de uma vez' },
-  coado: { nome: 'Café coado na hora', preco: 200, max: 1, efeito: 'O café passa de R$ 7 para R$ 10' },
-  forno: { nome: 'Forno novo',         preco: 260, max: 1, efeito: 'O salgado passa de R$ 10 para R$ 14' },
-  carro: { nome: 'Carrinho de mão',    preco: 220, max: 1, efeito: 'Leva duas caixas de uma vez' },
+  mesa:  { nome: 'Mais uma mesa',      preco: 320, max: 1, efeito: 'Dois lugares a mais' },
+  placa: { nome: 'Placa na calçada',   preco: 250, max: 1, efeito: 'Mais gente entra na cantina' },
+  bolso: { nome: 'Pochete',            preco: 40,  max: 1, efeito: 'Leva até R$ 120 de uma vez' },
+  coado: { nome: 'Café coado na hora', preco: 400, max: 1, efeito: 'O café passa de R$ 5 para R$ 7' },
+  forno: { nome: 'Forno novo',         preco: 900, max: 1, efeito: 'O salgado passa de R$ 8 para R$ 10' },
+  carro: { nome: 'Carrinho de mão',    preco: 250, max: 1, efeito: 'Leva duas caixas de uma vez' },
 };
 export const novaCantina = () => ({ estoque: { cafe: 8, salgado: 8, suco: 8 }, caixas: [], mao: [], bolso: 0, total: 0, chave: false, melhorias: {}, turnos: 0, pend: 0, ajuda: [], aberto: null, dia: '', lugares: Array.from({ length: 8 }, () => ({ v: 0, suja: '' })) });
 
 const tem = (c, id) => c.melhorias[id] || 0;
 export const mesas = c => 3 + tem(c, 'mesa');
-export const limiteBolso = c => (tem(c, 'bolso') ? 160 : 80);
+export const limiteBolso = c => (tem(c, 'bolso') ? 120 : 60);
 export const limiteMao = c => (tem(c, 'carro') ? 2 : 1);
-export const precoBase = (c, t) => PRODUTOS[t].preco + (t === 'cafe' && tem(c, 'coado') ? 3 : t === 'salgado' && tem(c, 'forno') ? 4 : 0);
+export const precoBase = (c, t) => PRODUTOS[t].preco + (t === 'cafe' && tem(c, 'coado') ? 2 : t === 'salgado' && tem(c, 'forno') ? 2 : 0);
 // preço à escolha de quem joga; barato atrai mais gente, caro afasta
 export const precoDe = (c, t) => c.precos?.[t] ? Math.max(1, precoBase(c, t) + c.precos[t]) : precoBase(c, t);
 export const procura = (c, t) => Math.min(1.3, (precoBase(c, t) / precoDe(c, t)) ** 2);
@@ -50,13 +50,16 @@ export function recuperar(c) { c.bolso += c.pend || 0; c.pend = 0; for (const t 
 export function recolher(c, m) { let pegou = 0; for (const l of c.lugares.slice(m * 2, m * 2 + 2)) { const v = Math.max(0, Math.min(l.v, limiteBolso(c) - c.bolso)); c.bolso += v; l.v -= v; pegou += v; l.suja = ''; } return { pegou, resta: c.lugares[m * 2].v + c.lugares[m * 2 + 1].v }; }
 export function limparMesa(c, m) { c.lugares.slice(m * 2, m * 2 + 2).forEach(l => { l.suja = ''; }); } // a equipe limpa, o dinheiro fica para você
 export const temNaMesa = (c, m) => c.lugares.slice(m * 2, m * 2 + 2).some(l => l.v || l.suja);
-export function depositar(s) { const c = s.cantina, v = c.bolso, antes = c.chave; s.caixa += v; c.total += v; c.bolso = 0; c.chave ||= c.total >= MISSAO; if (c.chave && !antes && s.espaco !== 'sala') { s.comunhao = Math.min(100, s.comunhao + 10); s.confianca = Math.min(100, s.confianca + 10); } return { v, chave: c.chave && !antes }; }
+function entra(s, v) { const c = s.cantina, antes = c.chave; s.caixa += v; c.total += v; c.chave ||= c.total >= MISSAO; if (c.chave && !antes && s.espaco !== 'sala') { s.comunhao = Math.min(100, s.comunhao + 10); s.confianca = Math.min(100, s.confianca + 10); } return { v, chave: c.chave && !antes }; }
+export function depositar(s) { const v = s.cantina.bolso; s.cantina.bolso = 0; return entra(s, v); }
+// o expediente mostra uma tarde; nas outras três do mês a equipe abre sozinha e entrega o que sobra depois de pagar os produtos
+export const outrasTardes = (s, rendeu) => entra(s, Math.round(rendeu * 3 * .65));
 
 export function podeMelhorar(s, id) { const c = s.cantina, m = MELHORIAS[id]; return tem(c, id) >= m.max ? 'Já está na cantina.' : s.caixa < m.preco ? 'Falta dinheiro em caixa.' : ''; }
 export function melhorar(s, id) { const e = podeMelhorar(s, id); if (e) return e; s.caixa -= MELHORIAS[id].preco; s.cantina.melhorias[id] = tem(s.cantina, id) + 1; return ''; }
 
-// expediente: gasta uma tarefa da semana. Conversas viram convites para o próximo culto
-export function podeComecar(s) { return s.acoes < 1 ? 'Sem tempo nesta semana. Faça o culto.' : s.cansaco >= 85 ? 'Cansaço alto demais. Descanse primeiro.' : ''; }
+// expediente: gasta uma tarefa do mês. Conversas viram convites para o próximo culto
+export function podeComecar(s) { return s.acoes < 1 ? 'Sem tempo neste mês. Faça o culto.' : s.cansaco >= 85 ? 'Cansaço alto demais. Descanse primeiro.' : ''; }
 export function comecar(s) { const e = podeComecar(s); if (e) return e; s.cantina.dia = dia(s); s.acoes--; s.cansaco = Math.round(lim(s.cansaco + 4, 0, 100)); s.cantina.turnos++; return ''; }
 export const MAX_CONVITES = 4;
 export function convidar(s) { s.convites += .25; }
