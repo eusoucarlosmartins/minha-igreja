@@ -21,6 +21,14 @@ export function louvor(musica, tempos, tem) {
 const discos = new Map();
 export function baixar(url) { if (!ac) return Promise.resolve(null); if (!discos.has(url)) discos.set(url, fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).catch(() => { discos.delete(url); return null; })); return discos.get(url); }
 export function tocarDisco(b) { canal = ac.createGain(); canal.gain.value = 1.3; canal.connect(saida); const f = ac.createBufferSource(); f.buffer = b; f.connect(canal); f.start(ac.currentTime + .05); disco = f; return .05 + (ac.outputLatency || ac.baseLatency || 0); }
+// voz que lê o trecho da Bíblia; sem o arquivo, usa a voz do aparelho
+let fala = null, pedido = 0;
+export function silencio() { pedido++; try { fala?.stop(); } catch {} fala = null; try { window.speechSynthesis?.cancel(); } catch {} }
+export async function ler(url, texto, fim) {
+  silencio(); const n = pedido, b = await Promise.race([baixar(url), new Promise(r => setTimeout(r, 5000, null))]); if (n !== pedido) return;
+  if (b && ac) { const f = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.7; f.buffer = b; f.connect(g); g.connect(saida); f.onended = () => { if (n === pedido) fim?.(); }; f.start(ac.currentTime + .05); fala = f; return; }
+  const v = window.speechSynthesis; if (!v || !ligado) return fim?.(); const u = new SpeechSynthesisUtterance(texto); u.lang = 'pt-BR'; u.rate = .95; u.onend = u.onerror = () => { if (n === pedido) fim?.(); }; v.speak(u);
+}
 export function calar() { if (canal && ac) { canal.gain.setValueAtTime(canal.gain.value, ac.currentTime); canal.gain.linearRampToValueAtTime(0, ac.currentTime + .6); try { disco?.stop(ac.currentTime + .7); } catch {} disco = null; canal = null; saida.canal = null; } }
 const toca = (...ns) => { if (ac) ns.forEach(([n, d]) => nota(n, ac.currentTime + d, .35, .16)); };
 // passos, porta, moedas, caixa e passarinhos: receitas curtas de ruído e notas

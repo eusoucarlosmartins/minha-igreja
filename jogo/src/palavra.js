@@ -57,3 +57,5 @@ export const PALAVRA = {
   "A arca da aliança (Êxodo 25)": ["Êxodo 25:22", "Ali eu me encontrarei com você…", "Ali eu me encontrarei com você, e falarei com você de cima do propiciatório, do meio dos dois querubins que estão sobre a arca da aliança, tudo o que eu lhe ordenar para os filhos de Israel.", "a presença de Deus com o seu povo"],
   "A cura do cego (João 9)": ["João 9:25", "…eu era cego e agora vejo.", "Ele, portanto, respondeu: “Se ele é pecador, não sei. Uma coisa eu sei: eu era cego e agora vejo.”", "contar o que Jesus fez na vida da gente"],
 };
+// nome do arquivo de voz: 1 Coríntios 12:12 e 27 vira 1-corintios-12-12-e-27
+export const slug = r => r.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

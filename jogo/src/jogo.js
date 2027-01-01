@@ -11,7 +11,7 @@ import * as C from './cantina.js';
 import { CANCOES } from './cancoes.js';
 import * as L from './lojinha.js';
 import * as PA from './pastores.js';
-import { PALAVRA } from './palavra.js';
+import { PALAVRA, slug } from './palavra.js';
 import * as TA from './talentos.js';
 import { criarTurno } from './turno.js';
 import * as BR from './bairro.js';
@@ -191,7 +191,7 @@ const trocarMarca = m => { s.marca = m; vestirMarca(); if (fase === 'livre') { M
 F.usarMarca = () => { trocarMarca({ ...rasc }); aviso('Logo pronta: parede, fachada, telão e camiseta.'); };
 F.semMarca = () => { trocarMarca(null); aviso('O letreiro antigo voltou.'); };
 function menu(conf) {
-  folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho. Versão ${VERSAO}.</p><div class="botoes"><button class="forte" data-f="palavras">Palavras aprendidas: ${TA.refs(s).length} de ${TA.TOTAL}</button></div><div class="botoes"><button class="leve" data-f="marca">Logo da igreja</button></div><div class="botoes"><button class="leve" data-f="visao">${s.visao === 1 ? 'Jogar em terceira pessoa' : 'Jogar em primeira pessoa'}</button><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
+  folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho. Versão ${VERSAO}.</p><div class="botoes"><button class="forte" data-f="palavras">Palavras aprendidas: ${TA.refs(s).length} de ${TA.TOTAL}</button></div><div class="botoes"><button class="leve" data-f="marca">Logo da igreja</button></div><div class="botoes"><button class="leve" data-f="visao">${s.visao === 1 ? 'Jogar em terceira pessoa' : 'Jogar em primeira pessoa'}</button><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="voz">${s.voz === false ? 'Ler a Bíblia em voz alta' : 'Não ler em voz alta'}</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
 }
 F.visao = () => { s.visao = s.visao === 1 ? 3 : 1; cam.baixo = .1; fechar(); medir(); filmar(0, 0, true); salvar(); aviso(s.visao === 1 ? 'Primeira pessoa: você vê pelos olhos de quem joga.' : 'Terceira pessoa'); }; F.menu = () => menu(); F.confirmar = () => menu(true); F.som = () => aviso(Som.alternar() ? 'Som ligado' : 'Som desligado');
 F.zerar = () => { try { localStorage.removeItem(CHAVE); } catch {} fechar(); turno?.some(); turno = null; rua?.some(); rua = null; heroi.some(); heroi = null; abrirInicio(); };
@@ -470,9 +470,15 @@ F.pregar = i => {
   const o = culto.op[i]; if (!o || culto.respondeu) return; culto.respondeu = true; culto.n.mensagem += (o.ok ? 1 : .24) / culto.temas.length; (culto.n.palavras ||= []).push(o.t, ...(o.ok ? [] : [culto.temas[culto.k].op[0]])); culto.n.certas = (culto.n.certas || 0) + o.ok;
   heroi.modo = 'pregar'; M.telas(PALAVRA[o.t][0]); o.ok ? Som.fx.bom() : Som.fx.ruim(); gente.filter(p => p.sentar).slice(0, 4).forEach((p, k) => setTimeout(() => culto && balao(p, o.ok ? ['Amém', 'Eu precisava ouvir isso', 'Glória a Deus', 'É verdade'][k] : ['Hum…', 'Preciso pensar nisso', '…', 'Hum…'][k]), 300 + k * 350));
   const certa = culto.temas[culto.k].op[0];
-  folha('palavra', topo(o.ok ? 'A palavra certa para hoje' : 'Uma boa palavra, para outro dia', false) + trecho(o.t) + (o.ok ? '' : `<p>Para o que a igreja vive hoje, esta ajudaria mais:</p>${trecho(certa)}`) + '<div class="botoes"><button class="forte grande" data-f="amemPalavra">Continuar</button></div>');
+  folha('palavra', topo(o.ok ? 'A palavra certa para hoje' : 'Uma boa palavra, para outro dia', false) + trecho(o.t) + '<div class="botoes"><button class="leve" id="voz" data-f="ouvir">Ouvir</button></div>' + (o.ok ? '' : `<p>Para o que a igreja vive hoje, esta ajudaria mais:</p>${trecho(certa)}`) + '<div class="botoes"><button class="forte grande" data-f="amemPalavra">Continuar</button></div>');
+  lendo = o.t; if (s.voz !== false) ouvir();
 };
-F.amemPalavra = () => { if (fase !== 'mensagem' || !culto?.respondeu) return; culto.respondeu = false; if (culto.k + 1 < culto.temas.length) comecarMensagem(culto.k + 1); else seguir_(); };
+// quem prega lê o trecho: voz de homem ou de mulher, conforme a personagem
+let lendo = ''; const arquivoVoz = t => `voz/${slug(PALAVRA[t][0])}-${s.personagem % 2 ? 'm' : 'h'}.mp3`, botaoVoz = t => { const b = $('voz'); if (b) b.textContent = t; };
+function ouvir() { botaoVoz('Parar'); tocando = true; Som.ler(arquivoVoz(lendo), PALAVRA[lendo][2], () => { tocando = false; botaoVoz('Ouvir de novo'); }); }
+let tocando = false; F.ouvir = () => { if (!tocando) return ouvir(); Som.silencio(); tocando = false; botaoVoz('Ouvir'); };
+F.voz = () => { s.voz = s.voz === false; salvar(); menu(); aviso(s.voz ? 'A voz lê o trecho na hora da mensagem.' : 'A voz só lê quando você tocar em Ouvir.'); };
+F.amemPalavra = () => { if (fase !== 'mensagem' || !culto?.respondeu) return; culto.respondeu = false; Som.silencio(); tocando = false; if (culto.k + 1 < culto.temas.length) comecarMensagem(culto.k + 1); else seguir_(); };
 function encerrar() {
   const pronta = R.metaCumprida(s); gente.forEach(p => { if (p.sentar) { p.modo = 'sentado'; naCadeira(p, 0); } }); heroi.modo = 'orar';
   const f = R.fecharCulto(s, culto.povo, culto.n); fase = 'fim'; vitrineNova(); salvar(); Som.fx.festa(); M.telas(s.igreja);
