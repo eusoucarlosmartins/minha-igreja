@@ -17,7 +17,7 @@ export const novaLojinha = () => ({ estoque: {}, vendidos: {}, total: 0, precos:
 export const precoDe = (s, id) => s.lojinha?.precos?.[id] || PRODUTOS[id].venda;
 export const procura = (p, base) => Math.min(1.5, (base / p) ** 2.2);
 export const faixa = base => [Math.ceil(base * .6), base * 2];
-export const etiqueta = (p, base) => (p < base * .9 ? 'Barato: sai mais' : p <= base * 1.1 ? 'Preço justo' : p <= base * 1.35 ? 'Caro: sai menos' : 'Muito caro: quase não sai');
+export const etiqueta = (p, base) => (p < base * .9 ? 'Barato: sai mais' : p <= base * 1.1 ? 'Preço justo' : p <= base * 1.35 ? 'Caro: sai menos' : 'Muito caro: sai bem menos');
 export function mudarPreco(s, id, passo) { s.lojinha ||= novaLojinha(); const [a, b] = faixa(PRODUTOS[id].venda), v = Math.max(a, Math.min(b, precoDe(s, id) + passo)); (s.lojinha.precos ||= {})[id] = v; return v; }
 export const temLojinha = s => s.itens.some(i => i.t === 'lojinha');
 export const qtd = (s, id) => s.lojinha?.estoque[id] || 0;
