@@ -15,7 +15,9 @@ export const ITENS = {
   ventilador:{ nome: 'Ventilador',          preco: 160, w: .5,  d: .5,  conforto: 12, grupo: 'Ambiente' },
   planta:    { nome: 'Vaso de samambaia',   preco: 45,  w: .5,  d: .5,  acolhida: 3, conforto: 2, grupo: 'Ambiente' },
   tapete:    { nome: 'Tapete',              preco: 90,  w: 1.4, d: 2.4, conforto: 5, camada: 'chao', grupo: 'Ambiente' },
-  lojinha:   { nome: 'Balcão da loja da igreja', preco: 180, w: 1.6, d: .6, unico: true, grupo: 'Loja da igreja' },
+  lojinha:   { nome: 'Balcão da loja da igreja', preco: 180, w: 1.6, d: .6, unico: true, sobre: 'vende produtos depois do culto', grupo: 'Projetos' },
+  kids:      { nome: 'Sala Kids', preco: 700, w: 2.6, d: 2.1, acolhida: 6, unico: true, sobre: 'mais famílias decidem ficar', grupo: 'Projetos' },
+  midia:     { nome: 'Mídia e transmissão', preco: 1100, w: 1.7, d: .9, louvor: 8, unico: true, sobre: 'traz mais visitantes', grupo: 'Projetos' },
   cruz:      { nome: 'Cruz de madeira',     preco: 110, w: .7,  d: .4,  acolhida: 4, grupo: 'Ambiente' },
 };
 
@@ -151,5 +153,19 @@ export const VISITAS = [
   { quem: 'Cláudia', fala: 'Este ano perdi minha mãe. Tem dia que pesa.', boa: 'Ficar junto, em silêncio, e orar', outra: 'Dizer que o tempo cura' },
 ];
 
-// reforma do salão: paredes escuras, painel de LED e luzes de palco
-export const REFORMA = { nome: 'Ambiente moderno', preco: 1800, louvor: 14, conforto: 6 };
+// a jornada: começa na rua e cresce por projetos. Cada um pede um número de membros.
+// amplia: novo tamanho x/z; moderno: nível do visual; item: projeto que ocupa lugar na igreja
+export const CRESCER = [
+  { nome: 'Convidar gente na rua', sobre: 'Saia pela porta e converse com quem passa', rua: 6, membros: 0, preco: 0 },
+  { em: 'sala', nome: 'Ampliar a salinha', sobre: 'Derruba a parede dos fundos. Cabem mais cadeiras', membros: 7, preco: 500, amplia: 1, x: 4, z: 7.2 },
+  { nome: 'Loja da igreja', sobre: 'Camisetas, Bíblias e canecas depois do culto', membros: 9, preco: 180, item: 'lojinha' },
+  { nome: 'Cantina', sobre: 'Ao lado da igreja. Junta gente e ajuda nas contas', membros: 11, preco: 150, cantina: true },
+  { nome: 'Mudar para o salão', sobre: 'Alugue ou compre no Mapa. A ampliação fica na salinha', membros: 15, preco: 1200, muda: true },
+  { em: 'salao', nome: 'Paredes e piso modernos', sobre: 'Parede escura, ripas de madeira e piso de cimento', membros: 16, preco: 900, moderno: 1, conforto: 6 },
+  { nome: 'Sala Kids', sobre: 'Espaço seguro para as crianças. Mais famílias ficam', membros: 18, preco: 700, item: 'kids', grande: true },
+  { em: 'salao', nome: 'Ampliar os fundos', sobre: 'O salão fica mais comprido. Cabem mais fileiras', membros: 20, preco: 1500, amplia: 1, x: 5.5, z: 9.2 },
+  { nome: 'Implantar a mídia', sobre: 'Câmera e mesa de transmissão. O culto chega a mais gente', membros: 22, preco: 1100, item: 'midia', grande: true },
+  { em: 'salao', nome: 'Luzes de palco', sobre: 'Refletores e fitas de luz na cor da igreja', membros: 24, preco: 1600, moderno: 2, louvor: 6 },
+  { em: 'salao', nome: 'Alargar o salão', sobre: 'Mais largo e mais comprido. O maior espaço até aqui', membros: 26, preco: 2600, amplia: 2, x: 6.5, z: 10.4 },
+  { em: 'salao', nome: 'Painel de LED', sobre: 'Ocupa a parede do palco e mostra a sua logo', membros: 29, preco: 2800, moderno: 3, louvor: 8 },
+];

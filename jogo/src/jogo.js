@@ -1,6 +1,6 @@
 // Liga tudo: entrada, câmera, fluxo da semana, culto e telas.
 import * as R from './regras.js';
-import { ITENS, ROUPAS, PERSONAGENS, ESPACOS, CIDADES, QUALIDADES, AREAS, NOTA_BOA, CULTOS, MUSICAS, REFORMA } from './dados.js';
+import { ITENS, ROUPAS, PERSONAGENS, ESPACOS, CIDADES, QUALIDADES, AREAS, NOTA_BOA, CULTOS, MUSICAS, CRESCER } from './dados.js';
 import * as M from './mundo.js';
 import { Pessoa, aparencia, camisetasDoPovo, arrumarVitrine } from './modelos.js';
 import * as Som from './som.js';
@@ -62,8 +62,10 @@ function objetivo() {
   if (R.metaCumprida(s)) return R.proximo(s) ? ['A igreja cresceu! Abra o Mapa e mude para o salão.', null] : ['Você concluiu este protótipo. Pode continuar jogando.', s.acoes ? null : P.pulpito];
   if (!C.podeAbrir(s)) return ['Novo projeto: abra uma cantina. Saia pela porta.', { x: 0, z: P.z - .7 }];
   if (R.totais(s).lugares < s.membros + 2 && s.caixa >= 35) return ['Faltam lugares. Toque em Comprar e leve cadeiras.', null];
+  { const c = CRESCER.find(c => c.preco && !c.muda && !c.cantina && !R.podeEtapa(s, c)); if (c) return [`Hora de crescer: ${c.nome.toLowerCase()}. Abra Comprar e toque em Crescer.`, null]; }
   if (L.temLojinha(s) && !L.emEstoque(s) && s.caixa >= 250) return ['A loja da igreja está vazia. Compre produtos no balcão.', s.itens.find(i => i.t === 'lojinha')];
   if (s.acoes < 1) return pronto;
+  if (s.convidados < CRESCER[0].rua) return ['Comece pela rua: saia pela porta e convide quem passa.', { x: 0, z: P.z - .7 }];
   const m = R.meta(s);
   return [`Meta: ${m.membros} membros, comunhão ${m.comunhao} e ${rs(m.caixa)}. Tarefas livres: ${s.acoes}. Use na mesa ou na rua.`, null];
 }
@@ -95,11 +97,21 @@ F.agir = id => { const e = R.agir(s, id); if (e) return aviso(e); Som.fx.bom(); 
 
 function loja() {
   const g = {}; for (const [id, d] of Object.entries(ITENS)) (g[d.grupo] ||= []).push([id, d]);
-  const efeito = d => [d.lugar && '1 lugar', d.louvor && `louvor +${d.louvor}`, d.conforto && `conforto +${d.conforto}`, d.acolhida && `acolhida +${d.acolhida}`, d.instrumento && 'precisa de alguém do louvor', d.unico && 'vende produtos depois do culto'].filter(Boolean).join(', ');
+  const efeito = d => [d.lugar && '1 lugar', d.louvor && `louvor +${d.louvor}`, d.conforto && `conforto +${d.conforto}`, d.acolhida && `acolhida +${d.acolhida}`, d.instrumento && 'precisa de alguém do louvor', d.sobre, R.podeProjeto(s, d === ITENS.lojinha ? 'lojinha' : d === ITENS.kids ? 'kids' : d === ITENS.midia ? 'midia' : '')].filter(Boolean).join(', ');
   const tem = t => s.itens.filter(i => i.t === t).length;
-  folha('loja', topo('Comprar') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Lugares: ${R.totais(s).lugares}.</p><h3>Reforma</h3><div class="lista"><div class="item"><span><b>${REFORMA.nome}</b><small>${s.reformado ? 'O som e a luz ficam nos dois visuais' : `Parede escura, painel de LED e luzes de palco. Louvor +${REFORMA.louvor}, conforto +${REFORMA.conforto}`}</small></span><button data-f="reforma" ${!s.reformado && s.caixa < REFORMA.preco ? 'disabled' : ''}>${s.reformado ? (s.ambiente === 'moderno' ? 'Ver clássico' : 'Ver moderno') : rs(REFORMA.preco)}</button></div></div>` + Object.entries(g).map(([n, l]) => `<h3>${n}</h3><div class="lista">` + l.map(([id, d]) => `<div class="item"><span><b>${d.nome}</b><small>${efeito(d)}${tem(id) ? `. Você tem ${tem(id)}` : ''}</small></span><button data-f="comprar" data-v="${id}" ${s.caixa < d.preco || (d.unico && tem(id)) ? 'disabled' : ''}>${rs(d.preco)}</button></div>`).join('') + '</div>').join(''));
+  folha('loja', topo('Comprar') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Lugares: ${R.totais(s).lugares}.</p><div class="lista"><div class="item"><span><b>Crescer</b><small>${(c => c ? `Próximo projeto: ${c.nome.toLowerCase()}` : 'Todos os projetos prontos')(R.etapaSeguinte(s))}</small></span><button data-f="verCrescer">Ver</button></div></div>` + Object.entries(g).map(([n, l]) => `<h3>${n}</h3><div class="lista">` + l.map(([id, d]) => `<div class="item"><span><b>${d.nome}</b><small>${efeito(d)}${tem(id) ? `. Você tem ${tem(id)}` : ''}</small></span><button data-f="comprar" data-v="${id}" ${s.caixa < d.preco || R.podeProjeto(s, id) ? 'disabled' : ''}>${rs(d.preco)}</button></div>`).join('') + '</div>').join(''));
 }
-F.reforma = () => { const nova = !s.reformado, e = R.reformar(s); if (e) return aviso(e); M.montarSala(s); M.telas(s.igreja); nova ? Som.fx.festa() : Som.fx.toque(); fechar(); salvar(); aviso(nova ? 'Reforma pronta! Salão de cara nova.' : s.ambiente === 'moderno' ? 'Ambiente moderno' : 'Ambiente clássico'); };
+// a jornada inteira: o que já foi feito, o que dá para fazer agora e o que vem depois
+function telaCrescer() {
+  const prox = R.etapaSeguinte(s), linha = (c, i) => { const ok = R.feita(s, c), e = ok ? '' : R.podeEtapa(s, c), ganho = `${c.louvor ? `. Louvor +${c.louvor}` : ''}${c.conforto ? `. Conforto +${c.conforto}` : ''}`;
+    return `<div class="item${ok || !e || c === prox ? '' : ' longe'}"><span><b>${i + 1}. ${c.nome}</b><small>${ok ? 'Pronto' : `${c.sobre}${ganho}. ${c.rua ? `${s.convidados} de ${c.rua} pessoas` : e || 'Dá para fazer agora'}`}</small></span>${ok ? '<em>✓</em>' : `<button data-f="etapa" data-v="${i}" ${e ? 'disabled' : ''}>${c.rua ? 'Ir à rua' : c.muda ? 'Mapa' : rs(c.preco)}</button>`}</div>`; };
+  folha('crescer', topo('Crescer') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Membros: ${s.membros}. Quanto mais gente, mais projetos.</p><div class="lista">${CRESCER.map(linha).join('')}</div>${s.moderno ? `<div class="botoes"><button class="leve" data-f="ambiente">${s.ambiente === 'moderno' ? 'Ver visual clássico' : 'Ver visual moderno'}</button></div>` : ''}`);
+}
+F.etapa = i => { const c = CRESCER[i]; if (R.podeEtapa(s, c)) return; if (c.rua || c.cantina) { fechar(); return entrarRua(); } if (c.muda) return mapa(); if (c.item) return F.comprar(c.item); fazerObra(c); };
+F.verCrescer = telaCrescer;
+const refeita = () => { M.montarSala(s); M.telas(s.igreja); ir(0, M.plantaAtual().palcoZ + 3); equipeEmCena(); fechar(); salvar(); };
+const fazerObra = c => { const e = R.crescer(s, c); if (e) return aviso(e); Som.fx.festa(); refeita(); aviso(c.amplia ? 'Obra pronta! Agora cabem mais cadeiras.' : `${c.nome}: pronto! A igreja está de cara nova.`); };
+F.ambiente = () => { R.trocarAmbiente(s); Som.fx.toque(); refeita(); };
 // ---------- loja da igreja ----------
 function vitrineNova() { arrumarVitrine(s.lojinha?.estoque); camisetasDoPovo(L.noCorpo(s)); const i = s.itens.find(i => i.t === 'lojinha'); if (i) M.trocarItem(i); }
 function lojinha() {
@@ -112,7 +124,7 @@ F.precoLoja = x => { const [id, k] = x.split('|'); L.mudarPreco(s, id, +k); Som.
 F.precoCantina = x => { const [t, k] = x.split('|'); C.mudarPreco(s.cantina, t, +k); Som.fx.toque(); pedir(); salvar(); };
 F.lote = id => { const e = L.comprarLote(s, id); if (e) return aviso(e); Som.fx.compra(); vitrineNova(); lojinha(); placar(); salvar(); };
 
-F.comprar = t => { const v = R.acharVaga(s, t); if (!v) return aviso('Não há espaço livre. Arrume a sala ou mude de lugar.'); fechar(); posicionar(v, true); };
+F.comprar = t => { const pj = R.podeProjeto(s, t); if (pj) return aviso(pj); const v = R.acharVaga(s, t); if (!v) return aviso('Não há espaço livre. Arrume a sala ou mude de lugar.'); fechar(); posicionar(v, true); };
 
 function equipe() {
   const ordem = [...s.pessoas].sort((a, b) => b.serve - a.serve || a.id - b.id);
@@ -497,7 +509,7 @@ tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel'
 tela.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(2.6, Math.min(8, cam.dist + e.deltaY * .004)); }, { passive: false });
 
 // móveis e paredes que seguram quem joga
-const moveis = () => [...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(R.caixaDe)];
+const moveis = () => [...R.fixos(s), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(R.caixaDe)];
 const barreiras = () => (rua ? rua.obstaculos() : turno ? turno.obstaculos() : [...moveis(), ...gente.filter(p => p.sentar && sentadoEm(p)).map(p => { const [x, z] = frente(p.sentar, .28), g = p.sentar.r % 2; return { x, z, w: g ? .56 : .36, d: g ? .36 : .56 }; })]);
 function barrar() {
   const g = heroi.g.position, P = M.plantaAtual(), L = barreiras();

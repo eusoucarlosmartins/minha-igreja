@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
 import * as C from '../src/cantina.js';
 import * as BR from '../src/bairro.js';
-import { ITENS, TEMAS, ROUPAS, ESPACOS, AREAS, CULTOS, MUSICAS, IMPREVISTOS } from '../src/dados.js';
+import { CRESCER, ITENS, TEMAS, ROUPAS, ESPACOS, AREAS, CULTOS, MUSICAS, IMPREVISTOS } from '../src/dados.js';
 
 const sorteio = semente => () => (semente = (semente * 16807) % 2147483647) / 2147483647;
 const s0 = R.novoJogo();
@@ -106,8 +106,14 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const q = R.novoJogo('x', 0, sorteio(3)); q.cantina = C.novaCantina(); const n0 = C.clientes(q); C.mudarPreco(q.cantina, 'cafe', 3); assert.equal(C.precoDe(q.cantina, 'cafe'), 10); assert.ok(C.clientes(q) < n0); q.cantina.melhorias.coado = 1; assert.equal(C.precoDe(q.cantina, 'cafe'), 13);
   const ren = d => { const z = C.novaCantina(); const w = { confianca: 50, cantina: z }; if (d) for (const t of Object.keys(C.PRODUTOS)) C.mudarPreco(z, t, d); return C.clientes(w) * Object.keys(C.PRODUTOS).reduce((a, t) => a + C.precoDe(z, t) * 1.35 / 3, 0); }; console.log('cantina por expediente: −2', Math.round(ren(-2)), '| justo', Math.round(ren(0)), '| +3', Math.round(ren(3))); assert.ok(ren(3) < ren(0) * 1.05);
 }
-{ // reforma: paga uma vez, melhora o louvor e o visual vai e volta de graça
-  const s = R.novoJogo('x', 0, sorteio(3)), a = R.totais(s).louvor; assert.ok(R.reformar(s)); s.caixa = 2000; assert.equal(R.reformar(s), ''); assert.equal(s.caixa, 200); assert.equal(R.totais(s).louvor, a + 14); R.reformar(s); assert.equal(s.ambiente, 'classico'); assert.equal(s.caixa, 200); assert.equal(R.totais(s).louvor, a + 14);
+{ // crescimento: começa na rua; projetos pedem membros, obras seguem a ordem e nada fica fora da sala nem dentro de outro móvel
+  const s = R.novoJogo('x', 0, sorteio(3)), E = n => CRESCER.find(c => c.nome === n), faz = n => R.crescer(s, E(n)); Object.assign(s, { caixa: 50000, comunhao: 90, cultos: 2 }); const ok = m => { for (const i of s.itens) assert.ok(R.cabe(s, i, i), `${m} ${i.t} ${i.x} ${i.z}`); };
+  assert.ok(R.etapaSeguinte(s).rua); R.agir(s, 'convidar'); R.agir(s, 'convidar'); assert.equal(R.etapaSeguinte(s).nome, 'Ampliar a salinha'); assert.ok(faz('Ampliar a salinha')); assert.ok(R.podeProjeto(s, 'lojinha')); assert.equal(R.podeProjeto(s, 'violao'), '');
+  const cheia = () => { let n = 0; for (let v; n < 80 && (v = R.acharVaga(s, 'plastica')); n++) s.itens.push(v); return R.totais(s).lugares; }, mais = t => { const v = R.acharVaga(s, t); assert.ok(v, t); s.itens.push(v); ok(t); }, lug = [];
+  s.membros = 9; assert.equal(faz('Ampliar a salinha'), ''); assert.equal(s.caixa, 49500); assert.equal(R.podeProjeto(s, 'lojinha'), ''); mais('lojinha'); assert.ok(R.podeProjeto(s, 'lojinha')); assert.ok(C.podeAbrir(s)); s.membros = 20; assert.equal(C.podeAbrir(s), ''); assert.equal(C.PEDE, E('Cantina').membros); assert.ok(R.podeProjeto(s, 'kids')); lug.push(cheia()); ok('sala ampliada'); assert.ok(faz('Paredes e piso modernos'));
+  assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.ampliado, 0); assert.ok(R.feita(s, E('Ampliar a salinha'))); ok('salão'); mais('kids'); s.membros = 40; mais('midia'); assert.ok(faz('Luzes de palco')); lug.push(cheia()); assert.equal(faz('Paredes e piso modernos'), '');
+  const a = R.totais(s).louvor; for (const n of ['Ampliar os fundos', 'Luzes de palco', 'Alargar o salão', 'Painel de LED']) { assert.equal(faz(n), '', n); ok(n); if (E(n).amplia) lug.push(cheia()); } assert.equal(s.moderno, 3); assert.equal(s.ampliado, 2); assert.equal(R.totais(s).louvor, a + 14); const c = s.caixa; R.trocarAmbiente(s); assert.equal(s.ambiente, 'classico'); assert.equal(s.caixa, c);
+  assert.equal(R.ocupar(s, 'salao', 'comprar'), ''); assert.equal(s.ampliado, 2); assert.equal(R.etapaSeguinte(s).nome, 'Cantina'); console.log('lugares possíveis:', lug.join(' → ')); assert.ok(lug.every((n, i) => !i || n > lug[i - 1]));
 }
 { // pastores: preparo, consagração e culto dirigido por outra pessoa
   const s = R.novoJogo('x', 0, sorteio(3)), p = s.pessoas[0], o = s.pessoas[1]; Object.assign(p.q, { ensino: 8, carisma: 7 }); Object.assign(o.q, { ensino: 9, carisma: 9 }); assert.ok(PA.podePreparar(s, p)); p.serve = o.serve = true; assert.ok(PA.podePreparar(s, p)); s.cultos = 5;
@@ -125,7 +131,7 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   assert.equal(L.resumo({ itens: { cFe: 2, cLuz: 1, biblia: 1, caneca: 3 } }), '3 camisetas, 1 Bíblia, 3 canecas'); for (const id of Object.keys(L.PRODUTOS)) assert.ok(L.falar(id));
 }
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
-  const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
+  const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.ok(C.abrir(s)); s.membros = 11; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
   const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;
   assert.equal(C.pegar(c, 0), ''); assert.ok(C.pegar(c, 0)); assert.ok(C.repor(c, 'suco')); assert.equal(C.repor(c, 'cafe'), ''); assert.equal(c.estoque.cafe, 20); C.pegar(c, 0); assert.ok(C.repor(c, 'cafe')); assert.equal(C.devolver(c), ''); assert.equal(c.caixas.length, 3);
   c.estoque.suco = 1; assert.equal(C.servir(c, { t: 'suco', n: 2 }), 9); assert.equal(C.servir(c, { t: 'suco', n: 1 }), 0);
@@ -165,6 +171,7 @@ function partida(semente, notas, esperto, cant) {
     if (esperto) {
       const falta = () => R.totais(s).lugares < s.membros + 3;
       while (falta() && s.caixa > 60) { const v = R.acharVaga(s, 'plastica'); if (!v) break; s.itens.push(v); s.caixa -= 35; }
+      if (esperto) for (const c of CRESCER) if (c.em && s.caixa > c.preco + 250 && !R.crescer(s, c)) s.obras = (s.obras || 0) + 1; else if (c.item && c.item !== 'lojinha' && s.caixa > c.preco + 250 && !R.podeEtapa(s, c)) { const v = R.acharVaga(s, c.item); if (v) { s.itens.push(v); s.caixa -= c.preco; s.obras = (s.obras || 0) + 1; } }
       for (const t of ['cafe', 'microfone', 'violao']) if (!s.itens.some(i => i.t === t) && s.caixa > ITENS[t].preco + 120) { const v = R.acharVaga(s, t); if (v) s.itens.push(v); s.caixa -= ITENS[t].preco; }
     }
     const tipo = esperto ? ['casamento', 'batismo', 'ceia', 'oracao', 'jovens', 'celebracao'].find(t => !R.podeCulto(s, t) && (t !== 'jovens' || s.cansaco < 50)) : 'celebracao';
@@ -179,10 +186,10 @@ function partida(semente, notas, esperto, cant) {
 for (const [nome, n, e] of [['bom', { acolhida: .9, louvor: .85, mensagem: 1 }, 1], ['mediano', { acolhida: .6, louvor: .5, mensagem: .5 }, 1], ['distraído', { acolhida: .2, louvor: .2, mensagem: .3 }, 0]]) {
   const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, n, e));
   const med = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
-  console.log(nome.padEnd(10), 'semana da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| comunhão e confiança na semana 11:', med(x => x.s.m11?.[0] ?? 0), med(x => x.s.m11?.[1] ?? 0), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)));
+  console.log(nome.padEnd(10), 'semana da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| comunhão e confiança na semana 11:', med(x => x.s.m11?.[0] ?? 0), med(x => x.s.m11?.[1] ?? 0), '| obras feitas:', med(x => x.s.obras || 0), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)));
 }
 for (const cuid of [.95, .6]) { const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, { acolhida: .7, louvor: .65, mensagem: .7 }, 1, cuid)), m = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
-  console.log('cantina', cuid, 'mudança na semana:', m(x => x.s.w1 ?? Infinity), '| chave:', m(x => x.s.wc ?? Infinity), '| fim:', m(x => x.w), '| arrecadou:', m(x => x.s.cantina.total), '| por expediente:', m(x => Math.round(x.s.cantina.total / x.s.cantina.turnos)), '| menor caixa', Math.min(...p.map(x => x.s.caixa))); assert.ok(p.every(x => Number.isFinite(x.s.caixa))); }
+  console.log('cantina', cuid, 'mudança na semana:', m(x => x.s.w1 ?? Infinity), '| chave:', m(x => x.s.wc ?? Infinity), '| fim:', m(x => x.w), '| obras:', m(x => x.s.obras || 0), '| arrecadou:', m(x => x.s.cantina.total), '| por expediente:', m(x => Math.round(x.s.cantina.total / x.s.cantina.turnos)), '| menor caixa', Math.min(...p.map(x => x.s.caixa))); assert.ok(p.every(x => Number.isFinite(x.s.caixa))); }
 { // jogador caprichado que também cuida do bairro: as barras ficam altas, mas não grudam em 100
   const p = Array.from({ length: 200 }, (_, i) => { const r = sorteio(i * 91 + 3), s = R.novoJogo('x', 0, r); let cheio = 0, soma = 0; for (let w = 1; w <= 25; w++) { const b = BR.semanaDe(s, r); if (s.cansaco > 60) R.agir(s, 'descansar'); else if (w % 2) { BR.visitar(s, b.visitas[0]); BR.responder(s, true); } else for (let k = 0; k < 8; k++) BR.catar(s, k); if (!BR.pegarCestas(s).erro) for (const c of [...b.pedem]) BR.entregar(s, c); R.fecharCulto(s, R.chamarPovo(s, r), { acolhida: .9, louvor: .8, mensagem: .9 }, r); if (w > 8) { soma += s.comunhao + s.confianca; cheio += s.comunhao >= 98 && s.confianca >= 98; } } return { cheio, media: soma / 34 }; });
   const c = p.reduce((a, x) => a + x.cheio, 0) / p.length / 17, m = p.reduce((a, x) => a + x.media, 0) / p.length; console.log('capricho no bairro: semanas com as duas barras cheias', Math.round(c * 100) + '%', '| média', Math.round(m)); if (!process.env.ANTES) assert.ok(c < .1 && m > 65);

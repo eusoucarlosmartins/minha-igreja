@@ -1,5 +1,5 @@
 // Regras puras do jogo: sem tela e sem 3D, para poder testar no Node.
-import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CULTOS, IMPREVISTOS, TEMAS, REFORMA } from './dados.js';
+import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CULTOS, IMPREVISTOS, TEMAS, CRESCER } from './dados.js';
 import { venderNoCulto } from './lojinha.js';
 import * as PA from './pastores.js';
 
@@ -7,7 +7,7 @@ const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', reformado: s.reformado || false }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0) }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -52,10 +52,34 @@ export function escalar(s, id, area) {
   p.area = area || null; return '';
 }
 
-// reforma: som, luz e painel ficam para sempre; o visual pode ir e voltar
-export function reformar(s) { if (s.reformado) { s.ambiente = s.ambiente === 'moderno' ? 'classico' : 'moderno'; return ''; } if (s.caixa < REFORMA.preco) return 'Falta dinheiro em caixa.'; s.caixa -= REFORMA.preco; s.reformado = true; s.ambiente = 'moderno'; return ''; }
+// crescimento: projetos pedem membros; obras do mesmo imóvel são feitas na ordem
+export const temItem = (s, t) => s.itens.some(i => i.t === t);
+export function feita(s, c) {
+  if (c.rua) return s.convidados >= c.rua; if (c.cantina) return !!s.cantina; if (c.item) return temItem(s, c.item); if (c.muda) return s.espaco !== 'sala';
+  return c.em === s.espaco ? (c.amplia ? s.ampliado >= c.amplia : s.moderno >= c.moderno) : c.em === 'sala';
+}
+export const etapaSeguinte = s => CRESCER.find(c => !feita(s, c)) || null;
+// devolve o motivo quando ainda não dá
+export function podeEtapa(s, c) {
+  if (feita(s, c)) return 'Pronto.'; if (s.membros < c.membros && !(c.muda && temChave(s))) return `Precisa de ${c.membros} membros.`;
+  if (c.rua) return ''; if (c.muda) return podeOcupar(s, 'salao', 'alugar');
+  if ((c.em && c.em !== s.espaco) || (c.grande && s.espaco === 'sala')) return 'Só no salão.';
+  if (c.em && CRESCER.find(o => o.em === c.em && !feita(s, o)) !== c) return 'Faça a obra anterior primeiro.';
+  if (c.cantina && !s.cultos) return 'Faça o primeiro culto antes.';
+  return s.caixa < c.preco ? 'Falta dinheiro em caixa.' : '';
+}
+export const podeProjeto = (s, t) => { const c = CRESCER.find(c => c.item === t); return c ? podeEtapa(s, c) : ''; };
+// paga e faz a obra. Loja, Kids, mídia, cantina e mudança têm o próprio caminho
+export function crescer(s, c) {
+  if (!c?.em) return 'Essa etapa é feita em outro lugar.'; const e = podeEtapa(s, c); if (e) return e; const antes = planta(s).z; s.caixa -= c.preco;
+  if (c.moderno) { s.moderno = c.moderno; s.ambiente = 'moderno'; } else { s.ampliado = c.amplia; reposiciona(s, planta(s).z - antes); } return '';
+}
+export function trocarAmbiente(s) { if (s.moderno) s.ambiente = s.ambiente === 'moderno' ? 'classico' : 'moderno'; }
+// a arrumação acompanha o altar; loja, Kids e mídia voltam a encostar na parede quando há lugar
+function reposiciona(s, dz) { s.itens.forEach(i => { i.z -= dz; }); for (const b of s.itens.filter(i => ITENS[i.t].unico)) { s.itens.splice(s.itens.indexOf(b), 1); s.itens.push(acharVaga(s, b.t) || b); } }
 export function totais(s) {
-  const t = { lugares: 0, louvor: s.reformado ? REFORMA.louvor : 0, conforto: s.reformado ? REFORMA.conforto : 0, acolhida: 0, instrumentos: 0 };
+  const t = { lugares: 0, louvor: 0, conforto: 0, acolhida: 0, instrumentos: 0 };
+  for (const c of CRESCER) if (feita(s, c)) { t.louvor += c.louvor || 0; t.conforto += c.conforto || 0; }
   for (const i of s.itens) {
     const d = ITENS[i.t];
     t.lugares += d.lugar || 0; if (!d.instrumento) t.louvor += d.louvor || 0; t.conforto += d.conforto || 0;
@@ -72,7 +96,7 @@ export function totais(s) {
 // Trabalho da semana. Cada ação gasta uma das duas disponíveis.
 export const ACOES = {
   preparar: { nome: 'Preparar a mensagem', efeito: 'Tira uma opção errada na hora de pregar', pode: s => !s.preparo, faz: s => { s.preparo = true; s.cansaco += 2; } },
-  convidar: { nome: 'Convidar o bairro', efeito: 'Traz mais visitantes ao próximo culto', faz: s => { s.convites++; s.cansaco += 4; } },
+  convidar: { nome: 'Convidar o bairro', efeito: 'Traz mais visitantes ao próximo culto', faz: s => { s.convites++; s.convidados += 4; s.cansaco += 4; } },
   visitar:  { nome: 'Visitar famílias', efeito: 'Comunhão +8', faz: s => { s.comunhao += 8; s.cansaco += 3; } },
   cestas:   { nome: 'Montar cestas básicas', efeito: 'Confiança +12, custa R$ 80', custo: 80, faz: s => { s.confianca += 12; s.comunhao += 2; s.cansaco += 3; } },
   bazar:    { nome: 'Fazer um bazar', efeito: 'Arrecada R$ 140', faz: s => { s.caixa += 140; s.cansaco += 7; } },
@@ -133,7 +157,7 @@ export function sortearImprevisto(s, r = Math.random) {
 export function chamarPovo(s, r = Math.random, tipo = 'celebracao') {
   const t = totais(s);
   const regulares = Math.max(1, Math.min(s.membros, arred(s.membros * (.72 + s.comunhao / 350), r)));
-  const visitantes = arred(.8 + s.convites * 2 + s.confianca / 100 + forcaArea(s, 'midia') * .12 + (CULTOS[tipo].visitas || 0), r);
+  const visitantes = arred(.8 + s.convites * 2 + s.confianca / 100 + forcaArea(s, 'midia') * .12 + (temItem(s, 'midia') ? 1 : 0) + (CULTOS[tipo].visitas || 0), r);
   const musicos = Math.min(t.musicos, Math.max(0, regulares - 1));
   const emPe = Math.max(musicos, Math.min(s.pessoas.filter(p => ['louvor', 'recepcao', 'midia'].includes(p.area)).length, regulares - 1)); // quem serve em pé não ocupa cadeira
   const vagas = t.lugares + emPe;
@@ -158,7 +182,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
   s.caixa += ofertas - contas;
   const loja = venderNoCulto(s, presentes, r);
 
-  const ficaram = Math.min(povo.visitantes, arred(povo.visitantes * lim(.1 + .5 * qualidade + Math.min(.15, t.conforto / 300) + forcaArea(s, 'kids') * .02, 0, .85), r));
+  const ficaram = Math.min(povo.visitantes, arred(povo.visitantes * lim(.1 + .5 * qualidade + Math.min(.15, t.conforto / 300) + forcaArea(s, 'kids') * .02 + (temItem(s, 'kids') ? .08 : 0), 0, .88), r));
   const tipo = povo.tipo || 'celebracao';
   s.seguidos = s.seguidos.tipo === tipo ? { tipo, n: s.seguidos.n + 1 } : { tipo, n: 1 };
   s.ultimaVez[tipo] = s.semana;
@@ -223,9 +247,7 @@ export function ocupar(s, id, modo) {
   const erro = podeOcupar(s, id, modo);
   if (erro) return erro;
   s.caixa -= custoOcupar(s, id, modo);
-  const dz = ESPACOS[id].z - ESPACOS[s.espaco].z;
-  s.itens.forEach(i => { i.z -= dz; }); // a arrumação acompanha o altar
-  s.espaco = id; const b = s.itens.find(i => i.t === 'lojinha'); if (b) { s.itens.splice(s.itens.indexOf(b), 1); s.itens.push(acharVaga(s, 'lojinha') || b); } // o balcão volta a encostar na parede
+  if (id !== s.espaco) { const antes = planta(s).z; s.espaco = id; s.ampliado = 0; reposiciona(s, planta(s).z - antes); } // a ampliação fica no imóvel antigo
   s.proprio = modo === 'comprar';
   return '';
 }
@@ -233,18 +255,19 @@ export function ocupar(s, id, modo) {
 // ---- onde fica quem está servindo ----
 // lugar em pé mais perto do ponto pedido, sem encostar em móvel, parede, púlpito, passagem ou outra pessoa
 export function vagaEmPe(s, x, z, usados = []) {
-  const P = planta(s.espaco), palco = z < P.palcoZ, blocos = [...fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)];
+  const P = planta(s), palco = z < P.palcoZ, blocos = [...fixos(s), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)];
   const ok = (a, b) => Math.abs(a) < P.x - .4 && Math.abs(b) < P.z - .4 && (palco ? b < P.palcoZ - .35 : b > P.palcoZ + .35) && Math.abs(a) > .75
     && !blocos.some(f => Math.abs(a - f.x) < f.w / 2 + .27 && Math.abs(b - f.z) < f.d / 2 + .27) && !usados.some(u => Math.hypot(u[0] - a, u[1] - b) < .62);
   for (let r = 0; r < 7; r += .25) for (let k = 0, n = r ? Math.ceil(r * 14) : 1; k < n; k++) { const a = x + Math.cos(k / n * 6.283) * r, b = z + Math.sin(k / n * 6.283) * r; if (ok(a, b)) return [a, b]; }
   return null;
 }
-export function postoDe(s, area, k = 0) { const P = planta(s.espaco), l = k % 2 ? 1 : -1; return {
+export function postoDe(s, area, k = 0) { const P = planta(s), l = k % 2 ? 1 : -1, pr = s.itens.find(i => i.t === area); if (pr) return [pr.x + (area === 'midia' ? l * .5 : -Math.sign(pr.x) * 1.5), pr.z + (area === 'midia' ? .9 : l * .6)]; return {
   louvor: [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area] || [-P.x + .6, 1.6]; }
 
 // ---- posição dos móveis ----
-export function planta(id) {
-  const { x, z } = ESPACOS[id];
+// aceita o jogo (com as ampliações feitas) ou só o nome do espaço
+export function planta(q) {
+  const s = typeof q === 'string' ? { espaco: q } : q, { x, z } = (s.ampliado && CRESCER.find(c => c.em === s.espaco && c.amplia === s.ampliado)) || ESPACOS[s.espaco];
   return { x, z, palcoZ: -z + 2.9, palcoY: .18, pulpito: { x: 0, z: -z + 2.1 }, prega: { x: 0, z: -z + 1.5 },
     mesa: { x: x - .75, z: z - 1.5 }, armario: { x: -x + .5, z: z - 1.4 } };
 }
@@ -258,7 +281,7 @@ const bate = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - .01 && Math.abs(a
 // caminho de quem chega até o lugar, contornando os móveis. Se não houver passagem, cruza o mínimo possível.
 export const frenteDe = (a, l = .45) => { const r = a.r * Math.PI / 2; return [a.x + Math.sin(r) * l, a.z - Math.cos(r) * l]; };
 export function mapaChegada(s) {
-  const P = planta(s.espaco), E = .1, W = Math.round(P.x * 2 / E) + 1, H = Math.round(P.z * 2 / E) + 1, L = [...fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)], GRADE = 40;
+  const P = planta(s), E = .1, W = Math.round(P.x * 2 / E) + 1, H = Math.round(P.z * 2 / E) + 1, L = [...fixos(s), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)], GRADE = 40;
   const px = k => (k % W) * E - P.x, pz = k => Math.floor(k / W) * E - P.z, celula = (x, z) => Math.max(0, Math.min(H - 1, Math.round((z + P.z) / E))) * W + Math.max(0, Math.min(W - 1, Math.round((x + P.x) / E)));
   const ocupado = (x, z, r = .19) => Math.abs(x) > P.x - .25 || Math.abs(z) > P.z - .25 || L.some(f => Math.abs(x - f.x) < f.w / 2 + r && Math.abs(z - f.z) < f.d / 2 + r);
   const livre = (a, b, r) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .05)); for (let i = 0; i <= n; i++) if (ocupado(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r)) return false; return true; };
@@ -277,19 +300,19 @@ export function mapaChegada(s) {
 }
 
 export function cabe(s, item, ignora) {
-  const P = planta(s.espaco), c = caixaDe(item), chao = ITENS[item.t].camada === 'chao';
+  const P = planta(s), c = caixaDe(item), chao = ITENS[item.t].camada === 'chao';
   if (Math.abs(c.x) + c.w / 2 > P.x - .05 || Math.abs(c.z) + c.d / 2 > P.z - .05) return false;
   if (c.z - c.d / 2 < P.palcoZ && c.z + c.d / 2 > P.palcoZ) return false; // metade no degrau
   if (c.z + c.d / 2 > P.z - 1.4 && Math.abs(c.x) - c.w / 2 < 1) return false; // porta livre
   if (!chao && bate(c, { ...P.prega, w: .8, d: .7 })) return false; // lugar de quem prega
-  if (fixos(s.espaco).some(f => bate(c, f))) return false;
+  if (fixos(s).some(f => bate(c, f))) return false;
   return !s.itens.some(o => o !== ignora && (ITENS[o.t].camada === 'chao') === chao && bate(c, caixaDe(o)));
 }
 
 export function acharVaga(s, t, perto) {
-  const P = planta(s.espaco), cadeira = !!ITENS[t].lugar, grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
-  for (let z = cadeira ? P.palcoZ + 1.6 : -P.z + .5; z <= P.z - 2; z += pz) for (let x = .5; x <= P.x - .25; x += px) for (const l of [1, -1]) grade.push({ t, x: x * l, z, r: t === 'lojinha' ? (l < 0 ? 3 : 1) : 0 });
-  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ITENS[t].louvor ? { x: -2.5, z: -P.z + 1.5 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
+  const P = planta(s), cadeira = !!ITENS[t].lugar, grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
+  for (let z = cadeira ? P.palcoZ + 1.6 : -P.z + .5; z <= P.z - 2; z += pz) for (let x = .5; x <= P.x - .25; x += px) for (const l of [1, -1]) grade.push({ t, x: x * l, z, r: t === 'lojinha' || t === 'kids' ? (l < 0 ? 3 : 1) : 0 });
+  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ITENS[t].louvor ? { x: -2.5, z: -P.z + 1.5 } : t === 'midia' ? { x: 2, z: P.z - 1 } : t === 'kids' ? { x: P.x - 1, z: P.z - 4.2 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
   const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z);
   grade.sort((a, b) => dist(a) - dist(b));
   // cadeiras deixam o corredor do meio livre quando há outro lugar

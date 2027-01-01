@@ -27,7 +27,7 @@ function ajudou(s, n) { const b = s.bairro, antes = nivel(b); b.ajuda += n; cons
 export function conversar(s) {
   const b = semanaDe(s); if (b.conversas >= CONVERSAS) return { erro: 'Você já convidou bastante gente nesta semana.' };
   if (!b.conversas) { const erro = gastar(s, 4); if (erro) return { erro }; }
-  b.conversas++; s.convites += 1 / CONVERSAS; return b.conversas === CONVERSAS ? { fim: true, ...ajudou(s, 2) } : {};
+  b.conversas++; s.convidados = (s.convidados || 0) + 1; s.convites += 1 / CONVERSAS; return b.conversas === CONVERSAS ? { fim: true, ...ajudou(s, 2) } : {};
 }
 // sobrou cesta da outra semana? monta e paga só o que falta
 export const faltam = b => (b.pegou ? 0 : b.pedem.length - b.cestas), custoCestas = b => Math.round(CUSTO_CESTAS * faltam(b) / CESTAS);

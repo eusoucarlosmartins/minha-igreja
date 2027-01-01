@@ -116,7 +116,7 @@ export function montarFora(G, planta_) {
   cena.fog.near = 24; cena.fog.far = 85; const R = P.sombra; Object.assign(sol.shadow.camera, { left: -R, right: R, top: R * .8, bottom: -R * .8, near: 1, far: 80 }); sol.shadow.camera.updateProjectionMatrix(); sol.target.position.set(0, 0, P.meio); sol.position.copy(SOL).multiplyScalar(40); sol.position.z += P.meio; clima('rua'); teto_();
 }
 // ---------- ambiente moderno: paredes escuras, painel de LED, ripas de madeira e luzes de palco ----------
-let moderno = false, paredao = null, luzPalco = '#ffb45e';
+let moderno = 0, paredao = null, luzPalco = '#ffb45e';
 const ESCURO = { '#efe6d4': '#1b1c20', '#7a5030': '#1f2025', '#6d4223': '#17181b', '#9a6236': '#1d1e22', '#b57a48': '#2a2b30', '#c98d58': '#303238', '#35594f': '#141518', '#7a4a35': '#222328' };
 const cimento = tex(1024, 1024, (g, w) => { g.fillStyle = '#8b8883'; g.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { const x = (i * 397) % w, y = (i * 211) % w, r = 40 + (i * 37) % 150, d = g.createRadialGradient(x, y, 0, x, y, r), k = i % 2 ? '255,250,240' : '30,28,26'; d.addColorStop(0, `rgba(${k},.05)`); d.addColorStop(1, `rgba(${k},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); } g.strokeStyle = 'rgba(40,38,36,.55)'; g.lineWidth = 3; g.strokeRect(0, 0, w, w); });
 cimento.wrapS = cimento.wrapT = T.RepeatWrapping;
@@ -125,19 +125,20 @@ function pulpitoModerno(luz) { brilho.color.set(luz).multiplyScalar(1.7); const 
 function palcoModerno(L, luz) {
   luzPalco = luz; brilho.color.set(luz).multiplyScalar(1.7); const G = new T.Group(), zf = -P.z, ripas = [], w = Math.min(L * .6, 6.4), h = 1.85, y = 1.94;
   for (let x = -P.x + .07; x < P.x; x += .115) if (Math.abs(x) > w / 2 + .1) ripas.push([B(.055, 3.2, .05), '#a8744a', x, 1.75, zf + .03, 0, 0, 0, [.55, 0, 1]]);
-  ripas.push([B(w + .1, h + .1, .05), '#0c0d0f', 0, y, zf + .035]); // moldura do painel
+  sala.add(G); if (moderno > 2) ripas.push([B(w + .1, h + .1, .05), '#0c0d0f', 0, y, zf + .035]); if (moderno < 2) { G.add(unir(ripas)); return; } // moldura do painel; luzes só na segunda etapa
   const pz = P.palcoZ + .15; for (const d of [0, .22]) ripas.push([new T.CylinderGeometry(.022, .022, L, 8), '#2a2b30', 0, 3.14 - d, pz, 0, 0, Math.PI / 2, [.4, .8, 0]]); for (let x = -P.x + .2; x < P.x; x += .4) ripas.push([new T.CylinderGeometry(.01, .01, .3, 5), '#2a2b30', x, 3.03, pz, 0, 0, .75, [.4, .8, 0]]);
   const n = 6, pos_ = [], cor = [], bocas = []; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * L * .8 / (n - 1), ax = x * .55, az = -P.z + 1.5, a = new T.Vector3(x, 2.84, pz), b = new T.Vector3(ax, P.palcoY + .02, az), d = b.clone().sub(a), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), d.clone().normalize());
     const e = new T.Euler().setFromQuaternion(q), k = new T.Color(i % 2 ? '#fff0da' : luz).multiplyScalar((i % 2 ? .5 : 1) * (Math.abs(x) < L * .2 ? .55 : 1)); ripas.push([new T.CylinderGeometry(.06, .085, .2, 14), '#141518', x, 2.84, pz, e.x, e.y, e.z]); bocas.push([new T.CircleGeometry(.07, 14).rotateX(Math.PI / 2).translate(0, -.105, 0), '#fff', x, 2.84, pz, e.x, e.y, e.z]);
     for (let m = 0; m < 14; m++) { const u = m / 14 * 6.2832, v = (m + 1) / 14 * 6.2832, T0 = new T.Vector3(Math.cos(u) * .07, 0, Math.sin(u) * .07).applyQuaternion(q).add(a), T1 = new T.Vector3(Math.cos(v) * .07, 0, Math.sin(v) * .07).applyQuaternion(q).add(a), B0 = new T.Vector3(Math.cos(u) * .5, 0, Math.sin(u) * .5).applyQuaternion(q).add(b), B1 = new T.Vector3(Math.cos(v) * .5, 0, Math.sin(v) * .5).applyQuaternion(q).add(b); for (const [p, l] of [[T0, 1], [B0, 0], [T1, 1], [T1, 1], [B0, 0], [B1, 0]]) { pos_.push(p.x, Math.max(P.palcoY, p.y), p.z); cor.push(k.r * l, k.g * l, k.b * l); } } }
   const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(pos_, 3)); rg.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); const ra = new T.Mesh(rg, raioMat); ra.renderOrder = 6; const bo = unir(bocas, brilho); bo.castShadow = false; G.add(unir(ripas), bo, ra);
   for (const [a, b, d, x, yy, z] of [[L - .1, .03, .02, 0, P.palcoY - .05, P.palcoZ + .012], [.025, .025, P.z * 2 - 3.2, -P.x + .03, 3.3, 1.5], [.025, .025, P.z * 2 - 3.2, P.x - .03, 3.3, 1.5]]) { const f = new T.Mesh(B(a, b, d), brilho); f.position.set(x, yy, z); G.add(f); } // fitas de luz
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; const t = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx })); t.position.set(0, y, zf + .066); G.add(t); paredao = { c, tx }; sala.add(G);
+  if (moderno < 3) return;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; const t = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx })); t.position.set(0, y, zf + .066); G.add(t); paredao = { c, tx };
 }
 export function montarSala(s, cantina = false) {
-  tirarSala(); rumoDoSol(.83, .52, .2); moderno = !cantina && s.ambiente === 'moderno'; const mc = valida(s.marca), luz = mc ? CORES[mc.cor].luz : '#ffb45e'; paredao = null;
+  tirarSala(); rumoDoSol(.83, .52, .2); moderno = !cantina && s.ambiente === 'moderno' ? s.moderno : 0; const mc = valida(s.marca), luz = mc ? CORES[mc.cor].luz : '#ffb45e'; paredao = null;
   const junta = (l, ...a) => unir(moderno ? l.map(([g, c, ...r]) => [g, ESCURO[c] || c, ...r]) : l, ...a); cena.fog.near = 14; cena.fog.far = 60; if (climaAtual === 'rua') climaAtual = 'dia';
-  P = cantina ? CANTINA : planta(s.espaco); sala = new T.Group(); cena.add(sala); forro = new T.Group(); sala.add(forro);
+  P = cantina ? CANTINA : planta(s); sala = new T.Group(); cena.add(sala); forro = new T.Group(); sala.add(forro);
   const L = P.x * 2, D = P.z * 2, std = o => new T.MeshStandardMaterial(o), poe = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0) => { const p = new T.Mesh(g, m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.receiveShadow = true; sala.add(p); return p; };
   // chão
   const pisoG = new T.PlaneGeometry(L, D); pisoG.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? D : L) / 1.6; });
@@ -163,11 +164,11 @@ export function montarSala(s, cantina = false) {
   // palco de tábuas
   if (!cantina) { const tab = [], nt = Math.round(L / .2); for (let i = 0; i < nt; i++) tab.push([B(L / nt - .004, .05, 2.86, .006), i % 3 ? '#b57a48' : '#c98d58', -P.x + (i + .5) * L / nt, P.palcoY - .025, -P.z + 1.43]); tab.push([B(L, P.palcoY - .05, .05), '#6d4223', 0, (P.palcoY - .05) / 2, P.palcoZ - .05], [B(L, .055, .07), '#6d4223', 0, P.palcoY - .027, P.palcoZ - .03]); sala.add(junta(tab)); }
   // forro de madeira, vigas e luminárias
-  const tb = [], nf = Math.round(D / .32); for (let i = 0; i < nf; i++) tb.push([new T.PlaneGeometry(L, D / nf - .012).rotateX(Math.PI / 2), i % 4 ? '#9a6236' : '#7a5030', 0, ALT, -P.z + (i + .5) * D / nf]); tb.push([new T.PlaneGeometry(L, D).rotateX(Math.PI / 2), '#22160d', 0, ALT + .012, 0]); const vigas = [], lus = [], fios = [], linhas = P.z > 6.5 ? 4 : 3;
+  const tb = [], nf = Math.round(D / .32); for (let i = 0; i < nf; i++) tb.push([new T.PlaneGeometry(L, D / nf - .012).rotateX(Math.PI / 2), i % 4 ? '#9a6236' : '#7a5030', 0, ALT, -P.z + (i + .5) * D / nf]); tb.push([new T.PlaneGeometry(L, D).rotateX(Math.PI / 2), '#22160d', 0, ALT + .012, 0]); const vigas = [], lus = [], fios = [], linhas = P.z > 9 ? 5 : P.z > 6.5 ? 4 : 3;
   for (let i = 0; i < linhas; i++) { const z = -P.z + 2.6 + i * (D - 4.6) / (linhas - 1); vigas.push([B(L, .2, .13), '#6d4223', 0, ALT - .1, z - .9]); for (const x of [-P.x * .5, P.x * .5]) { fios.push([new T.CylinderGeometry(.006, .006, .5, 5), '#22252b', x, ALT - .25, z], [new T.CylinderGeometry(.05, .2, .16, 24, 1, true), '#35594f', x, ALT - .56, z, 0, 0, 0, [.35, .3, 0]], [new T.CylinderGeometry(.05, .05, .05, 16), '#c9a45a', x, ALT - .47, z]); lus.push([new T.SphereGeometry(.07, 14, 10), '#fff', x, ALT - .6, z]); } }
   forro.add(junta(vigas), junta(tb), junta(fios, duplo)); const lu = junta(lus, lampMat); forro.add(lu); forro.traverse(o => { o.castShadow = false; });
   const tampa = poe(new T.PlaneGeometry(L + .4, D + .4), soSombra, 0, ALT + .05, 0, Math.PI / 2); tampa.castShadow = true; tampa.receiveShadow = false;
-  const le = cantina ? letreiro('Cantina', 2.6) : nomeNaParede(s, L * .74, .24); le.position.set(0, 2.72, -P.z); if (!moderno) sala.add(le);
+  const le = cantina ? letreiro('Cantina', 2.6) : nomeNaParede(s, L * .74, .24); le.position.set(0, 2.72, -P.z); if (moderno < 3) sala.add(le);
   if (!cantina) { const pu = moderno ? pulpitoModerno(luz) : pulpito(); pu.position.set(0, P.palcoY, P.pulpito.z); const me = mesa(); me.position.set(P.mesa.x + .3, 0, P.mesa.z); const ar = armario(); ar.position.set(P.armario.x - .2, 0, P.armario.z); sala.add(pu, me, ar); }
   // fora: verde e muro que aparecem pelas janelas
   const verde = [], mu = []; for (const l of [-1, 1]) { mu.push([new T.BoxGeometry(.2, 2, D + 16), l < 0 ? '#b98d6a' : '#c9b08a', l * (P.x + 6.5), .9, 0, 0, 0, 0, [.95, 0, 0]]); for (let i = 0; i < 9; i++) { const a = i * 2.4 + l, r = .7 + (i % 3) * .35; verde.push([new T.IcosahedronGeometry(r, 2), i % 2 ? '#3f6b3a' : '#557d42', l * (P.x + 4.6 + Math.sin(a) * .9), (i % 3) * .9 + .5, -P.z + i * D / 8, a, a, 0, [.95, 0, 7]]); } } const fora = junta([...verde, ...mu]); fora.castShadow = false; sala.add(fora);

@@ -28,7 +28,8 @@ export const procura = (c, t) => Math.min(1.3, (precoBase(c, t) / precoDe(c, t))
 export function mudarPreco(c, t, passo) { const b = precoBase(c, t), v = lim(precoDe(c, t) + passo, Math.ceil(b * .6), b * 2); (c.precos ||= {})[t] = v - b; return v; }
 const geral = c => Object.keys(PRODUTOS).reduce((n, t) => n + procura(c, t), 0) / 3;
 
-export function podeAbrir(s) { return s.cantina ? 'A cantina já é de vocês.' : !s.cultos ? 'Faça o primeiro culto antes.' : s.caixa < ABRIR ? 'Falta dinheiro em caixa.' : ''; }
+export const PEDE = 11; // o mesmo número da etapa em dados.js
+export function podeAbrir(s) { return s.cantina ? 'A cantina já é de vocês.' : !s.cultos ? 'Faça o primeiro culto antes.' : s.membros < PEDE ? `A cantina pede ${PEDE} membros.` : s.caixa < ABRIR ? 'Falta dinheiro em caixa.' : ''; }
 export function abrir(s) { const e = podeAbrir(s); if (e) return e; s.caixa -= ABRIR; s.cantina = novaCantina(); return ''; }
 
 // caixas: pedir, pegar, devolver e repor
