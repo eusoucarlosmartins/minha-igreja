@@ -111,7 +111,7 @@ function telaCrescer() {
 F.etapa = i => { const c = CRESCER[i]; if (R.podeEtapa(s, c)) return; if (c.rua || c.cantina) { fechar(); return entrarRua(); } if (c.muda) return mapa(); if (c.item) return F.comprar(c.item); fazerObra(c); };
 F.verCrescer = telaCrescer;
 const refeita = () => { M.montarSala(s); M.telas(s.igreja); ir(0, M.plantaAtual().palcoZ + 3); equipeEmCena(); fechar(); salvar(); };
-const fazerObra = c => { const e = R.crescer(s, c); if (e) return aviso(e); Som.fx.festa(); refeita(); aviso(c.amplia ? 'Obra pronta! Agora cabem mais cadeiras.' : `${c.nome}: pronto! A igreja está de cara nova.`); };
+const fazerObra = c => { const e = R.crescer(s, c); if (e) return aviso(e); Som.fx.festa(); refeita(); aviso(c.estacionamento ? `${c.estacionamento > 1 ? 'Estacionamento pronto' : 'Terreno comprado'}! Saia à rua: fica ao lado da igreja.` : c.amplia ? 'Obra pronta! Agora cabem mais cadeiras.' : `${c.nome}: pronto! A igreja está de cara nova.`); };
 F.ambiente = () => { R.trocarAmbiente(s); Som.fx.toque(); refeita(); };
 // ---------- loja da igreja ----------
 function vitrineNova() { arrumarVitrine(s.lojinha?.estoque); camisetasDoPovo(L.noCorpo(s)); const i = s.itens.find(i => i.t === 'lojinha'); if (i) M.trocarItem(i); }
