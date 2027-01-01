@@ -42,7 +42,7 @@ export function deixar(c, i, v, t) { c.lugares[i] = { v, suja: t }; }
 export function recolher(c, m) { let pegou = 0; for (const l of c.lugares.slice(m * 2, m * 2 + 2)) { const v = Math.min(l.v, limiteBolso(c) - c.bolso); c.bolso += v; l.v -= v; pegou += v; l.suja = ''; } return { pegou, resta: c.lugares[m * 2].v + c.lugares[m * 2 + 1].v }; }
 export function limparMesa(c, m) { c.lugares.slice(m * 2, m * 2 + 2).forEach(l => { l.suja = ''; }); } // a equipe limpa, o dinheiro fica para você
 export const temNaMesa = (c, m) => c.lugares.slice(m * 2, m * 2 + 2).some(l => l.v || l.suja);
-export function depositar(s) { const c = s.cantina, v = c.bolso, antes = c.chave; s.caixa += v; c.total += v; c.bolso = 0; c.chave ||= c.total >= MISSAO; return { v, chave: c.chave && !antes }; }
+export function depositar(s) { const c = s.cantina, v = c.bolso, antes = c.chave; s.caixa += v; c.total += v; c.bolso = 0; c.chave ||= c.total >= MISSAO; if (c.chave && !antes && s.espaco !== 'sala') { s.comunhao = Math.min(100, s.comunhao + 10); s.confianca = Math.min(100, s.confianca + 10); } return { v, chave: c.chave && !antes }; }
 
 export function podeMelhorar(s, id) { const c = s.cantina, m = MELHORIAS[id]; return tem(c, id) >= m.max ? 'Já está na cantina.' : s.caixa < m.preco ? 'Falta dinheiro em caixa.' : ''; }
 export function melhorar(s, id) { const e = podeMelhorar(s, id); if (e) return e; s.caixa -= MELHORIAS[id].preco; s.cantina.melhorias[id] = tem(s.cantina, id) + 1; return ''; }

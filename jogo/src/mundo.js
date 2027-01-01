@@ -4,7 +4,7 @@ import { planta, caixaDe } from './regras.js';
 import { ITENS } from './dados.js';
 import { MOVEIS, pulpito, mesa, armario, unir, B } from './modelos.js';
 import { tempo, materia, tex, reboco, gastar, criarCeu, reflexos, acabamento, autoNivel, poeira } from './visual.js';
-const duplo = materia({ side: 2 });
+const duplo = materia({ side: 2 }), soSombra = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 export { T };
 export const cena = new T.Scene(); cena.fog = new T.Fog('#d9c3a2', 14, 60);
@@ -55,9 +55,9 @@ const desenhoPiso = relevo => tex(1024, 1024, (g, w) => {
 const piso = desenhoPiso(false), pisoR = desenhoPiso(true); for (const p of [piso, pisoR]) p.wrapS = p.wrapT = T.RepeatWrapping;
 
 // parede pintada em dois tons, com sombra nos cantos e no rodapé
-function pintura(largura) {
+function pintura(largura, barra = '#3f6a5d') {
   return tex(1024, 512, (g, w, h) => { const y = v => h - v / ALT * h;
-    g.fillStyle = '#eadfca'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f6a5d'; g.fillRect(0, y(LISTRA), w, h);
+    g.fillStyle = '#eadfca'; g.fillRect(0, 0, w, h); g.fillStyle = barra; g.fillRect(0, y(LISTRA), w, h);
     gastar(g, w, h, .07);
     const s = (x0, y0, x1, y1, a) => { const d = g.createLinearGradient(x0, y0, x1, y1); d.addColorStop(0, `rgba(30,16,8,${a})`); d.addColorStop(1, 'rgba(30,16,8,0)'); g.fillStyle = d; g.fillRect(0, 0, w, h); }, m = w / largura;
     s(0, 0, .9 * m, 0, .32); s(w, 0, w - .9 * m, 0, .32); s(0, 0, 0, h * .2, .3); s(0, h, 0, h * .82, .35); });
@@ -70,7 +70,7 @@ function letreiro(nome, largura) {
 
 // clima: dia, noite (vigília) ou jovem (luzes coloridas)
 const CLIMA = {
-  dia:   { alto: '#5d93c4', baixo: '#f6dfbb', sol: '#ffdca6', k: 6, teto: 1.1, ct: '#ffe2b8', amb: .5, env: 1, janela: '#ffeccb', lamp: 1.6, cor: [0, 0], expo: 1.15, feixe: .085, luz: [1.05, 1, .93], som: [.95, .99, 1.07], sat: 1.12 },
+  dia:   { alto: '#5d93c4', baixo: '#f6dfbb', sol: '#ffdca6', k: 6, teto: 1.1, ct: '#ffe2b8', amb: .5, env: 1, janela: '#ffeccb', lamp: 1.6, cor: [0, 0], expo: 1.15, feixe: .05, luz: [1.05, 1, .93], som: [.95, .99, 1.07], sat: 1.12 },
   noite: { alto: '#060b1c', baixo: '#1c2b4d', sol: '#7e9fe6', k: 1.6, teto: 1.25, ct: '#ffb970', amb: .22, env: .4, janela: '#33508c', lamp: 5, cor: [9, 9], luzes: ['#ffb066', '#ffb066'], expo: 1.1, feixe: .03, luz: [1.08, .99, .88], som: [.9, .97, 1.16], sat: 1.08 },
   jovem: { alto: '#140c2c', baixo: '#3a2358', sol: '#8f7be0', k: .8, teto: .7, ct: '#ffc2a0', amb: .16, env: .3, janela: '#5a3a92', lamp: 3, cor: [13, 11], luzes: ['#a04bff', '#ff7a2e'], expo: 1.12, feixe: .03, luz: [1.06, .98, 1], som: [.98, .93, 1.15], sat: 1.2 },
 };
@@ -95,9 +95,11 @@ export const altura = z => (z < P.palcoZ ? P.palcoY : 0);
 function janelas(s) { const arco = s.espaco !== 'sala', n = arco ? 4 : 3, l = []; for (let i = 0; i < n; i++) l.push([-P.z + 2.1 + i * (P.z * 2 - 4.6) / (n - 1), arco ? .5 : .62, 1.25, arco ? 2.35 : 2.65, arco]); return l; }
 function contorno([z, m, y0, y1, arco], d = 0) { const p = []; p.push([z - m - d, y0 - d], [z + m + d, y0 - d]); if (arco) for (let i = 0; i <= 12; i++) p.push([z + Math.cos(i / 12 * Math.PI) * (m + d), y1 + Math.sin(i / 12 * Math.PI) * (m + d)]); else p.push([z + m + d, y1 + d], [z - m - d, y1 + d]); return p.map(a => new T.Vector2(...a)); }
 
-export function montarSala(s) {
+const CANTINA = { x: 4, z: 5, palcoZ: -99, palcoY: 0 };
+export const refazerSombra = teto_;
+export function montarSala(s, cantina = false) {
   if (sala) { const fixas = new Set([piso, pisoR, reboco, rb, lampMat, feixeMat]); sala.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m && !fixas.has(m) && m.map) { for (const t of [m.map, m.bumpMap]) if (t && !fixas.has(t)) t.dispose(); m.dispose(); } }); cena.remove(sala); }
-  P = planta(s.espaco); sala = new T.Group(); cena.add(sala); forro = new T.Group(); sala.add(forro);
+  P = cantina ? CANTINA : planta(s.espaco); sala = new T.Group(); cena.add(sala); forro = new T.Group(); sala.add(forro);
   const L = P.x * 2, D = P.z * 2, std = o => new T.MeshStandardMaterial(o), poe = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0) => { const p = new T.Mesh(g, m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.receiveShadow = true; sala.add(p); return p; };
   // chão
   const pisoG = new T.PlaneGeometry(L, D); pisoG.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? D : L) / 1.6; });
@@ -105,9 +107,10 @@ export function montarSala(s) {
   poe(new T.PlaneGeometry(160, 160), std({ color: '#6f6252', roughness: 1, bumpMap: reboco }), 0, -.08, 0, -Math.PI / 2); poe(new T.PlaneGeometry(160, 2), std({ color: '#b3a792', roughness: .9 }), 0, -.05, P.z + 1.1, -Math.PI / 2); poe(new T.PlaneGeometry(160, 7), std({ color: '#3e3c3c', roughness: .95, bumpMap: reboco }), 0, -.06, P.z + 5.6, -Math.PI / 2);
   // paredes só têm o lado de dentro: a câmera enxerga através delas quando está fora, mas o sol não passa
   const parede = (largura, furos) => { const f = new T.Shape([[-largura / 2, 0], [largura / 2, 0], [largura / 2, ALT], [-largura / 2, ALT]].map(a => new T.Vector2(...a))); for (const c of furos) f.holes.push(new T.Path(c)); const g = new T.ShapeGeometry(f, 1), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / largura + .5, p.getY(i) / ALT); return g; };
-  const tinta = l => std({ map: pintura(l), bumpMap: rb, bumpScale: .8, roughness: .8 });
-  const J = janelas(s), esp = (v, k) => v.map(([z, ...r]) => [z * k, ...r]);
-  const par = [poe(parede(L, []), tinta(L), 0, 0, -P.z), poe(parede(D, esp(J, -1).map(j => contorno(j))), tinta(D), -P.x, 0, 0, 0, Math.PI / 2), poe(parede(D, J.map(j => contorno(j))), tinta(D), P.x, 0, 0, 0, -Math.PI / 2), poe(parede(L, [[[-1, .001], [1, .001], [1, 2.5], [-1, 2.5]].map(a => new T.Vector2(...a))]), tinta(L), 0, 0, P.z, 0, Math.PI)]; par.forEach(p => { p.castShadow = true; });
+  const tinta = l => std({ map: pintura(l, cantina ? '#a8583a' : undefined), bumpMap: rb, bumpScale: .8, roughness: .8 });
+  const J = janelas(cantina ? { espaco: 'sala' } : s), esp = (v, k) => v.map(([z, ...r]) => [z * k, ...r]);
+  const par = [poe(parede(L, []), tinta(L), 0, 0, -P.z), poe(parede(D, esp(J, -1).map(j => contorno(j))), tinta(D), -P.x, 0, 0, 0, Math.PI / 2), poe(parede(D, J.map(j => contorno(j))), tinta(D), P.x, 0, 0, 0, -Math.PI / 2), poe(parede(L, [[[-1, .001], [1, .001], [1, 2.5], [-1, 2.5]].map(a => new T.Vector2(...a))]), tinta(L), 0, 0, P.z, 0, Math.PI)]; // a sombra vem de uma cópia sem pintura: a parede pintada prenderia a imagem da sala antiga na memória
+  par.forEach(p => { const q = new T.Mesh(p.geometry, soSombra); q.castShadow = true; p.add(q); });
   // esquadrias, peitoris, rodapés e roda-meio
   const mol = [], br = '#efe6d4', R0 = [.5, 0, 0], caixa = (w, h, d, c, x, y, z, rx = 0, ry = 0, rz = 0, sp) => mol.push([B(w, h, d), c, x, y, z, rx, ry, rz, sp]);
   for (const l of [-1, 1]) for (const [z, m, y0, y1, arco] of J) { const x = l * (P.x + .05);
@@ -120,14 +123,14 @@ export function montarSala(s) {
   // porta de enrolar recolhida
   const rolo = unir([[new T.CylinderGeometry(.17, .17, 1.94, 20), '#a8b0b5', 0, 2.35, P.z - .12, 0, 0, Math.PI / 2], ...Array.from({ length: 4 }, (_, i) => [B(1.94, .05, .02), '#a8b0b5', 0, 2.2 - i * .052, P.z - .02])]); sala.add(rolo); porta = rolo;
   // palco de tábuas
-  const tab = [], nt = Math.round(L / .2); for (let i = 0; i < nt; i++) tab.push([B(L / nt - .004, .05, 2.86, .006), i % 3 ? '#b57a48' : '#c98d58', -P.x + (i + .5) * L / nt, P.palcoY - .025, -P.z + 1.43]); tab.push([B(L, P.palcoY - .05, .05), '#6d4223', 0, (P.palcoY - .05) / 2, P.palcoZ - .05], [B(L, .055, .07), '#6d4223', 0, P.palcoY - .027, P.palcoZ - .03]); sala.add(unir(tab));
+  if (!cantina) { const tab = [], nt = Math.round(L / .2); for (let i = 0; i < nt; i++) tab.push([B(L / nt - .004, .05, 2.86, .006), i % 3 ? '#b57a48' : '#c98d58', -P.x + (i + .5) * L / nt, P.palcoY - .025, -P.z + 1.43]); tab.push([B(L, P.palcoY - .05, .05), '#6d4223', 0, (P.palcoY - .05) / 2, P.palcoZ - .05], [B(L, .055, .07), '#6d4223', 0, P.palcoY - .027, P.palcoZ - .03]); sala.add(unir(tab)); }
   // forro de madeira, vigas e luminárias
   const tb = [], nf = Math.round(D / .32); for (let i = 0; i < nf; i++) tb.push([new T.PlaneGeometry(L, D / nf - .012).rotateX(Math.PI / 2), i % 4 ? '#9a6236' : '#7a5030', 0, ALT, -P.z + (i + .5) * D / nf]); tb.push([new T.PlaneGeometry(L, D).rotateX(Math.PI / 2), '#22160d', 0, ALT + .012, 0]); const vigas = [], lus = [], fios = [], linhas = P.z > 6.5 ? 4 : 3;
   for (let i = 0; i < linhas; i++) { const z = -P.z + 2.6 + i * (D - 4.6) / (linhas - 1); vigas.push([B(L, .2, .13), '#6d4223', 0, ALT - .1, z - .9]); for (const x of [-P.x * .5, P.x * .5]) { fios.push([new T.CylinderGeometry(.006, .006, .5, 5), '#22252b', x, ALT - .25, z], [new T.CylinderGeometry(.05, .2, .16, 24, 1, true), '#35594f', x, ALT - .56, z, 0, 0, 0, [.35, .3, 0]], [new T.CylinderGeometry(.05, .05, .05, 16), '#c9a45a', x, ALT - .47, z]); lus.push([new T.SphereGeometry(.07, 14, 10), '#fff', x, ALT - .6, z]); } }
   forro.add(unir(vigas), unir(tb), unir(fios, duplo)); const lu = unir(lus, lampMat); forro.add(lu); forro.traverse(o => { o.castShadow = false; });
-  const tampa = poe(new T.PlaneGeometry(L + .4, D + .4), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 0, ALT + .05, 0, Math.PI / 2); tampa.castShadow = true; tampa.receiveShadow = false;
-  const le = letreiro(s.igreja, Math.min(L * .74, 1.1 + s.igreja.length * .24)); le.position.set(0, 2.72, -P.z); sala.add(le);
-  const pu = pulpito(); pu.position.set(0, P.palcoY, P.pulpito.z); const me = mesa(); me.position.set(P.mesa.x + .3, 0, P.mesa.z); const ar = armario(); ar.position.set(P.armario.x - .2, 0, P.armario.z); sala.add(pu, me, ar);
+  const tampa = poe(new T.PlaneGeometry(L + .4, D + .4), soSombra, 0, ALT + .05, 0, Math.PI / 2); tampa.castShadow = true; tampa.receiveShadow = false;
+  const le = letreiro(cantina ? 'Cantina' : s.igreja, cantina ? 2.6 : Math.min(L * .74, 1.1 + s.igreja.length * .24)); le.position.set(0, 2.72, -P.z); sala.add(le);
+  if (!cantina) { const pu = pulpito(); pu.position.set(0, P.palcoY, P.pulpito.z); const me = mesa(); me.position.set(P.mesa.x + .3, 0, P.mesa.z); const ar = armario(); ar.position.set(P.armario.x - .2, 0, P.armario.z); sala.add(pu, me, ar); }
   // fora: verde e muro que aparecem pelas janelas
   const verde = [], mu = []; for (const l of [-1, 1]) { mu.push([new T.BoxGeometry(.2, 2, D + 16), l < 0 ? '#b98d6a' : '#c9b08a', l * (P.x + 6.5), .9, 0, 0, 0, 0, [.95, 0, 0]]); for (let i = 0; i < 9; i++) { const a = i * 2.4 + l, r = .7 + (i % 3) * .35; verde.push([new T.IcosahedronGeometry(r, 2), i % 2 ? '#3f6b3a' : '#557d42', l * (P.x + 4.6 + Math.sin(a) * .9), (i % 3) * .9 + .5, -P.z + i * D / 8, a, a, 0, [.95, 0, 7]]); } } const fora = unir([...verde, ...mu]); fora.castShadow = false; sala.add(fora);
   // feixes de luz que entram pela janela do lado do sol
@@ -135,8 +138,8 @@ export function montarSala(s) {
   const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); fg.setAttribute('color', new T.Float32BufferAttribute(fc, 3)); const fe = new T.Mesh(fg, feixeMat); fe.renderOrder = 5; sala.add(fe); sala.add(poeira(170, P.x, ALT, P.z));
   const R = Math.hypot(P.x, P.z) + 1.2; Object.assign(sol.shadow.camera, { left: -R, right: R, top: R * .75, bottom: -R * .75, near: 1, far: 44 }); sol.shadow.camera.updateProjectionMatrix(); sol.position.copy(SOL).multiplyScalar(20).setY(SOL.y * 20 + 1); sol.target.position.set(0, 1, 0);
   Object.assign(teto.shadow.camera, { left: -P.z - 2.5, right: P.z + 2.5, top: P.z + 2.5, bottom: -P.z - 2.5, near: .02, far: 5 }); teto.shadow.camera.updateProjectionMatrix(); teto.position.set(-.03, ALT - .15, -.02); teto.target.position.set(0, 0, 0);
-  coloridas.forEach((l, i) => l.position.set((i ? 1 : -1) * P.x * .7, 2.9, P.palcoZ + .4)); clima(climaAtual);
-  linhaTela ||= s.igreja; malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); s.itens.forEach(porItem);
+  coloridas.forEach((l, i) => l.position.set((i ? 1 : -1) * P.x * .7, 2.9, cantina ? 0 : P.palcoZ + .4)); clima(climaAtual);
+  linhaTela ||= s.igreja; malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); if (!cantina) s.itens.forEach(porItem); teto_();
 }
 export function porItem(i) { const m = MOVEIS[i.t](); m.userData.item = i; malhas.set(i, m); grupoItens.add(m); mover(i); if (m.userData.tela) telas(linhaTela); return m; }
 export function mover(i) { const m = malhas.get(i); if (m) { m.position.set(i.x, altura(i.z), i.z); m.rotation.y = -i.r * Math.PI / 2; teto_(); } }

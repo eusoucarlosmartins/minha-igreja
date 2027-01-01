@@ -3,14 +3,14 @@
 Jogo em terceira pessoa de gestão de uma igreja evangélica fictícia. Celular primeiro, depois computador. Responda em português, curto e sem termos técnicos. Regras adaptadas do projeto de jogos do Carlos.
 
 ## Regras que não mudam
-- **Publicar só com o ok do Carlos, a cada versão.** Publicar é mudar a pasta `docs/` (`npm run site`) e enviar. O ok de uma versão não vale para a próxima.
+- **Publicar só com o ok do Carlos, a cada versão.** O site sai da pasta `docs/` da `main`. Publicar é rodar `npm run site` e levar só a pasta `docs/` para a `main`. O ok de uma versão não vale para a próxima.
 - Nada é pago, apagado ou enviado para fora sem aprovação. Senhas e chaves nunca no chat nem no repositório, que é público.
 - Tom respeitoso com a fé. Não vender bênção, milagre ou oração. Sem caixa-surpresa paga.
 - Sem marcas, igrejas ou pessoas reais. Código de terceiros só depois de revisado.
 - Diga sempre o que não foi testado.
 
 ## Onde fica cada coisa
-- `jogo/src/`: `dados.js` (textos e números), `regras.js` (regras sem tela, testadas), `visual.js` (materiais, luz, acabamento), `mundo.js` (sala), `modelos.js` (móveis), `gente.js` (pessoas), `etapas.js` (cultos especiais), `jogo.js` (controles e telas), `som.js`.
+- `jogo/src/`: `dados.js` (textos e números), `regras.js` (regras sem tela, testadas), `visual.js` (materiais, luz, acabamento), `mundo.js` (sala), `modelos.js` (móveis), `gente.js` (pessoas), `etapas.js` (cultos especiais), `jogo.js` (controles e telas), `som.js`. Cantina: `cantina.js` (regras testadas) e `turno.js` (salão, caixas e pessoas).
 - `docs/`: o site publicado. `reports/`: pesquisa sobre igrejas.
 
 ## Padrão visual
