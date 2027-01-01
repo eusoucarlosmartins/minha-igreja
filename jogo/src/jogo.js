@@ -470,7 +470,7 @@ F.pregar = i => {
   const o = culto.op[i]; if (!o || culto.respondeu) return; culto.respondeu = true; culto.n.mensagem += (o.ok ? 1 : .24) / culto.temas.length; (culto.n.palavras ||= []).push(o.t, ...(o.ok ? [] : [culto.temas[culto.k].op[0]])); culto.n.certas = (culto.n.certas || 0) + o.ok;
   heroi.modo = 'pregar'; M.telas(PALAVRA[o.t][0]); o.ok ? Som.fx.bom() : Som.fx.ruim(); gente.filter(p => p.sentar).slice(0, 4).forEach((p, k) => setTimeout(() => culto && balao(p, o.ok ? ['Amém', 'Eu precisava ouvir isso', 'Glória a Deus', 'É verdade'][k] : ['Hum…', 'Preciso pensar nisso', '…', 'Hum…'][k]), 300 + k * 350));
   const certa = culto.temas[culto.k].op[0];
-  folha('palavra', topo(o.ok ? 'A palavra certa para hoje' : 'Uma boa palavra, para outro dia', false) + trecho(o.t) + '<div class="botoes"><button class="leve" id="voz" data-f="ouvir">Ouvir</button></div>' + (o.ok ? '' : `<p>Para o que a igreja vive hoje, esta ajudaria mais:</p>${trecho(certa)}`) + '<div class="botoes"><button class="forte grande" data-f="amemPalavra">Continuar</button></div>');
+  folha('palavra', topo(o.ok ? 'A palavra certa para hoje' : 'Uma boa palavra, para outro dia', false) + trecho(o.t) + (o.ok ? '' : `<p>Para o que a igreja vive hoje, esta ajudaria mais:</p>${trecho(certa)}`) + '<div class="botoes"><button class="leve" id="voz" data-f="ouvir">Ouvir</button><button class="forte grande" data-f="amemPalavra">Continuar</button></div>');
   lendo = o.t; if (s.voz !== false) ouvir();
 };
 // quem prega lê o trecho: voz de homem ou de mulher, conforme a personagem
