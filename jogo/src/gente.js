@@ -136,7 +136,7 @@ export class Pessoa {
     if (m === 'pregar') { const a = Math.sin(f * 2.1), b = Math.sin(f * 1.3 + 2); bD = .7 + a * .32; eD = 1.1 - a * .35; zD = .2 + b * .15; bE = .5 + b * .2; eE = 1.15 + b * .25; zE = -.12; cz = Math.sin(f * .8) * .3; py = Math.sin(f * .8) * .12; px = -.03 + a * .02; }
     if (m === 'tocar') { bD = .55 + Math.sin(t * 8.4) * .07; eD = 1.3 + Math.sin(t * 8.4) * .12; bE = .75; eE = 1.25; zD = -.22; zE = .05; cx = -.25; rz = Math.sin(t * 2.1) * .02; }
     if (m === 'acenar') { bD = 2.35; eD = .75; zD = .35 + Math.sin(t * 10) * .22; cx = .05; }
-    if (this.leva) { bD = bE = .78; eD = eE = .95; zD = -.06; zE = .06; } // mãos ocupadas
+    if (this.leva) { bD = bE = .78; eD = eE = .95; zD = this.leva === 'copo' ? -.3 : .13; zE = -zD; } // mãos ocupadas
     const q = (i, e, v) => { const r = o[i].rotation; r[e] += (v - r[e]) * k; };
     q(PD, 'x', aD); q(PE, 'x', aE); q(JD, 'x', jD); q(JE, 'x', jE); q(BD, 'x', bD); q(BE, 'x', bE); q(AD, 'x', eD); q(AE, 'x', eE); q(BD, 'z', zD); q(BE, 'z', zE); q(PD, 'z', aD > 1.2 ? .07 : 0); q(PE, 'z', aE > 1.2 ? -.07 : 0);
     o[CORPO].position.y += (y - o[CORPO].position.y) * k; q(CORPO, 'z', rz); q(PEITO, 'x', px); q(PEITO, 'y', py); q(CAB, 'x', cx); q(CAB, 'y', cz);

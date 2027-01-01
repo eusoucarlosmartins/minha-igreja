@@ -41,8 +41,9 @@ const frente = (t, k) => C.PRODUTOS[t].x + (k ? .42 : -.42);
 const viaBalcao = (t, k) => [[0, -2.5], [frente(t, k), -2.5], [frente(t, k), -3.72]];
 const rota = (sai, entra, d) => [...(sai ? [...sai].reverse().slice(1) : []), ...entra].map(([x, z]) => [x === 0 ? d : x, z]);
 
-export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou, acabou }) {
-  const c = s.cantina, G = new T.Group(); M.cena.add(G);
+export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou: avisa, acabou }) {
+  const c = s.cantina, G = new T.Group(); M.cena.add(G); C.recuperar(c);
+  const mudou = r => { c.pend = pes.reduce((n, p) => n + (p.v || 0), 0); c.ajuda = ajudantes.filter(p => p.caixa).map(p => p.caixa); c.aberto = E.aberto ? { t: E.t, faltam: E.faltam, semana: s.semana, atendidos: E.atendidos, perdidos: E.perdidos, rendeu: E.rendeu, convites: E.convites } : null; avisa(r); };
   const un = {}, pes = [], caixas = new T.Group(), mesasG = new T.Group(), sobre = new T.Group(), nasMaos = new T.Group(); G.add(caixas, mesasG, sobre); heroi.g.add(nasMaos);
   const fixos = [{ ...COFRE, w: .6, d: .55 }, ...PROD.map(([t, p]) => ({ x: p.x, z: ZB, w: t === 'suco' ? 1.3 : t === 'cafe' ? 1.78 : 1.98, d: .74 }))];
   const geo = {}, pega = (k, f) => { const m = f(); geo[k] = m; return m; }; for (const [t] of PROD) { pega('p' + t, PECA[t]); pega('s' + t, SUJO[t]); pega('c' + t, () => caixa(t)); } pega('$', NOTAS);
@@ -54,7 +55,7 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou, a
   function arrumar() {
     for (const [t] of PROD) un[t].count = c.estoque[t];
     caixas.clear(); c.caixas.forEach((t, k) => { const m = copia('c' + t); m.position.set(ENTREGA[k][0], 0, ENTREGA[k][1]); m.rotation.y = (k * 1.7 % 1 - .5) * .3; caixas.add(m); });
-    nasMaos.clear(); c.mao.forEach((t, k) => { const m = copia('c' + t); m.position.set(0, .93 + k * .33, -.43); nasMaos.add(m); }); heroi.leva = c.mao.length > 0;
+    nasMaos.clear(); c.mao.forEach((t, k) => { const m = copia('c' + t); m.scale.setScalar(.78); m.position.set(0, 1.0 + k * .26, -.42); nasMaos.add(m); }); heroi.leva = c.mao.length ? 'caixa' : false;
     if (mesasG.children.length !== C.mesas(c)) { mesasG.traverse(o => o.geometry?.dispose()); mesasG.clear(); for (let m = 0; m < C.mesas(c); m++) { const g = new T.Group(); g.add(mesinha()); g.position.set(MESAS[m][0], 0, MESAS[m][1]); for (const i of [m * 2, m * 2 + 1]) { const q = cadeira(i), a = MOVEIS.plastica(); a.position.set(q.x - MESAS[m][0], 0, 0); a.rotation.y = q.giro; g.add(a); } mesasG.add(g); } M.refazerSombra(); }
     sobre.clear(); c.lugares.forEach((l, i) => { if (i >= C.mesas(c) * 2) return; const q = cadeira(i), d = i % 2 ? .2 : -.2, x = MESAS[i >> 1][0] + d; if (l.suja) { const m = copia('s' + l.suja, false); m.position.set(x, .757, q.z + .02); sobre.add(m); } if (l.v) { const m = copia('$', false); m.position.set(x, .757, q.z + .17); m.scale.setScalar(1 + Math.min(.5, l.v / 60)); sobre.add(m); } });
   }
@@ -67,11 +68,11 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou, a
     if (p.rota?.length) { if (!seguir(p, dt, 1.25 + p.nota * .07)) return; p.modo = 'parado'; p.faz?.(); p.faz = null; return; }
     p.modo = 'parado'; if ((p.pensa -= dt) > 0) return; p.pensa = .8; const ja = f => ajudantes.some(q => q !== p && q.alvo === f);
     const vai = (via, alvo, faz, casa = false) => { p.rota = rota(p.via, via, -.3); p.via = via; p.alvo = alvo; p.casa = casa; p.faz = () => { p.pensa = casa ? .5 : 1.5 - p.nota * .1; faz?.(); }; };
-    if (p.caixa) { const t = p.caixa; return vai(viaRepor(t), 'r' + t, () => { virar(p, 0, 1); if (!C.repor(c, t, [t])) { p.caixa = null; p.leva = false; p.cx.removeFromParent(); p.alvo = null; arrumar(); mudou(); } }); }
+    if (p.caixa) { const t = p.caixa; if (c.estoque[t] + C.POR_CAIXA > C.CABE) return; return vai(viaRepor(t), 'r' + t, () => { virar(p, 0, 1); if (!C.repor(c, t, [t])) { p.caixa = null; p.leva = false; p.cx.removeFromParent(); p.alvo = null; arrumar(); mudou(); } }); }
     const m = MESAS.findIndex((_, m) => m < C.mesas(c) && c.lugares.slice(m * 2, m * 2 + 2).some(l => l.suja) && !ja('m' + m));
     if (m >= 0) return vai(viaMesa(m), 'm' + m, () => { virar(p, MESAS[m][0] < 0 ? Math.PI / 2 : -Math.PI / 2, 1); C.limparMesa(c, m); p.alvo = null; arrumar(); mudou(); });
     const k = c.caixas.findIndex(t => c.estoque[t] + C.POR_CAIXA <= C.CABE && !ja('r' + t) && !ja('c' + t));
-    if (k >= 0) { const t = c.caixas[k]; return vai(viaCaixa(k), 'c' + t, () => { const q = c.caixas.indexOf(t); p.alvo = null; if (q < 0) return; c.caixas.splice(q, 1); p.caixa = t; p.leva = true; p.cx = copia('c' + t); p.cx.position.set(0, .93, -.43); p.g.add(p.cx); arrumar(); mudou(); }); }
+    if (k >= 0) { const t = c.caixas[k]; return vai(viaCaixa(k), 'c' + t, () => { const q = c.caixas.indexOf(t); p.alvo = null; if (q < 0) return; c.caixas.splice(q, 1); p.caixa = t; p.leva = 'caixa'; p.cx = copia('c' + t); p.cx.scale.setScalar(.78); p.cx.position.set(0, 1.0, -.42); p.g.add(p.cx); arrumar(); mudou(); }); }
     if (!p.casa) vai(viaCasa(p), null, () => virar(p, -Math.PI / 2, 1), true);
   }
 
@@ -84,17 +85,17 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou, a
     if (p.est === 'porta') { const l = C.livre(c, sentados()), k = [0, 1].find(k => !noBalcao(p.ped.t, k)); if (l >= 0 && k !== undefined) { p.lugar = l; p.vaga = k; p.est = 'vai'; p.via = viaBalcao(p.ped.t, k); p.rota = rota(null, p.via, .32); return; } virar(p, 0, dt); if ((p.fala -= dt) <= 0) { p.fala = 4; balao(p, l < 0 ? 'Não tem mesa limpa' : 'Tem fila…'); } if ((p.paciencia -= dt) < 0) { p.via = [[0, 3.2]]; embora(p, true); } return; }
     if (p.est === 'vai') { if (!seguir(p, dt, 1.5)) return; p.est = 'balcao'; p.modo = 'parado'; p.paciencia = 15; p.tempo = 1.1; p.fala = .5; }
     if (p.est === 'balcao') { virar(p, 0, dt); if (!c.estoque[p.ped.t]) { if ((p.fala -= dt) <= 0) { p.fala = 4; balao(p, `Acabou: ${C.PRODUTOS[p.ped.t].nome.toLowerCase()}`); } if ((p.paciencia -= dt) < 0) embora(p, true); return; }
-      if ((p.tempo -= dt) > 0) return; p.v = C.servir(c, p.ped); un[p.ped.t].count = c.estoque[p.ped.t]; fx.toque(); mudou(); p.leva = true; p.copo = copia('p' + p.ped.t); p.copo.position.set(0, 1.07, -.38); p.g.add(p.copo); p.est = 'volta'; const v = viaCadeira(p.lugar); p.rota = rota(p.via, v, .32); p.via = v; return; }
+      if ((p.tempo -= dt) > 0) return; p.v = C.servir(c, p.ped); un[p.ped.t].count = c.estoque[p.ped.t]; fx.toque(); mudou(); p.leva = 'copo'; p.copo = copia('p' + p.ped.t); p.copo.position.set(0, 1.07, -.38); p.g.add(p.copo); p.est = 'volta'; const v = viaCadeira(p.lugar); p.rota = rota(p.via, v, -.32); p.via = v; return; }
     if (p.est === 'volta') { if (!seguir(p, dt, 1.4)) return; const q = cadeira(p.lugar); p.est = 'mesa'; p.leva = false; p.modo = 'sentado'; p.g.rotation.y = q.giro; p.tempo = 7 + Math.random() * 3; p.copo.removeFromParent(); G.add(p.copo); p.copo.position.set(MESAS[p.lugar >> 1][0] + (p.lugar % 2 ? .2 : -.2), .757, q.z); return; }
-    if (p.est === 'mesa') { if ((p.tempo -= dt) > 0) return; C.deixar(c, p.lugar, p.v, p.ped.t); E.atendidos++; E.rendeu += p.v; embora(p); arrumar(); mudou(); return; }
+    if (p.est === 'mesa') { if ((p.tempo -= dt) > 0) return; C.deixar(c, p.lugar, p.v, p.ped.t); E.atendidos++; E.rendeu += p.v; p.v = 0; embora(p); arrumar(); mudou(); return; }
     if (p.est === 'saindo' && seguir(p, dt, 1.7)) { p.some(); pes.splice(pes.indexOf(p), 1); }
   }
   function passo(dt) {
     ajudantes.forEach(p => passoAjuda(p, dt));
     if (!E.aberto) return; E.t += dt;
-    if (E.faltam > 0 && (E.prox -= dt) <= 0 && E.t < C.DURA * .9) { E.prox = E.ritmo * (.7 + Math.random() * .6); E.faltam--; const p = criar(aparencia(), .32, M.plantaAtual().z + 1.3); Object.assign(p, { ped: C.pedido(), est: 'entra', lugar: -1, rota: [[.45 * (pes.length % 2 ? 1 : -1) + .3, 3.35 - (pes.filter(q => q.est === 'porta').length % 3) * .45]] }); pes.push(p); }
+    if (!E.fechando && E.faltam > 0 && (E.prox -= dt) <= 0 && E.t < C.DURA * .9) { E.prox = E.ritmo * (.7 + Math.random() * .6); E.faltam--; const p = criar(aparencia(), .32, M.plantaAtual().z + 1.3); Object.assign(p, { ped: C.pedido(), est: 'entra', lugar: -1, rota: [[.45 * (pes.length % 2 ? 1 : -1) + .3, 3.35 - (pes.filter(q => q.est === 'porta').length % 3) * .45]] }); pes.push(p); }
     for (const p of [...pes]) if (!p.ajuda) passoCliente(p, dt);
-    if ((E.t > C.DURA || E.fechando) && pes.every(p => p.ajuda)) { E.aberto = false; acabou(E); }
+    if ((E.t > C.DURA || E.fechando) && pes.every(p => p.ajuda)) { E.aberto = false; mudou(); acabou(E); }
     else if (E.fechando) for (const p of pes) if (p.est === 'porta') { p.via = [[0, 3.2]]; embora(p); }
   }
   // ---------- o que dá para fazer aqui ----------
@@ -104,7 +105,7 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou, a
     if (d(COFRE.x, COFRE.z) < 1.35 && c.bolso) return ['Guardar no cofre', () => { const r = C.depositar(s); fx.compra(); arrumar(); mudou(r); }];
     const k = c.caixas.map((t, k) => [d(...ENTREGA[k]), k]).sort((a, b) => a[0] - b[0])[0], perto = k && k[0] < 1.5;
     if (perto && c.mao.length < C.limiteMao(c)) return ['Pegar caixa', () => feito(C.pegar(c, k[1]))];
-    if (c.mao.length) return d(2.85, 3.9) < 1.9 && c.caixas.length < C.ESPERA ? ['Deixar caixa', () => feito(C.devolver(c))] : null;
+    if (c.mao.length) return d(2.85, 3.9) < 1.9 && c.caixas.length < C.ESPERA ? ['Deixar caixa', () => feito(C.devolver(c))] : MESAS.some(([x, z], i) => d(x, z) < 1.3 && C.temNaMesa(c, i)) ? ['Mãos ocupadas', () => 'Guarde a caixa antes de limpar a mesa.'] : null;
     const m = MESAS.map(([x, z], i) => [d(x, z), i]).filter(([q, i]) => q < 1.45 && i < C.mesas(c)).sort((a, b) => a[0] - b[0]).find(([, i]) => C.temNaMesa(c, i));
     if (m) { const sujo = c.lugares.slice(m[1] * 2, m[1] * 2 + 2).some(l => l.suja); if (sujo || c.bolso < C.limiteBolso(c)) return [sujo ? 'Limpar e recolher' : 'Recolher', () => { const r = C.recolher(c, m[1]); feito('', fx.bom); return r.resta ? 'Bolso cheio. Leve o dinheiro ao cofre.' : r.pegou ? `+ R$ ${r.pegou} no bolso` : ''; }]; }
     const q = E.convites < C.MAX_CONVITES && pes.find(p => p.est === 'mesa' && !p.ola && d(p.g.position.x, p.g.position.z) < 1.35);
@@ -117,6 +118,8 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou, a
     const f = PROD.find(([t]) => c.estoque[t] < 4 && c.caixas.includes(t)); if (f) { const e = ENTREGA[c.caixas.indexOf(f[0])]; return { x: e[0], z: e[1] }; }
     const m = MESAS.findIndex((_, i) => i < C.mesas(c) && C.temNaMesa(c, i)); return m >= 0 ? { x: MESAS[m][0], z: MESAS[m][1] } : null; };
   const comecar = () => { const n = C.clientes(s); Object.assign(E, { aberto: true, fechando: false, t: 0, faltam: n, prox: .6, ritmo: C.DURA * .86 / n, atendidos: 0, perdidos: 0, rendeu: 0, convites: 0 }); };
-  const some = () => { pes.forEach(p => p.some()); nasMaos.removeFromParent(); heroi.leva = false; G.removeFromParent(); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); Object.values(geo).forEach(m => m.geometry.dispose()); };
-  arrumar(); return { E, pes, passo, contexto, obstaculos, arrumar, comecar, alvo, some, chamarEquipe };
+  // o jogo foi fechado no meio: continua de onde parou
+  const retomar = () => { const a = c.aberto; c.aberto = null; if (!a || a.semana !== s.semana) return false; Object.assign(E, a, { aberto: true, fechando: false, prox: 1, ritmo: Math.max(1.5, (C.DURA * .88 - a.t) / Math.max(1, a.faltam)) }); return true; };
+  const some = () => { E.aberto = false; C.recuperar(c); c.aberto = null; pes.forEach(p => p.some()); nasMaos.removeFromParent(); heroi.leva = false; G.removeFromParent(); G.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); Object.values(geo).forEach(m => m.geometry.dispose()); };
+  arrumar(); return { E, pes, passo, contexto, obstaculos, arrumar, comecar, retomar, alvo, some, chamarEquipe };
 }

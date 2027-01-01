@@ -31,6 +31,7 @@ function objetivo() {
   if (fase === 'acolhida') return ['Receba quem está chegando: aproxime-se e cumprimente.', null];
   if (fase === 'cantina') {
     const c = s.cantina, falta = Object.keys(C.PRODUTOS).filter(t => c.estoque[t] < 4), a = turno.alvo(), nome = l => l.map(t => C.PRODUTOS[t].nome.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1');
+    if (c.mao.length && c.estoque[c.mao.at(-1)] + C.POR_CAIXA > C.CABE) return [`O balcão ainda está cheio de ${nome(c.mao.slice(-1))}. Deixe a caixa na entrada.`, a];
     if (c.mao.length) return [`Leve a caixa de ${nome(c.mao.slice(-1))} até o balcão.`, a];
     if (c.bolso >= C.limiteBolso(c)) return ['Bolso cheio! Guarde o dinheiro no cofre.', a];
     if (falta.length) return [falta.some(t => c.caixas.includes(t)) ? `Está acabando: ${nome(falta)}. Pegue a caixa na entrada.` : `Está acabando: ${nome(falta)}. Toque em Pedir.`, a];
@@ -58,7 +59,7 @@ function placar() {
   $('barras').innerHTML = [['Comunhão', s.comunhao, '#f6c650'], ['Confiança', s.confianca, '#7fd6a4'], ['Cansaço', s.cansaco, '#f0704c']].map(([n, v, c]) => `<div>${n} ${v}<i style="--v:${v}%;--c:${c}"></i></div>`).join('');
   const naC = fase === 'cantina', c = s.cantina; $('mao').hidden = !naC; $('hud').classList.toggle('cantina', naC);
   if (naC) {
-    $('semana').textContent = `${C.dia(s)}, ${C.hora(turno.E.t / C.DURA)}`; $('membros').textContent = '';
+    $('semana').textContent = `${turno.E.t ? c.dia : C.dia(s)}, ${C.hora(turno.E.t / C.DURA)}`; $('membros').textContent = '';
     $('barras').innerHTML = Object.entries(C.PRODUTOS).map(([k, p]) => `<div>${p.nome} ${c.estoque[k]}<i style="--v:${c.estoque[k] / C.CABE * 100}%;--c:${c.estoque[k] < 4 ? '#f0704c' : '#f6c650'}"></i></div>`).join('') + `<div class="missao">${c.chave ? `Missão cumprida. Já entrou ${rs(c.total)} no cofre` : `${s.espaco === 'sala' ? 'Chave do salão' : 'Missão da cantina'}: ${rs(c.total)} de ${rs(C.MISSAO)}`}<i style="--v:${Math.min(100, c.total / C.MISSAO * 100)}%;--c:#7fd6a4"></i></div>`;
     $('mao').innerHTML = `<span><small>Mãos</small><b>${c.mao.length ? c.mao.map(t => 'Caixa: ' + C.PRODUTOS[t].nome.toLowerCase()).join('<br>') : 'Livres'}</b></span><span class="${c.bolso >= C.limiteBolso(c) ? 'cheio' : ''}"><small>Bolso</small><b>${rs(c.bolso)} de ${C.limiteBolso(c)}</b></span>`;
   }
@@ -140,6 +141,7 @@ function entrarCantina() {
   const nova = !s.cantina.turnos && !s.cantina.total; M.clima(); M.montarSala(s, true); heroi.modo = 'parado'; ir(0, 1.7); heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42;
   turno = criarTurno(s, { criar, seguir, virar, balao, fx: falaC, heroi, mudou(r) { if (r) { aviso(r.chave ? (s.espaco === 'sala' ? 'A chave do salão é de vocês!' : 'Missão cumprida! Comunhão e confiança subiram.') : `${rs(r.v)} no cofre`); if (r.chave) { Som.fx.festa(); premio(); } } placar(); salvar(); }, acabou: fimTurno });
   turno.chamarEquipe(R.naArea(s, 'cantina').map(p => ({ ap: apDe(p), nota: R.notaNa(p, 'cantina') }))); M.seta.visible = false; modo('cantina'); filmar(0, 0, true); salvar();
+  if (turno.retomar()) { aviso('O expediente continua de onde parou.'); modo('cantina'); }
   if (nova) folha('guia', topo('A cantina é de vocês!', false) + `<p>As pessoas se servem no balcão, sentam e deixam o dinheiro na mesa.</p><p>1. Limpe a mesa e recolha o dinheiro.<br>2. Leve o dinheiro ao cofre verde.<br>3. Quando um produto acabar, peça uma caixa e leve até o balcão.</p><p class="sub">Junte ${rs(C.MISSAO)} no cofre para ganhar a chave do salão. Cada expediente usa uma tarefa da semana.</p><div class="botoes"><button class="forte grande" data-f="fechar">Entendi</button></div>`);
 }
 function sairCantina() { fechar(); turno.some(); turno = null; M.montarSala(s); M.telas(s.igreja); const P = M.plantaAtual(); ir(0, P.z - 2.2); heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); }
@@ -148,7 +150,7 @@ function fimTurno(x) {
   modo('cantina'); salvar(); const mesa = s.cantina.lugares.reduce((n, l) => n + l.v, 0);
   folha('fimC', topo('Fim do expediente', false) + `<div class="res"><span>Pessoas atendidas</span><b>${x.atendidos}</b><span>Foram embora sem comprar</span><b>${x.perdidos}</b><span>Convidadas para o culto</span><b>${x.convites}</b><span class="total">Vendas</span><b class="total">${rs(x.rendeu)}</b></div>${mesa || s.cantina.bolso ? `<p>Ainda há ${rs(mesa + s.cantina.bolso)} fora do cofre. Recolha e guarde.</p>` : ''}${x.perdidos > 2 ? '<p class="sub">Muita gente desistiu. Peça caixas antes de abrir e coloque alguém da Equipe na Cantina.</p>' : ''}<div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`);
 }
-function premio() { setTimeout(() => { if (fase === 'cantina') folha('premio', topo('Missão cumprida!', false) + (s.espaco === 'sala' ? '<p>O dono do Salão da Avenida Central viu o cuidado de vocês com o bairro e entregou a chave.</p><p>A mudança não custa nada. Abra o Mapa quando quiser ir.</p><p class="sub">O aluguel do salão é maior: R$ 240 por semana.</p>' : '<p>O bairro inteiro fala da cantina. Comunhão e confiança subiram 10 pontos.</p>') + '<div class="botoes"><button class="forte grande" data-f="fechar">Que alegria!</button></div>'); }, 900); }
+function premio() { setTimeout(() => { if (fase !== 'cantina') return; if (folhaAtual) return premio(); folha('premio', topo('Missão cumprida!', false) + (s.espaco === 'sala' ? '<p>O dono do Salão da Avenida Central viu o cuidado de vocês com o bairro e entregou a chave.</p><p>A mudança não custa nada. Abra o Mapa quando quiser ir.</p><p class="sub">O aluguel do salão é maior: R$ 240 por semana.</p>' : '<p>O bairro inteiro fala da cantina. Comunhão e confiança subiram 10 pontos.</p>') + '<div class="botoes"><button class="forte grande" data-f="fechar">Que alegria!</button></div>'); }, 900); }
 function pedir() {
   const c = s.cantina; folha('pedir', topo('Pedir caixas') + `<p class="sub">Em caixa: ${rs(s.caixa)}. As caixas chegam na hora, ao lado da porta. Cabem ${C.ESPERA}; agora há ${c.caixas.length}.</p><div class="lista">${Object.entries(C.PRODUTOS).map(([t, p]) => `<div class="item"><span><b>${p.nome}</b><small>No balcão: ${c.estoque[t]} de ${C.CABE}. Caixa com ${C.POR_CAIXA}, vendidos a ${rs(C.precoDe(c, t))}</small></span><button data-f="pedirCaixa" data-v="${t}" ${s.caixa < p.caixa || c.caixas.length >= C.ESPERA ? 'disabled' : ''}>${rs(p.caixa)}</button></div>`).join('')}</div>`);
 }
@@ -392,7 +394,7 @@ function quadro(agora) {
     const c = contexto(); if (c?.[0] !== ctx?.[0] || !c !== $('acao').hidden) { $('acao').hidden = !c; if (c) $('acao').textContent = c[0]; } ctx = c;
     const [, a] = objetivo(); M.seta.visible = !!a && solto() && !folhaAtual && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) > 1.7; if (a) { M.seta.position.set(a.x, (fase === 'cantina' ? 1.65 : 2.15) + (a.y || 0) + Math.sin(t * 4) * .08, a.z); M.seta.rotation.y = t * 1.5; }
   }
-  heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); turno?.pes.forEach(p => p.anima(t, dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
+  heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); turno?.pes.forEach(p => p.anima(t, folhaAtual ? 0 : dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
   filmar(dt, t); if (!window.__jogo?.cego) M.desenhar(dt, real);
 }
 

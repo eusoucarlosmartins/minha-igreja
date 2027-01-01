@@ -57,8 +57,10 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;
   assert.equal(C.pegar(c, 0), ''); assert.ok(C.pegar(c, 0)); assert.ok(C.repor(c, 'suco')); assert.equal(C.repor(c, 'cafe'), ''); assert.equal(c.estoque.cafe, 20); C.pegar(c, 0); assert.ok(C.repor(c, 'cafe')); assert.equal(C.devolver(c), ''); assert.equal(c.caixas.length, 3);
   c.estoque.suco = 1; assert.equal(C.servir(c, { t: 'suco', n: 2 }), 9); assert.equal(C.servir(c, { t: 'suco', n: 1 }), 0);
-  C.deixar(c, 0, 60, 'cafe'); C.deixar(c, 1, 40, 'suco'); assert.equal(C.livre(c), 2); assert.equal(C.livre(c, [2, 3]), -1);
+  C.deixar(c, 0, 60, 'cafe'); C.deixar(c, 1, 40, 'suco'); assert.equal(C.livre(c), 2); assert.equal(C.livre(c, [2, 3, 4, 5]), -1);
   assert.deepEqual(C.recolher(c, 0), { pegou: 80, resta: 20 }); assert.equal(C.livre(c), 0); assert.ok(C.temNaMesa(c, 0));
+  c.pend = 15; c.ajuda = ['suco', 'cafe']; c.caixas = ['cafe', 'cafe', 'cafe']; const b0 = c.bolso, e0 = c.estoque.cafe; C.recuperar(c); assert.equal(c.bolso, b0 + 15); assert.equal(c.caixas.length, 4); assert.equal(c.estoque.cafe, Math.min(24, e0 + 12)); C.recuperar(c); assert.equal(c.bolso, b0 + 15); c.bolso = b0;
+  { const d = C.novaCantina(); C.deixar(d, 0, 9, 'suco'); C.limparMesa(d, 0); assert.equal(C.livre(d), 0); C.deixar(d, 0, 7, 'cafe'); assert.equal(d.lugares[0].v, 16); d.bolso = 95; assert.equal(C.recolher(d, 0).pegou, 0); }
   assert.deepEqual(C.depositar(s), { v: 80, chave: false }); assert.equal(s.caixa, 80); assert.ok(R.ocupar(s, 'salao', 'alugar'));
   c.bolso = 80; c.total = 1690; assert.ok(C.depositar(s).chave); assert.ok(R.metaCumprida(s)); const cx = s.caixa; assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.caixa, cx); assert.ok(!R.metaCumprida(s));
   assert.equal(C.hora(0), '14:00'); assert.equal(C.hora(1), '18:00'); s.acoes = 1; assert.equal(C.comecar(s), ''); assert.ok(C.comecar(s));
