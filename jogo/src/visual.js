@@ -93,10 +93,12 @@ export function acabamento(render) {
 }
 // mede os quadros o tempo todo e baixa um nível se o aparelho não acompanha. Se baixar não adiantou
 // (iPhone em pouca energia trava em 30 por segundo), volta e só baixa de novo se piorar bem mais
-export function autoNivel(nivel) { let n = -30, soma = 0, antes = 0, piso = .029; return { get nivel() { return nivel; }, quadro(dt) {
+export function autoNivel(nivel) { let n = -30, soma = 0, antes = 0, piso = .029, bons = 0, tentativas = 2; const max = nivel; return { get nivel() { return nivel; }, quadro(dt) {
   if (dt > .5 || ++n <= 0) return false; soma += dt; if (n < 75) return false; const m = soma / n; n = -20; soma = 0;
   if (antes) { const a = antes; antes = 0; if (m < .04 && m > a * .88) { piso = Math.max(piso, m * 1.25); nivel++; return true; } }
-  if (m > piso && nivel > 0) { antes = m; nivel--; return true; } return false; } }; }
+  if (m > piso && nivel > 0) { antes = m; nivel--; bons = 0; return true; }
+  // ficou liso por uns 20 segundos: tenta subir de novo, poucas vezes
+  if (m < .019 && nivel < max && tentativas && ++bons > 14) { bons = 0; tentativas--; nivel++; return true; } return false; } }; }
 
 // poeira que aparece na luz
 export function poeira(n, X, Y, Z) { const p = new Float32Array(n * 3), g = new T.BufferGeometry(); for (let i = 0; i < n; i++) p.set([(Math.random() * 2 - 1) * X, Math.random() * Y, (Math.random() * 2 - 1) * Z], i * 3); g.setAttribute('position', new T.BufferAttribute(p, 3));

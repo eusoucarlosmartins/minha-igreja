@@ -24,7 +24,7 @@ export const qualidade = () => nivel;
 // a sombra das luminárias só é refeita quando um móvel muda; as pessoas têm sombra própria no chão
 let tetoVelho = true;
 function teto_() { tetoVelho = true; }
-function sombraDoTeto() { teto.shadow.autoUpdate = false; sol.shadow.autoUpdate = true; if (!tetoVelho) return () => {}; tetoVelho = false; const g = []; cena.traverse(o => { if (o.isSkinnedMesh && o.castShadow) { o.castShadow = false; g.push(o); } }); teto.shadow.needsUpdate = true; if (sol.shadow.map) sol.shadow.autoUpdate = false; return () => g.forEach(o => { o.castShadow = true; }); }
+function sombraDoTeto() { teto.shadow.autoUpdate = false; sol.shadow.autoUpdate = true; if (!tetoVelho) return () => {}; tetoVelho = false; const g = []; cena.traverse(o => { if (o.isSkinnedMesh && o.castShadow) { o.castShadow = false; g.push(o); } }); teto.shadow.needsUpdate = true; if (sol.shadow.map && g.length > 1) sol.shadow.autoUpdate = false; return () => g.forEach(o => { o.castShadow = true; }); }
 const limpar = o => o.traverse(x => { if (x.geometry) x.geometry.dispose(); const t = x.material?.map; if (t && o.userData.tela) { t.dispose(); x.material.dispose(); } });
 export function fixarNivel(n) { auto = n < 0 ? autoNivel(2) : null; nivel = n < 0 ? 2 : n; aplicarNivel(); }
 export function desenhar(dt, real) {
