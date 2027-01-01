@@ -6,4 +6,9 @@ const css = readFileSync('estilo.css', 'utf8');
 const html = readFileSync('index.html', 'utf8')
   .replace('<link rel="stylesheet" href="estilo.css">', () => `<style>\n${css}</style>`)
   .replace('<script type="module" src="src/jogo.js"></script>', () => `<script>\n${js}</script>`);
+// site público (GitHub Pages): mesmo jogo, com ícone para a tela inicial
+const site = html.replace('<link rel="stylesheet" href="https://fonts', () => `<link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa Cheia"><meta name="theme-color" content="#0e3f3b">
+<link rel="stylesheet" href="https://fonts`);
+writeFileSync('../docs/index.html', site);
 mkdirSync('dist', { recursive: true }); writeFileSync('dist/index.html', html); console.log('dist/index.html', Math.round(html.length / 1024), 'KB');
