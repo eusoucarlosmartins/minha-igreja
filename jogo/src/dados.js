@@ -95,17 +95,18 @@ export const AREAS = {
   cantina:  { nome: 'Cantina',       pede: ['cuidado', 'carisma'], cor: '#c4703a', efeito: 'Limpa as mesas e repõe as caixas da entrada' },
   kids:     { nome: 'Infantil',      pede: ['ensino'],  cor: '#e0a72e', efeito: 'Mais visitantes decidem ficar' },
   midia:    { nome: 'Mídia',         pede: ['tecnica'], cor: '#4c78a8', efeito: 'Som melhor e mais visitantes' },
-  social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe todo mês' },
+  social:   { nome: 'Ação social',   pede: ['cuidado'], cor: '#3f8f4c', efeito: 'Confiança sobe toda semana' },
 };
 export const NOMES = { m: ['Ana', 'Débora', 'Rute', 'Lídia', 'Cida', 'Jussara', 'Marta', 'Priscila', 'Noemi', 'Tainá', 'Sônia', 'Bianca', 'Raquel', 'Ivone', 'Keila'], h: ['João', 'Davi', 'Samuel', 'Natanael', 'Tião', 'Lucas', 'Elias', 'Wesley', 'Jonas', 'Caio', 'Silas', 'Edson', 'Mateus', 'Nilton', 'Renan'] };
 
 // ---- tipos de culto ----
-// pesos: quanto cada parte conta na nota. espera: meses até poder repetir.
+// pesos: quanto cada parte conta na nota. espera: semanas até poder repetir. mensal: uma vez por mês.
+// dia: acontece nesse dia, no meio da semana. Usa uma tarefa e não toma o lugar do domingo.
 export const CULTOS = {
   celebracao: { nome: 'Culto de celebração', sobre: 'Receber, louvar e pregar.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 2, pesos: { acolhida: .28, louvor: .32, mensagem: .4 } },
-  jovens:     { nome: 'Culto de jovens', sobre: 'Traz mais visitantes. Pede música animada e cansa mais.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 1, pesos: { acolhida: .25, louvor: .45, mensagem: .3 }, visitas: 2, cansaco: 4, oferta: .7, espera: 2, musica: 'animada', luz: 'jovem' },
-  oracao:     { nome: 'Vigília de oração', sobre: 'À noite. Vá até quem precisa e ore junto. Fortalece a comunhão.', etapas: ['oracao', 'mensagem'], temas: 1, pesos: { especial: .6, mensagem: .4 }, visitas: -1, comunhao: 4, cansaco: 2, oferta: .7, espera: 2, luz: 'noite' },
-  ceia:       { nome: 'Santa Ceia', sobre: 'Sirva o pão e o cálice, de fileira em fileira.', etapas: ['acolhida', 'louvor', 'ceia'], pesos: { acolhida: .2, louvor: .3, especial: .5 }, comunhao: 5, espera: 2, musica: 'calma' },
+  jovens:     { nome: 'Culto de jovens', dia: 'Sábado', sobre: 'Traz mais visitantes. Pede música animada e cansa mais.', etapas: ['acolhida', 'louvor', 'mensagem'], temas: 1, pesos: { acolhida: .25, louvor: .45, mensagem: .3 }, visitas: 2, cansaco: 4, oferta: .7, espera: 4, musica: 'animada', luz: 'jovem' },
+  oracao:     { nome: 'Vigília de oração', dia: 'Sexta', sobre: 'À noite. Vá até quem precisa e ore junto. Fortalece a comunhão.', etapas: ['oracao', 'mensagem'], temas: 1, pesos: { especial: .6, mensagem: .4 }, visitas: -1, comunhao: 4, cansaco: 2, oferta: .7, espera: 4, luz: 'noite' },
+  ceia:       { nome: 'Santa Ceia', sobre: 'Sirva o pão e o cálice, de fileira em fileira.', etapas: ['acolhida', 'louvor', 'ceia'], pesos: { acolhida: .2, louvor: .3, especial: .5 }, comunhao: 5, mensal: true, musica: 'calma' },
   batismo:    { nome: 'Culto de batismo', sobre: 'Batize quem decidiu seguir a Jesus.', etapas: ['acolhida', 'batismo', 'louvor'], pesos: { acolhida: .2, louvor: .25, especial: .55 }, visitas: 1, comunhao: 7, confianca: 3, musica: 'hino' },
   casamento:  { nome: 'Casamento', sobre: 'Conduza a cerimônia na ordem certa.', etapas: ['acolhida', 'cerimonia'], pesos: { acolhida: .3, especial: .7 }, visitas: 3, comunhao: 3, confianca: 7, oferta: .6 },
   consagracao: { nome: 'Culto de consagração', sobre: 'Consagre um pastor auxiliar.', etapas: ['acolhida', 'louvor', 'consagra'], pesos: { acolhida: .25, louvor: .3, especial: .45 }, visitas: 1, comunhao: 6, confianca: 6, musica: 'hino' },

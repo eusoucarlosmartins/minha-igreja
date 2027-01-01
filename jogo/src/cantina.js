@@ -15,7 +15,7 @@ export const MELHORIAS = {
   forno: { nome: 'Forno novo',         preco: 900, max: 1, efeito: 'O salgado passa de R$ 8 para R$ 10' },
   carro: { nome: 'Carrinho de mão',    preco: 250, max: 1, efeito: 'Leva duas caixas de uma vez' },
 };
-export const novaCantina = () => ({ estoque: { cafe: 8, salgado: 8, suco: 8 }, caixas: [], mao: [], bolso: 0, total: 0, chave: false, melhorias: {}, turnos: 0, pend: 0, ajuda: [], aberto: null, dia: '', lugares: Array.from({ length: 8 }, () => ({ v: 0, suja: '' })) });
+export const novaCantina = () => ({ estoque: { cafe: 8, salgado: 8, suco: 8 }, caixas: [], mao: [], bolso: 0, total: 0, chave: false, melhorias: {}, turnos: 0, pend: 0, ajuda: [], aberto: null, equipe: null, dia: '', lugares: Array.from({ length: 8 }, () => ({ v: 0, suja: '' })) });
 
 const tem = (c, id) => c.melhorias[id] || 0;
 export const mesas = c => 3 + tem(c, 'mesa');
@@ -52,14 +52,16 @@ export function limparMesa(c, m) { c.lugares.slice(m * 2, m * 2 + 2).forEach(l =
 export const temNaMesa = (c, m) => c.lugares.slice(m * 2, m * 2 + 2).some(l => l.v || l.suja);
 function entra(s, v) { const c = s.cantina, antes = c.chave; s.caixa += v; c.total += v; c.chave ||= c.total >= MISSAO; if (c.chave && !antes && s.espaco !== 'sala') { s.comunhao = Math.min(100, s.comunhao + 10); s.confianca = Math.min(100, s.confianca + 10); } return { v, chave: c.chave && !antes }; }
 export function depositar(s) { const v = s.cantina.bolso; s.cantina.bolso = 0; return entra(s, v); }
-// o expediente mostra uma tarde; nas outras três do mês a equipe abre sozinha e entrega o que sobra depois de pagar os produtos
-export const outrasTardes = (s, rendeu) => entra(s, Math.round(rendeu * 3 * .65));
+// a cantina abre uma tarde por semana. Depois de um expediente seu, a equipe abre sozinha por até três semanas e entrega o que sobra dos produtos
+export const SOZINHA = 3, sobra = rendeu => Math.round(rendeu * .65);
+export function guardarTurno(s, rendeu) { const c = s.cantina, e = c.equipe; c.equipe = { de: s.semana, v: e?.de === s.semana ? Math.max(e.v, rendeu) : rendeu }; }
+export function tardeDaEquipe(s) { const c = s.cantina, e = c?.equipe; if (!e || e.de === s.semana) return { v: 0 }; if (s.semana - e.de >= SOZINHA) c.equipe = null; return entra(s, sobra(e.v)); }
 
 export function podeMelhorar(s, id) { const c = s.cantina, m = MELHORIAS[id]; return tem(c, id) >= m.max ? 'Já está na cantina.' : s.caixa < m.preco ? 'Falta dinheiro em caixa.' : ''; }
 export function melhorar(s, id) { const e = podeMelhorar(s, id); if (e) return e; s.caixa -= MELHORIAS[id].preco; s.cantina.melhorias[id] = tem(s.cantina, id) + 1; return ''; }
 
-// expediente: gasta uma tarefa do mês. Conversas viram convites para o próximo culto
-export function podeComecar(s) { return s.acoes < 1 ? 'Sem tempo neste mês. Faça o culto.' : s.cansaco >= 85 ? 'Cansaço alto demais. Descanse primeiro.' : ''; }
+// expediente: gasta uma tarefa da semana. Conversas viram convites para o próximo culto
+export function podeComecar(s) { return s.acoes < 1 ? 'Sem tempo nesta semana. Faça o culto.' : s.cansaco >= 85 ? 'Cansaço alto demais. Descanse primeiro.' : ''; }
 export function comecar(s) { const e = podeComecar(s); if (e) return e; s.cantina.dia = dia(s); s.acoes--; s.cansaco = Math.round(lim(s.cansaco + 4, 0, 100)); s.cantina.turnos++; return ''; }
 export const MAX_CONVITES = 4;
 export function convidar(s) { s.convites += .25; }
