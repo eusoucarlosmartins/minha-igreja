@@ -21,7 +21,12 @@ const tem = (c, id) => c.melhorias[id] || 0;
 export const mesas = c => 3 + tem(c, 'mesa');
 export const limiteBolso = c => (tem(c, 'bolso') ? 160 : 80);
 export const limiteMao = c => (tem(c, 'carro') ? 2 : 1);
-export const precoDe = (c, t) => PRODUTOS[t].preco + (t === 'cafe' && tem(c, 'coado') ? 3 : t === 'salgado' && tem(c, 'forno') ? 4 : 0);
+export const precoBase = (c, t) => PRODUTOS[t].preco + (t === 'cafe' && tem(c, 'coado') ? 3 : t === 'salgado' && tem(c, 'forno') ? 4 : 0);
+// preço à escolha de quem joga; barato atrai mais gente, caro afasta
+export const precoDe = (c, t) => c.precos?.[t] ? Math.max(1, precoBase(c, t) + c.precos[t]) : precoBase(c, t);
+export const procura = (c, t) => Math.min(1.3, (precoBase(c, t) / precoDe(c, t)) ** 2);
+export function mudarPreco(c, t, passo) { const b = precoBase(c, t), v = lim(precoDe(c, t) + passo, Math.ceil(b * .6), b * 2); (c.precos ||= {})[t] = v - b; return v; }
+const geral = c => Object.keys(PRODUTOS).reduce((n, t) => n + procura(c, t), 0) / 3;
 
 export function podeAbrir(s) { return s.cantina ? 'A cantina já é de vocês.' : !s.cultos ? 'Faça o primeiro culto antes.' : s.caixa < ABRIR ? 'Falta dinheiro em caixa.' : ''; }
 export function abrir(s) { const e = podeAbrir(s); if (e) return e; s.caixa -= ABRIR; s.cantina = novaCantina(); return ''; }
@@ -33,8 +38,8 @@ export function devolver(c) { if (c.caixas.length >= ESPERA) return 'A entrada e
 export function repor(c, t, origem = c.mao) { const k = origem.indexOf(t); if (k < 0) return 'Traga uma caixa deste produto.'; if (c.estoque[t] + POR_CAIXA > CABE) return 'Ainda não cabe uma caixa inteira.'; origem.splice(k, 1); c.estoque[t] += POR_CAIXA; return ''; }
 
 // quem entra, o que pede e quanto deixa na mesa
-export const clientes = s => Math.round(20 + s.confianca * .06 + (tem(s.cantina, 'placa') ? 6 : 0));
-export const pedido = (r = Math.random) => ({ t: Object.keys(PRODUTOS)[Math.floor(r() * 3)], n: r() < .35 ? 2 : 1 });
+export const clientes = s => Math.round((20 + s.confianca * .06 + (tem(s.cantina, 'placa') ? 6 : 0)) * geral(s.cantina));
+export const pedido = (r = Math.random, c = {}) => { const k = Object.keys(PRODUTOS), q = k.map(t => (c.precos ? procura(c, t) : 1)); let x = r() * q.reduce((a, b) => a + b); const t = k.find((_, i) => (x -= q[i]) < 0) || k[2]; return { t, n: r() < .35 ? 2 : 1 }; };
 export function servir(c, p) { const n = Math.min(p.n, c.estoque[p.t]); if (!n) return 0; c.estoque[p.t] -= n; return n * precoDe(c, p.t); }
 export const livre = (c, ocupados = []) => c.lugares.findIndex((l, i) => i < mesas(c) * 2 && !l.suja && !ocupados.includes(i));
 export function deixar(c, i, v, t) { c.lugares[i].v += v; c.lugares[i].suja = t; }

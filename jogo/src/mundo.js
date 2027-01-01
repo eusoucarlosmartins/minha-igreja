@@ -4,6 +4,7 @@ import { planta, caixaDe } from './regras.js';
 import { ITENS } from './dados.js';
 import { MOVEIS, pulpito, mesa, armario, unir, B } from './modelos.js';
 import { tempo, materia, tex, reboco, gastar, criarCeu, reflexos, acabamento, autoNivel, poeira } from './visual.js';
+import { deitada, empilhada, simbolo, valida, CORES } from './marca.js';
 const duplo = materia({ side: 2 }), soSombra = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
 export { T };
@@ -85,7 +86,7 @@ export function clima(n = 'dia') {
 }
 const lampMat = new T.MeshBasicMaterial(), feixeMat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false });
 
-let linhaTela = '', sala, P, porta, forro, grupoItens = new T.Group(); cena.add(grupoItens);
+let linhaTela = '', nomeTela = '', sala, P, porta, forro, grupoItens = new T.Group(); cena.add(grupoItens);
 // some quando a câmera está do lado de fora, para não tapar o personagem
 export const portaVisivel = () => { porta.visible = camera.position.z < P.z; };
 export const plantaAtual = () => P;
@@ -97,6 +98,14 @@ function janelas(s) { const arco = s.espaco !== 'sala', n = arco ? 4 : 3, l = []
 function contorno([z, m, y0, y1, arco], d = 0) { const p = []; p.push([z - m - d, y0 - d], [z + m + d, y0 - d]); if (arco) for (let i = 0; i <= 12; i++) p.push([z + Math.cos(i / 12 * Math.PI) * (m + d), y1 + Math.sin(i / 12 * Math.PI) * (m + d)]); else p.push([z + m + d, y1 + d], [z - m - d, y1 + d]); return p.map(a => new T.Vector2(...a)); }
 
 const CANTINA = { x: 4, z: 5, palcoZ: -99, palcoY: 0 };
+// placa nas cores da igreja, com símbolo e nome em relevo
+export function placaDaMarca(nome, m, largura) {
+  const c = CORES[m.cor], h = .78, G = new T.Group(), t = tex(1024, Math.round(1024 * h / largura), (g, w, hh) => deitada(g, m, nome, w, hh, '#fff'));
+  const base = unir([[B(largura + .12, h, .05, .02), c.fundo, 0, 0, .03, 0, 0, 0, [.55, .1, 0]]]); G.add(base);
+  for (let i = 0; i < 5; i++) { const q = new T.Mesh(new T.PlaneGeometry(largura, h), new T.MeshStandardMaterial({ map: t, alphaTest: .35, alphaToCoverage: true, color: i === 4 ? c.tinta : new T.Color(c.tinta).multiplyScalar(.6), roughness: .45, metalness: .1 })); q.position.z = .058 + i * .005; q.receiveShadow = true; G.add(q); } return G;
+}
+export const nomeNaParede = (s, max, k) => { const m = valida(s.marca), l = Math.min(max, 1.1 + s.igreja.length * k); return m ? placaDaMarca(s.igreja, m, Math.min(max, l + .5)) : letreiro(s.igreja, l); };
+let marcaTela = null; export const marcaNaTela = m => { marcaTela = valida(m); };
 export const refazerSombra = teto_;
 function tirarSala() { if (sala) { const fixas = new Set([piso, pisoR, reboco, rb, lampMat, feixeMat]); sala.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m && !fixas.has(m) && m.map) { for (const t of [m.map, m.bumpMap]) if (t && !fixas.has(t)) t.dispose(); m.dispose(); } }); cena.remove(sala); } }
 function rumoDoSol(x, y, z) { SOL.set(x, y, z).normalize(); ceu.material.uniforms.sol.value.copy(SOL); }
@@ -137,7 +146,7 @@ export function montarSala(s, cantina = false) {
   for (let i = 0; i < linhas; i++) { const z = -P.z + 2.6 + i * (D - 4.6) / (linhas - 1); vigas.push([B(L, .2, .13), '#6d4223', 0, ALT - .1, z - .9]); for (const x of [-P.x * .5, P.x * .5]) { fios.push([new T.CylinderGeometry(.006, .006, .5, 5), '#22252b', x, ALT - .25, z], [new T.CylinderGeometry(.05, .2, .16, 24, 1, true), '#35594f', x, ALT - .56, z, 0, 0, 0, [.35, .3, 0]], [new T.CylinderGeometry(.05, .05, .05, 16), '#c9a45a', x, ALT - .47, z]); lus.push([new T.SphereGeometry(.07, 14, 10), '#fff', x, ALT - .6, z]); } }
   forro.add(unir(vigas), unir(tb), unir(fios, duplo)); const lu = unir(lus, lampMat); forro.add(lu); forro.traverse(o => { o.castShadow = false; });
   const tampa = poe(new T.PlaneGeometry(L + .4, D + .4), soSombra, 0, ALT + .05, 0, Math.PI / 2); tampa.castShadow = true; tampa.receiveShadow = false;
-  const le = letreiro(cantina ? 'Cantina' : s.igreja, cantina ? 2.6 : Math.min(L * .74, 1.1 + s.igreja.length * .24)); le.position.set(0, 2.72, -P.z); sala.add(le);
+  const le = cantina ? letreiro('Cantina', 2.6) : nomeNaParede(s, L * .74, .24); le.position.set(0, 2.72, -P.z); sala.add(le);
   if (!cantina) { const pu = pulpito(); pu.position.set(0, P.palcoY, P.pulpito.z); const me = mesa(); me.position.set(P.mesa.x + .3, 0, P.mesa.z); const ar = armario(); ar.position.set(P.armario.x - .2, 0, P.armario.z); sala.add(pu, me, ar); }
   // fora: verde e muro que aparecem pelas janelas
   const verde = [], mu = []; for (const l of [-1, 1]) { mu.push([new T.BoxGeometry(.2, 2, D + 16), l < 0 ? '#b98d6a' : '#c9b08a', l * (P.x + 6.5), .9, 0, 0, 0, 0, [.95, 0, 0]]); for (let i = 0; i < 9; i++) { const a = i * 2.4 + l, r = .7 + (i % 3) * .35; verde.push([new T.IcosahedronGeometry(r, 2), i % 2 ? '#3f6b3a' : '#557d42', l * (P.x + 4.6 + Math.sin(a) * .9), (i % 3) * .9 + .5, -P.z + i * D / 8, a, a, 0, [.95, 0, 7]]); } } const fora = unir([...verde, ...mu]); fora.castShadow = false; sala.add(fora);
@@ -147,7 +156,7 @@ export function montarSala(s, cantina = false) {
   const R = Math.hypot(P.x, P.z) + 1.2; Object.assign(sol.shadow.camera, { left: -R, right: R, top: R * .75, bottom: -R * .75, near: 1, far: 44 }); sol.shadow.camera.updateProjectionMatrix(); sol.position.copy(SOL).multiplyScalar(20).setY(SOL.y * 20 + 1); sol.target.position.set(0, 1, 0);
   Object.assign(teto.shadow.camera, { left: -P.z - 2.5, right: P.z + 2.5, top: P.z + 2.5, bottom: -P.z - 2.5, near: .02, far: 5 }); teto.shadow.camera.updateProjectionMatrix(); teto.position.set(-.03, ALT - .15, -.02); teto.target.position.set(0, 0, 0);
   coloridas.forEach((l, i) => l.position.set((i ? 1 : -1) * P.x * .7, 2.9, cantina ? 0 : P.palcoZ + .4)); clima(climaAtual);
-  linhaTela ||= s.igreja; malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); if (!cantina) s.itens.forEach(porItem); teto_();
+  nomeTela = s.igreja; linhaTela ||= s.igreja; malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); if (!cantina) s.itens.forEach(porItem); teto_();
 }
 export function porItem(i) { const m = MOVEIS[i.t](); m.userData.item = i; malhas.set(i, m); grupoItens.add(m); mover(i); if (m.userData.tela) telas(linhaTela); return m; }
 // um móvel alto some enquanto estiver entre a câmera e a pessoa
@@ -169,8 +178,8 @@ export function pontoNoChao(x, y) { mirar(x, y); return ray.ray.intersectPlane(c
 export function itemEm(x, y) { mirar(x, y); let o = ray.intersectObjects(grupoItens.children, true)[0]?.object; while (o && !o.userData.item) o = o.parent; return o?.userData.item; }
 
 export function telas(linha) {
-  linhaTela = linha;
-  for (const m of malhas.values()) { const t = m.userData.tela; if (!t) continue; const g = t.c.getContext('2d'), h = g.createLinearGradient(0, 0, 512, 310); h.addColorStop(0, '#14544f'); h.addColorStop(1, '#2f9a8c'); g.fillStyle = h; g.fillRect(0, 0, 512, 310);
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 44px "Baloo 2", sans-serif'; const pal = linha.split(' '), ls = ['']; for (const p of pal) { if (g.measureText(ls.at(-1) + p).width > 440) ls.push(''); ls[ls.length - 1] += p + ' '; } ls.forEach((l, i) => g.fillText(l.trim(), 256, 170 + (i - (ls.length - 1) / 2) * 54)); t.tx.needsUpdate = true; }
+  linhaTela = linha; const mc = marcaTela && CORES[marcaTela.cor];
+  for (const m of malhas.values()) { const t = m.userData.tela; if (!t) continue; const g = t.c.getContext('2d'), h = g.createLinearGradient(0, 0, 512, 310); h.addColorStop(0, mc ? mc.fundo : '#14544f'); h.addColorStop(1, mc ? mc.fundo : '#2f9a8c'); g.fillStyle = h; g.fillRect(0, 0, 512, 310); if (mc) { if (linha === nomeTela) { empilhada(g, marcaTela, linha, 512, 310, mc.tinta); t.tx.needsUpdate = true; continue; } g.globalAlpha = .9; simbolo(g, marcaTela.simbolo, 448, 250, 46, mc.tinta); g.globalAlpha = 1; }
+    g.fillStyle = mc ? mc.tinta : '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '700 44px "Baloo 2", sans-serif'; const pal = linha.split(' '), ls = ['']; for (const p of pal) { if (g.measureText(ls.at(-1) + p).width > 440) ls.push(''); ls[ls.length - 1] += p + ' '; } ls.forEach((l, i) => g.fillText(l.trim(), 256, 170 + (i - (ls.length - 1) / 2) * 54)); t.tx.needsUpdate = true; }
 }
 export const fracoes = i => ITENS[i.t];

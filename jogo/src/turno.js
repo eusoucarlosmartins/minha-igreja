@@ -104,7 +104,7 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou: a
   function passo(dt) {
     ajudantes.forEach(p => passoAjuda(p, dt));
     if (!E.aberto) return; E.t += dt;
-    if (!E.fechando && E.faltam > 0 && (E.prox -= dt) <= 0 && E.t < C.DURA * .9) { const fila = FILA.findIndex((_, i) => !pes.some(q => q.fila === i && (q.est === 'entra' || q.est === 'porta'))); if (fila < 0) E.prox = .5; else { E.prox = E.ritmo * (.7 + Math.random() * .6); E.faltam--; const p = criar(aparencia(), .34, M.plantaAtual().z + 1.3); Object.assign(p, { ped: C.pedido(), est: 'entra', lugar: -1, fila, rota: [[.34, 4.4], FILA[fila]] }); pes.push(p); } }
+    if (!E.fechando && E.faltam > 0 && (E.prox -= dt) <= 0 && E.t < C.DURA * .9) { const fila = FILA.findIndex((_, i) => !pes.some(q => q.fila === i && (q.est === 'entra' || q.est === 'porta'))); if (fila < 0) E.prox = .5; else { E.prox = E.ritmo * (.7 + Math.random() * .6); E.faltam--; const p = criar(aparencia(), .34, M.plantaAtual().z + 1.3); Object.assign(p, { ped: C.pedido(Math.random, c), est: 'entra', lugar: -1, fila, rota: [[.34, 4.4], FILA[fila]] }); pes.push(p); } }
     for (const p of [...pes]) if (!p.ajuda) passoCliente(p, dt);
     if ((E.t > C.DURA || E.fechando) && pes.every(p => p.ajuda)) { E.aberto = false; mudou(); acabou(E); }
     else if (E.fechando) for (const p of pes) if (p.est === 'porta') { p.via = [[0, 3.2]]; embora(p); }

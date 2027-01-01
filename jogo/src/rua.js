@@ -93,7 +93,7 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   for (const z of [CALCADA, RUA]) est.push([B(66, .16, .14), '#c9c2b2', 0, -.07, z, 0, 0, 0, fosco]);
   for (let i = 0; i < 7; i++) est.push([B(.45, .012, 4.6), '#e9e4d6', -1.9 + i * .64, -.125, (RUA + CALCADA) / 2, 0, 0, 0, fosco]);
   // igreja, cantina e casas
-  emp(igreja(s), 0, 0); predio(0, -3, 8, 6.1); const le = M.letreiro(s.igreja, Math.min(6.4, 1.1 + s.igreja.length * .2)); le.position.set(0, s.espaco === 'sala' ? 3.35 : 4.1, .02); G.add(le);
+  emp(igreja(s), 0, 0); predio(0, -3, 8, 6.1); const le = M.nomeNaParede(s, 6.4, .2); le.position.set(0, s.espaco === 'sala' ? 3.35 : 4.1, .02); G.add(le);
   emp(loja(!!s.cantina), 7.3, 0); predio(7.3, -2.5, 6.2, 5); if (s.cantina) { const c = M.letreiro('Cantina', 2.4); c.position.set(7.3, 3.2, .02); G.add(c); fixo(9.9, .75, .7, .4); } else { const p = texto(['ALUGA-SE', 'ponto para cantina'], 1.5, .62, '#fbf3e2', '#a8402a'); p.position.set(8.45, 1.75, .17); G.add(p); }
   for (const [, x, l, c, p, t] of FRENTES) { emp(casa(l, c, p, t), x, 0); predio(x, -2.5, l, 5); } for (const [, x, l, c, p, t] of FUNDO) { emp(casa(l, c, p, t), x, ZP, Math.PI); predio(x, ZP + 2.5, l, 5); }
   // quarteirões que continuam além da rua de lazer

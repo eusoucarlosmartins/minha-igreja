@@ -69,3 +69,5 @@ fieldset{border:0;padding:0;margin:0 0 14px}#quem{display:grid;grid-template-col
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #letra{min-height:2.5em;margin:0 0 8px!important;text-align:center;font-size:19px;font-weight:700;line-height:1.25;display:grid;place-items:center}
+.preco{grid-column:1/-1;display:flex;align-items:center;gap:8px}.preco button{width:48px;padding:0;font-size:24px}.preco b{min-width:62px;text-align:center}.preco small{line-height:1.2}
+#logo{display:block;width:100%;border-radius:14px}.marca canvas{width:44px;height:44px;display:block}.marca button{min-width:62px;display:grid;place-items:center}

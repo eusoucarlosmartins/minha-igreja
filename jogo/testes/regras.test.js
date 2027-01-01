@@ -1,6 +1,7 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
 import { CANCOES } from '../src/cancoes.js';
 import { existsSync } from 'node:fs';
+import * as MA from '../src/marca.js';
 import * as L from '../src/lojinha.js';
 import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
@@ -93,6 +94,17 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const sem = media('camisa'), com = media('cFe'); console.log('loja com 25 presentes: vendas', sem[1].toFixed(1), 'lucro', Math.round(sem[2]), '| vestindo o modelo:', com[1].toFixed(1), 'lucro', Math.round(com[2]), '| desse modelo', sem[0].toFixed(2), '→', com[0].toFixed(2)); assert.ok(com[0] > sem[0] * 1.8 && com[1] > sem[1] && com[1] < sem[1] * 1.6);
   assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
+{ // preços: limites, caro sai menos, barato sai mais, e o preço justo não é pior que os extremos
+  const conta = k => { const r = sorteio(5); let n = 0, l = 0; for (let i = 0; i < 400; i++) { const q = R.novoJogo('x', 0, sorteio(3)); q.itens.push(R.acharVaga(q, 'lojinha')); q.lojinha = L.novaLojinha(); for (const id of Object.keys(L.PRODUTOS)) { q.lojinha.estoque[id] = 20; L.mudarPreco(q, id, Math.round(L.PRODUTOS[id].venda * k)); } const x = L.venderNoCulto(q, 25, r); n += x.n; l += x.lucro; } return [n / 400, l / 400]; };
+  const b = conta(-.25), j = conta(0), c = conta(.3), m = conta(1); console.log('loja por preço (vendas, lucro): barato', b.map(Math.round), 'justo', j.map(Math.round), 'caro', c.map(Math.round), 'dobro', m.map(Math.round)); assert.ok(b[0] > j[0] && j[0] > c[0] && c[0] > m[0] && j[1] > b[1] && j[1] > m[1] && j[1] > c[1] * .9);
+  const s = R.novoJogo('x', 0, sorteio(3)); for (let i = 0; i < 99; i++) L.mudarPreco(s, 'livro', 1); assert.equal(L.precoDe(s, 'livro'), 50); for (let i = 0; i < 99; i++) L.mudarPreco(s, 'livro', -1); assert.ok(L.precoDe(s, 'livro') > L.PRODUTOS.livro.custo);
+  for (const [id, p] of Object.entries(L.PRODUTOS)) assert.ok(L.faixa(p.venda)[0] > 0, id);
+  const q = R.novoJogo('x', 0, sorteio(3)); q.cantina = C.novaCantina(); const n0 = C.clientes(q); C.mudarPreco(q.cantina, 'cafe', 3); assert.equal(C.precoDe(q.cantina, 'cafe'), 10); assert.ok(C.clientes(q) < n0); q.cantina.melhorias.coado = 1; assert.equal(C.precoDe(q.cantina, 'cafe'), 13);
+  const ren = d => { const z = C.novaCantina(); const w = { confianca: 50, cantina: z }; if (d) for (const t of Object.keys(C.PRODUTOS)) C.mudarPreco(z, t, d); return C.clientes(w) * Object.keys(C.PRODUTOS).reduce((a, t) => a + C.precoDe(z, t) * 1.35 / 3, 0); }; console.log('cantina por expediente: −2', Math.round(ren(-2)), '| justo', Math.round(ren(0)), '| +3', Math.round(ren(3))); assert.ok(ren(3) < ren(0) * 1.05);
+}
+{ // logo: combinação inválida é ignorada
+  assert.equal(MA.valida({ simbolo: 'x', letra: 'forte', cor: 'rio' }), null); assert.ok(MA.valida(MA.PADRAO));
+}
 { // mudança com balcão: continua encostado na parede, com o estoque; frases não confundem camiseta com versículo
   const s = R.novoJogo('x', 0, sorteio(3)); Object.assign(s, { caixa: 5000, membros: 20, comunhao: 80 }); s.itens.push(R.acharVaga(s, 'lojinha')); L.comprarLote(s, 'cFe'); assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); const b = s.itens.filter(i => i.t === 'lojinha'); assert.equal(b.length, 1); assert.ok(R.cabe(s, b[0], b[0])); assert.ok(Math.abs(Math.abs(b[0].x) - R.planta('salao').x) < .7); assert.equal(L.qtd(s, 'cFe'), 5);
   assert.equal(L.resumo({ itens: { cFe: 2, cLuz: 1, biblia: 1, caneca: 3 } }), '3 camisetas, 1 Bíblia, 3 canecas'); for (const id of Object.keys(L.PRODUTOS)) assert.ok(L.falar(id));
@@ -116,7 +128,7 @@ function expediente(s, r, cuidado) {
   const c = s.cantina; if (C.comecar(s)) return;
   for (let i = C.clientes(s); i > 0; i--) {
     for (const t of Object.keys(C.PRODUTOS)) if (c.estoque[t] < 6 && !C.pedir(s, t)) { c.mao = []; C.pegar(c, 0); C.repor(c, t); }
-    if (r() > cuidado) continue; const v = C.servir(c, C.pedido(r)); c.bolso += v;
+    if (r() > cuidado) continue; const v = C.servir(c, C.pedido(r, c)); c.bolso += v;
   }
   C.depositar(s); C.convidar(s); C.convidar(s);
 }
