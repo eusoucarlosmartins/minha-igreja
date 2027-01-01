@@ -12,6 +12,7 @@ Jogo em terceira pessoa de gestão de uma igreja evangélica fictícia. Celular 
 
 ## Onde fica cada coisa
 - `jogo/src/`: `dados.js` (textos e números), `regras.js` (regras sem tela, testadas), `visual.js` (materiais, luz, acabamento), `mundo.js` (sala), `modelos.js` (móveis), `gente.js` (pessoas), `estampas.js` (camisetas com frases), `etapas.js` (cultos especiais), `jogo.js` (controles e telas), `som.js`. Músicas: `cancoes.js` (letra e batida) e `jogo/musicas/` (arquivos). Cantina: `cantina.js` (regras testadas) e `turno.js` (salão, caixas e pessoas). Loja da igreja: `lojinha.js` (regras testadas). Logo: `marca.js`. Pastores auxiliares: `pastores.js` (regras testadas). Talentos: `talentos.js` (regras testadas). Preços reais e conversão de jogos salvos: `economia.js`. Estacionamento: `patio.js`. Vozes que leem a Bíblia: `jogo/voz/`. Bairro: `bairro.js` (regras testadas) e `rua.js` (rua, casas, praça e quem passa); `arvores.js` (galhos gerados com EZ-Tree, licença MIT).
+- `jogo2d/`: versão 2D, visto de cima (usa textos, músicas e vozes de `jogo/`). `inicio/`: página inicial onde se escolhe 3D ou 2D; `inicio/montar.mjs` monta o site inteiro (em `site-teste/`, ou em `docs/` ao publicar).
 - `docs/`: o site publicado. `reports/`: pesquisa sobre igrejas.
 
 ## Padrão visual

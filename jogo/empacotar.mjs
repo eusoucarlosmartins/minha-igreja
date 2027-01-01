@@ -1,4 +1,4 @@
-// Junta tudo em um único arquivo: dist/index.html. Uso: npm run empacotar. O site (docs/) só muda com: npm run site
+// Junta tudo em um único arquivo: dist/index.html. Uso: npm run empacotar. O site inteiro (página inicial, 3D e 2D) é montado por ../inicio/montar.mjs; docs/ só muda com: npm run site
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 const versao = JSON.parse(readFileSync('package.json', 'utf8')).version;
@@ -11,6 +11,5 @@ const html = readFileSync('index.html', 'utf8')
 const site = html.replace('<link rel="stylesheet" href="https://fonts', () => `<link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa Cheia"><meta name="theme-color" content="#0e3f3b">
 <link rel="stylesheet" href="https://fonts`);
-if (process.argv.includes('--site')) { writeFileSync('../docs/index.html', site); writeFileSync('../docs/versao.json', JSON.stringify({ versao }) + '\n'); console.log('site atualizado: só com o ok do Carlos'); }
-for (const d of ['dist', ...(process.argv.includes('--site') ? ['../docs'] : [])]) { mkdirSync(d, { recursive: true }); rmSync(d + '/musicas', { recursive: true, force: true }); cpSync('musicas', d + '/musicas', { recursive: true }); rmSync(d + '/voz', { recursive: true, force: true }); cpSync('voz', d + '/voz', { recursive: true }); } // as músicas ficam à parte e só baixam na hora
- writeFileSync('dist/index.html', html); console.log('dist/index.html', Math.round(html.length / 1024), 'KB');
+for (const d of ['dist']) { mkdirSync(d, { recursive: true }); rmSync(d + '/musicas', { recursive: true, force: true }); cpSync('musicas', d + '/musicas', { recursive: true }); rmSync(d + '/voz', { recursive: true, force: true }); cpSync('voz', d + '/voz', { recursive: true }); } // as músicas ficam à parte e só baixam na hora
+ writeFileSync('dist/index.html', site); console.log('dist/index.html', Math.round(html.length / 1024), 'KB');
