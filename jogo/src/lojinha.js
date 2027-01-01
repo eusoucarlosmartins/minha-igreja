@@ -3,11 +3,11 @@ import { ROUPAS } from './dados.js';
 export const LOTE = 5, CABE_LOJA = 20;
 // custo = quanto a igreja paga por unidade; venda = quanto recebe; gosto = o quanto costuma sair
 export const PRODUTOS = {
-  ...Object.fromEntries(Object.entries(ROUPAS).filter(([, r]) => r.arte).map(([id, r]) => [id, { nome: r.nome, grupo: 'Camisetas', custo: 24, venda: 45, gosto: 1 }])),
-  bone:   { nome: 'Boné da igreja',       grupo: 'Outros produtos', custo: 16, venda: 30, gosto: 1.2 },
-  livro:  { nome: 'Livro de devocional',  grupo: 'Outros produtos', custo: 14, venda: 25, gosto: 1.4 },
-  biblia: { nome: 'Bíblia',               grupo: 'Outros produtos', custo: 22, venda: 32, gosto: 1 },
-  caneca: { nome: 'Caneca',               grupo: 'Outros produtos', custo: 9,  venda: 18, gosto: 1.2 },
+  ...Object.fromEntries(Object.entries(ROUPAS).filter(([, r]) => r.arte).map(([id, r]) => [id, { nome: r.nome, grupo: 'Camisetas', custo: 30, venda: 60, gosto: 1 }])),
+  bone:   { nome: 'Boné da igreja',       grupo: 'Outros produtos', custo: 28, venda: 55, gosto: 1.2 },
+  livro:  { nome: 'Livro de devocional',  grupo: 'Outros produtos', custo: 20, venda: 35, gosto: 1.4 },
+  biblia: { nome: 'Bíblia',               grupo: 'Outros produtos', custo: 45, venda: 75, gosto: 1 },
+  caneca: { nome: 'Caneca',               grupo: 'Outros produtos', custo: 15, venda: 35, gosto: 1.2 },
 };
 // nas frases, a camiseta nunca vira só o versículo
 export const falar = id => ROUPAS[id] && id !== 'cIgreja' ? `camiseta “${PRODUTOS[id].nome}”` : id === 'biblia' ? 'Bíblia' : PRODUTOS[id].nome.toLowerCase();

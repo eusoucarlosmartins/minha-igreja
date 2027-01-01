@@ -1,6 +1,6 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
 import { CANCOES } from '../src/cancoes.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { PALAVRA } from '../src/palavra.js';
 import * as TA from '../src/talentos.js';
 import * as PA from '../src/pastores.js';
@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
 import * as C from '../src/cantina.js';
 import * as BR from '../src/bairro.js';
+import * as EC from '../src/economia.js';
 import { CRESCER, ITENS, TEMAS, ROUPAS, ESPACOS, AREAS, CULTOS, MUSICAS, IMPREVISTOS } from '../src/dados.js';
 
 const sorteio = semente => () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -64,11 +65,11 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
   for (const t of Object.keys(ITENS).filter(t => !ITENS[t].lugar)) { const v = R.acharVaga(s, t); assert.ok(v && R.cabe(s, v), t); s.itens.push(v); }
   // mudança: bloqueada sem a meta; depois tudo cabe no salão
   assert.ok(R.ocupar(s, 'salao', 'alugar')); assert.ok(R.ocupar(s, 'templo', 'alugar'));
-  Object.assign(s, { membros: 15, comunhao: 60, caixa: 1500 });
-  assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.caixa, 300);
+  Object.assign(s, { membros: 15, comunhao: 60, caixa: 15000 });
+  assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.caixa, 15000 - ESPACOS.salao.mudanca);
   s.itens.forEach(i => assert.ok(R.cabe(s, i, i), 'cabe no salão: ' + i.t));
   for (let i = 0; i < 22; i++) { const v = R.acharVaga(s, 'plastica'); assert.ok(v, 'salão vaga ' + i); s.itens.push(v); }
-  s.caixa = 14000; assert.equal(R.ocupar(s, 'salao', 'comprar'), ''); assert.equal(s.proprio, true); assert.equal(s.caixa, 0);
+  s.caixa = ESPACOS.salao.compra; assert.equal(R.ocupar(s, 'salao', 'comprar'), ''); assert.equal(s.proprio, true); assert.equal(s.caixa, 0);
 }
 { // todos que servem têm um lugar para ficar, sem encostar em nada, na sala e no salão cheios
   for (const esp of ['sala', 'salao']) { const s = R.novoJogo('x', 0, sorteio(5)); s.espaco = esp; if (esp === 'salao') s.itens = []; for (const t of [...Object.keys(ITENS), ...Array(esp === 'sala' ? 8 : 22).fill('plastica')]) { const v = R.acharVaga(s, t); if (v) s.itens.push(v); }
@@ -81,11 +82,11 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
 { // bairro: cada atividade gasta uma tarefa ao começar, rende o combinado e não se repete na semana
   const s = R.novoJogo('x', 0, sorteio(7)); s.acoes = 4; s.comunhao = 20; s.confianca = 20; const b = BR.semanaDe(s, sorteio(3)); assert.equal(BR.semanaDe(s), b);
   for (let i = 0; i < 4; i++) assert.ok(!BR.conversar(s).erro); assert.equal(s.acoes, 3); assert.equal(s.convites, 1); assert.ok(BR.conversar(s).erro); assert.equal(b.ajuda, 2);
-  const cx = s.caixa; assert.ok(!BR.pegarCestas(s).erro); assert.equal(s.caixa, cx - 80); assert.ok(BR.entregar(s, b.visitas[0]).erro); for (const c of [...b.pedem]) assert.ok(!BR.entregar(s, c).erro); assert.equal(s.confianca, 32); assert.equal(s.acoes, 2); assert.ok(BR.pegarCestas(s).erro); assert.equal(b.ajuda, 5);
+  const cx = s.caixa; assert.ok(!BR.pegarCestas(s).erro); assert.equal(s.caixa, cx - 270); assert.ok(BR.entregar(s, b.visitas[0]).erro); for (const c of [...b.pedem]) assert.ok(!BR.entregar(s, c).erro); assert.equal(s.confianca, 32); assert.equal(s.acoes, 2); assert.ok(BR.pegarCestas(s).erro); assert.equal(b.ajuda, 5);
   const c0 = s.confianca; let r; for (let i = 0; i < BR.LIXO; i++) { r = BR.catar(s, i); assert.ok(!r.erro); } assert.equal(r.novo, BR.PRACA[0]); assert.equal(s.confianca, c0 + 11); assert.equal(BR.nivel(b), 1); assert.equal(s.acoes, 1); assert.ok(BR.catar(s, 0).erro);
   const casa = b.visitas[0], k = s.comunhao; assert.ok(BR.visitar(s, casa).conversa); BR.responder(s, true); assert.equal(s.comunhao, k + 10); assert.ok(BR.visitar(s, casa).erro); assert.ok(BR.visitar(s, b.visitas[0]).erro, 'sem tarefas');
   s.acoes = 1; BR.visitar(s, b.visitas[0]); assert.ok(BR.conversaAberta(JSON.parse(JSON.stringify(s)))); BR.responder(s, false); assert.equal(BR.conversaAberta(s), null); assert.ok(BR.responder(s, true).erro); b.ajuda = 10;
-  { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem.slice(0, 2), falta); q.acoes = 1; const cx = q.caixa; assert.ok(!BR.pegarCestas(q).erro); assert.equal(q.caixa, cx - 27); assert.equal(n.cestas, 3); assert.ok(BR.pegarCestas(q).erro); assert.ok(!n.visitas.some(c => falta.includes(c))); }
+  { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem.slice(0, 2), falta); q.acoes = 1; const cx = q.caixa; assert.ok(!BR.pegarCestas(q).erro); assert.equal(q.caixa, cx - 90); assert.equal(n.cestas, 3); assert.ok(BR.pegarCestas(q).erro); assert.ok(!n.visitas.some(c => falta.includes(c))); }
   s.semana++; assert.equal(BR.semanaDe(s).ajuda, 10); assert.equal(s.bairro.lixo.length, 8); s.caixa = 10; s.acoes = 2; assert.ok(BR.pegarCestas(s).erro); assert.equal(s.acoes, 2);
 }
 { // músicas: arquivo existe, letra em ordem, e o rodízio só repete depois de tocar todas
@@ -94,7 +95,7 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
 }
 { // loja da igreja: precisa do balcão, gasta o caixa, respeita o limite e só vende o que tem
   const s = R.novoJogo('x', 0, sorteio(3)); s.caixa = 2000; assert.ok(L.comprarLote(s, 'livro')); assert.equal(L.venderNoCulto(s, 50).n, 0); const v = R.acharVaga(s, 'lojinha'); assert.ok(v && R.cabe(s, v)); s.itens.push(v);
-  for (let i = 0; i < 4; i++) assert.equal(L.comprarLote(s, 'livro'), ''); assert.ok(L.comprarLote(s, 'livro')); assert.equal(s.caixa, 2000 - 20 * 14); const cx = s.caixa, a = L.venderNoCulto(s, 1000, sorteio(2)); assert.equal(a.n, 20); assert.equal(s.caixa, cx + 500); assert.equal(L.emEstoque(s), 0); assert.deepEqual(a.acabou, ['livro']);
+  for (let i = 0; i < 4; i++) assert.equal(L.comprarLote(s, 'livro'), ''); assert.ok(L.comprarLote(s, 'livro')); assert.equal(s.caixa, 2000 - 20 * 20); const cx = s.caixa, a = L.venderNoCulto(s, 1000, sorteio(2)); assert.equal(a.n, 20); assert.equal(s.caixa, cx + 20 * 35); assert.equal(L.emEstoque(s), 0); assert.deepEqual(a.acabou, ['livro']);
   const media = roupa => { const r = sorteio(9); let m = 0, t = 0, d = 0; for (let k = 0; k < 400; k++) { const q = R.novoJogo('x', 0, sorteio(3)); q.itens.push({ ...v }); q.lojinha = L.novaLojinha(); for (const id of Object.keys(L.PRODUTOS)) q.lojinha.estoque[id] = 10; q.roupa = roupa; const x = L.venderNoCulto(q, 25, r); m += x.itens.cFe || 0; t += x.n; d += x.lucro; } return [m / 400, t / 400, d / 400]; };
   const sem = media('camisa'), com = media('cFe'); console.log('loja com 25 presentes: vendas', sem[1].toFixed(1), 'lucro', Math.round(sem[2]), '| vestindo o modelo:', com[1].toFixed(1), 'lucro', Math.round(com[2]), '| desse modelo', sem[0].toFixed(2), '→', com[0].toFixed(2)); assert.ok(com[0] > sem[0] * 1.8 && com[1] > sem[1] && com[1] < sem[1] * 1.6);
   assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
@@ -102,19 +103,19 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
 { // preços: limites, caro sai menos, barato sai mais, e o preço justo não é pior que os extremos
   const conta = k => { const r = sorteio(5); let n = 0, l = 0; for (let i = 0; i < 400; i++) { const q = R.novoJogo('x', 0, sorteio(3)); q.itens.push(R.acharVaga(q, 'lojinha')); q.lojinha = L.novaLojinha(); for (const id of Object.keys(L.PRODUTOS)) { q.lojinha.estoque[id] = 20; L.mudarPreco(q, id, Math.round(L.PRODUTOS[id].venda * k)); } const x = L.venderNoCulto(q, 25, r); n += x.n; l += x.lucro; } return [n / 400, l / 400]; };
   const b = conta(-.25), j = conta(0), c = conta(.3), m = conta(1); console.log('loja por preço (vendas, lucro): barato', b.map(Math.round), 'justo', j.map(Math.round), 'caro', c.map(Math.round), 'dobro', m.map(Math.round)); assert.ok(b[0] > j[0] && j[0] > c[0] && c[0] > m[0] && j[1] > b[1] && j[1] > m[1] && j[1] > c[1] * .9);
-  const s = R.novoJogo('x', 0, sorteio(3)); for (let i = 0; i < 99; i++) L.mudarPreco(s, 'livro', 1); assert.equal(L.precoDe(s, 'livro'), 50); for (let i = 0; i < 99; i++) L.mudarPreco(s, 'livro', -1); assert.ok(L.precoDe(s, 'livro') > L.PRODUTOS.livro.custo);
+  const s = R.novoJogo('x', 0, sorteio(3)); for (let i = 0; i < 99; i++) L.mudarPreco(s, 'livro', 1); assert.equal(L.precoDe(s, 'livro'), 70); for (let i = 0; i < 99; i++) L.mudarPreco(s, 'livro', -1); assert.ok(L.precoDe(s, 'livro') > L.PRODUTOS.livro.custo);
   for (const [id, p] of Object.entries(L.PRODUTOS)) assert.ok(L.faixa(p.venda)[0] > 0, id);
-  const q = R.novoJogo('x', 0, sorteio(3)); q.cantina = C.novaCantina(); const n0 = C.clientes(q); C.mudarPreco(q.cantina, 'cafe', 3); assert.equal(C.precoDe(q.cantina, 'cafe'), 10); assert.ok(C.clientes(q) < n0); q.cantina.melhorias.coado = 1; assert.equal(C.precoDe(q.cantina, 'cafe'), 13);
+  const q = R.novoJogo('x', 0, sorteio(3)); q.cantina = C.novaCantina(); const n0 = C.clientes(q); C.mudarPreco(q.cantina, 'cafe', 3); assert.equal(C.precoDe(q.cantina, 'cafe'), 8); assert.ok(C.clientes(q) < n0); q.cantina.melhorias.coado = 1; assert.equal(C.precoDe(q.cantina, 'cafe'), 10);
   const ren = d => { const z = C.novaCantina(); const w = { confianca: 50, cantina: z }; if (d) for (const t of Object.keys(C.PRODUTOS)) C.mudarPreco(z, t, d); return C.clientes(w) * Object.keys(C.PRODUTOS).reduce((a, t) => a + C.precoDe(z, t) * 1.35 / 3, 0); }; console.log('cantina por expediente: −2', Math.round(ren(-2)), '| justo', Math.round(ren(0)), '| +3', Math.round(ren(3))); assert.ok(ren(3) < ren(0) * 1.05);
 }
 { // crescimento: começa na rua; projetos pedem membros, obras seguem a ordem e nada fica fora da sala nem dentro de outro móvel
-  const s = R.novoJogo('x', 0, sorteio(3)), E = n => CRESCER.find(c => c.nome === n), faz = n => R.crescer(s, E(n)); Object.assign(s, { caixa: 50000, comunhao: 90, cultos: 2 }); const ok = m => { for (const i of s.itens) assert.ok(R.cabe(s, i, i), `${m} ${i.t} ${i.x} ${i.z}`); };
+  const s = R.novoJogo('x', 0, sorteio(3)), E = n => CRESCER.find(c => c.nome === n), faz = n => R.crescer(s, E(n)); Object.assign(s, { caixa: 900000, comunhao: 90, cultos: 2 }); const ok = m => { for (const i of s.itens) assert.ok(R.cabe(s, i, i), `${m} ${i.t} ${i.x} ${i.z}`); };
   assert.ok(R.etapaSeguinte(s).rua); R.agir(s, 'convidar'); R.agir(s, 'convidar'); assert.equal(R.etapaSeguinte(s).nome, 'Ampliar a salinha'); assert.ok(faz('Ampliar a salinha')); assert.ok(R.podeProjeto(s, 'lojinha')); assert.equal(R.podeProjeto(s, 'violao'), '');
   const cheia = () => { let n = 0; for (let v; n < 80 && (v = R.acharVaga(s, 'plastica')); n++) s.itens.push(v); return R.totais(s).lugares; }, mais = t => { const v = R.acharVaga(s, t); assert.ok(v, t); s.itens.push(v); ok(t); }, lug = [];
-  s.membros = 9; assert.equal(faz('Ampliar a salinha'), ''); assert.equal(s.caixa, 49500); assert.equal(R.podeProjeto(s, 'lojinha'), ''); mais('lojinha'); assert.ok(R.podeProjeto(s, 'lojinha')); assert.ok(C.podeAbrir(s)); s.membros = 20; assert.equal(C.podeAbrir(s), ''); assert.equal(C.PEDE, E('Cantina').membros); assert.ok(R.podeProjeto(s, 'kids')); lug.push(cheia()); ok('sala ampliada'); assert.ok(faz('Paredes e piso modernos'));
+  s.membros = 9; assert.equal(faz('Ampliar a salinha'), ''); assert.equal(s.caixa, 900000 - E('Ampliar a salinha').preco); assert.equal(R.podeProjeto(s, 'lojinha'), ''); mais('lojinha'); assert.ok(R.podeProjeto(s, 'lojinha')); assert.ok(C.podeAbrir(s)); s.membros = 20; assert.equal(C.podeAbrir(s), ''); assert.equal(C.PEDE, E('Cantina').membros); assert.ok(R.podeProjeto(s, 'kids')); lug.push(cheia()); ok('sala ampliada'); assert.ok(faz('Paredes e piso modernos'));
   assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.ampliado, 0); assert.ok(R.feita(s, E('Ampliar a salinha'))); ok('salão'); mais('kids'); s.membros = 40; mais('midia'); assert.ok(faz('Luzes de palco')); lug.push(cheia()); assert.equal(faz('Paredes e piso modernos'), '');
   const a = R.totais(s).louvor; for (const n of ['Ampliar os fundos', 'Luzes de palco', 'Alargar o salão', 'Painel de LED']) { assert.equal(faz(n), '', n); ok(n); if (E(n).amplia) lug.push(cheia()); } assert.equal(s.moderno, 3); assert.equal(s.ampliado, 2); assert.equal(R.totais(s).louvor, a + 14); const c = s.caixa; R.trocarAmbiente(s); assert.equal(s.ambiente, 'classico'); assert.equal(s.caixa, c);
-  assert.equal(R.ocupar(s, 'salao', 'comprar'), ''); assert.equal(s.ampliado, 2); assert.equal(R.etapaSeguinte(s).nome, 'Cantina'); console.log('lugares possíveis:', lug.join(' → ')); assert.ok(lug.every((n, i) => !i || n > lug[i - 1]));
+  assert.equal((s.caixa = ESPACOS.salao.compra, R.ocupar(s, 'salao', 'comprar')), ''); assert.equal(s.ampliado, 2); assert.equal(R.etapaSeguinte(s).nome, 'Cantina'); console.log('lugares possíveis:', lug.join(' → ')); assert.ok(lug.every((n, i) => !i || n > lug[i - 1]));
 }
 { // pastores: preparo, consagração e culto dirigido por outra pessoa
   const s = R.novoJogo('x', 0, sorteio(3)), p = s.pessoas[0], o = s.pessoas[1]; Object.assign(p.q, { ensino: 8, carisma: 7 }); Object.assign(o.q, { ensino: 9, carisma: 9 }); assert.ok(PA.podePreparar(s, p)); p.serve = o.serve = true; assert.ok(PA.podePreparar(s, p)); s.cultos = 5;
@@ -133,22 +134,45 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
   assert.equal(MA.valida({ simbolo: 'x', letra: 'forte', cor: 'rio' }), null); assert.ok(MA.valida(MA.PADRAO));
 }
 { // mudança com balcão: continua encostado na parede, com o estoque; frases não confundem camiseta com versículo
-  const s = R.novoJogo('x', 0, sorteio(3)); Object.assign(s, { caixa: 5000, membros: 20, comunhao: 80 }); s.itens.push(R.acharVaga(s, 'lojinha')); L.comprarLote(s, 'cFe'); assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); const b = s.itens.filter(i => i.t === 'lojinha'); assert.equal(b.length, 1); assert.ok(R.cabe(s, b[0], b[0])); assert.ok(Math.abs(Math.abs(b[0].x) - R.planta('salao').x) < .7); assert.equal(L.qtd(s, 'cFe'), 5);
+  const s = R.novoJogo('x', 0, sorteio(3)); Object.assign(s, { caixa: 20000, membros: 20, comunhao: 80 }); s.itens.push(R.acharVaga(s, 'lojinha')); L.comprarLote(s, 'cFe'); assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); const b = s.itens.filter(i => i.t === 'lojinha'); assert.equal(b.length, 1); assert.ok(R.cabe(s, b[0], b[0])); assert.ok(Math.abs(Math.abs(b[0].x) - R.planta('salao').x) < .7); assert.equal(L.qtd(s, 'cFe'), 5);
   assert.equal(L.resumo({ itens: { cFe: 2, cLuz: 1, biblia: 1, caneca: 3 } }), '3 camisetas, 1 Bíblia, 3 canecas'); for (const id of Object.keys(L.PRODUTOS)) assert.ok(L.falar(id));
 }
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
-  const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.ok(C.abrir(s)); s.membros = 11; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
+  const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.ok(C.abrir(s)); s.membros = 11; assert.ok(C.abrir(s), 'falta dinheiro'); s.caixa = C.ABRIR + 170; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
   const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;
   assert.equal(C.pegar(c, 0), ''); assert.ok(C.pegar(c, 0)); assert.ok(C.repor(c, 'suco')); assert.equal(C.repor(c, 'cafe'), ''); assert.equal(c.estoque.cafe, 20); C.pegar(c, 0); assert.ok(C.repor(c, 'cafe')); assert.equal(C.devolver(c), ''); assert.equal(c.caixas.length, 3);
-  c.estoque.suco = 1; assert.equal(C.servir(c, { t: 'suco', n: 2 }), 9); assert.equal(C.servir(c, { t: 'suco', n: 1 }), 0);
+  c.estoque.suco = 1; assert.equal(C.servir(c, { t: 'suco', n: 2 }), 8); assert.equal(C.servir(c, { t: 'suco', n: 1 }), 0);
   C.deixar(c, 0, 60, 'cafe'); C.deixar(c, 1, 40, 'suco'); assert.equal(C.livre(c), 2); assert.equal(C.livre(c, [2, 3, 4, 5]), -1);
-  assert.deepEqual(C.recolher(c, 0), { pegou: 80, resta: 20 }); assert.equal(C.livre(c), 0); assert.ok(C.temNaMesa(c, 0));
+  assert.deepEqual(C.recolher(c, 0), { pegou: 60, resta: 40 }); assert.equal(C.livre(c), 0); assert.ok(C.temNaMesa(c, 0));
   c.pend = 15; c.ajuda = ['suco', 'cafe']; c.caixas = ['cafe', 'cafe', 'cafe']; const b0 = c.bolso, e0 = c.estoque.cafe; C.recuperar(c); assert.equal(c.bolso, b0 + 15); assert.equal(c.caixas.length, 4); assert.equal(c.estoque.cafe, Math.min(24, e0 + 12)); C.recuperar(c); assert.equal(c.bolso, b0 + 15); c.bolso = b0;
   { const d = C.novaCantina(); C.deixar(d, 0, 9, 'suco'); C.limparMesa(d, 0); assert.equal(C.livre(d), 0); C.deixar(d, 0, 7, 'cafe'); assert.equal(d.lugares[0].v, 16); d.bolso = 95; assert.equal(C.recolher(d, 0).pegou, 0); }
-  assert.deepEqual(C.depositar(s), { v: 80, chave: false }); assert.equal(s.caixa, 80); assert.ok(R.ocupar(s, 'salao', 'alugar'));
-  c.bolso = 80; c.total = 1690; assert.ok(C.depositar(s).chave); assert.ok(R.metaCumprida(s)); const cx = s.caixa; assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.caixa, cx); assert.ok(!R.metaCumprida(s));
+  assert.deepEqual(C.depositar(s), { v: 60, chave: false }); assert.equal(s.caixa, 60); assert.ok(R.ocupar(s, 'salao', 'alugar'));
+  c.bolso = 60; c.total = C.MISSAO - 60; assert.ok(C.depositar(s).chave); assert.ok(R.metaCumprida(s)); const cx = s.caixa; assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); assert.equal(s.caixa, cx); assert.ok(!R.metaCumprida(s));
   assert.equal(C.hora(0), '14:00'); assert.equal(C.hora(1), '18:00'); s.acoes = 1; assert.equal(C.comecar(s), ''); assert.ok(C.comecar(s));
   const j = JSON.parse(JSON.stringify(s)); assert.deepEqual(R.completar(j), s);
+}
+{ // dinheiro do mês: dízimos só de quem é membro, ofertas de todos, confiança ajuda, contas separadas e a soma fecha com o caixa
+  const s = R.novoJogo('x', 0, sorteio(3)), e = (confianca, regulares, visitantes) => EC.entradas({ ...s, confianca }, { regulares, visitantes });
+  assert.equal(e(50, 0, 10).dizimos, 0); assert.ok(e(50, 0, 10).ofertas > 0); assert.ok(e(80, 30, 2).dizimos > e(20, 30, 2).dizimos); assert.ok(e(80, 30, 2).ofertas > e(20, 30, 2).ofertas); assert.ok(e(100, 30, 0).dizimistas <= 30 * .8);
+  const k = (e(60, 30, 0).dizimos + e(60, 30, 0).ofertas) / 30; assert.ok(k > 112 && k < 350, 'por adulto: entre a média pesquisada e o dízimo cheio, ' + k);
+  const cx = s.caixa, c = R.contasDe(s), f = R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { acolhida: 1, louvor: 1, mensagem: 1 }, sorteio(1)); assert.equal(f.contas, c.total); assert.equal(c.aluguel, ESPACOS.sala.aluguel); assert.equal(s.caixa - cx, f.saldo); assert.equal(f.saldo, f.dizimos + f.ofertas - f.contas);
+  s.proprio = true; assert.equal(R.contasDe(s).aluguel, 0); s.proprio = false;
+  // campanha: só com obra à espera, uma vez, e com descanso de dois meses
+  assert.ok(R.podeAgir(s, 'campanha')); s.membros = 8; assert.equal(R.agir(s, 'campanha'), ''); assert.ok(R.podeAgir(s, 'campanha')); assert.ok(R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { acolhida: 1, louvor: 1, mensagem: 1 }, sorteio(1)).obra > 0);
+  for (const livre of [false, false, true]) { assert.equal(!R.podeAgir(s, 'campanha'), livre); assert.equal(R.fecharCulto(s, R.chamarPovo(s), { acolhida: 1, louvor: 1, mensagem: 1 }).obra, 0); }
+  // salão recém-alugado com 15 membros: um bazar por mês cobre a falta
+  const q = R.novoJogo('x', 0, sorteio(3)); Object.assign(q, { espaco: 'salao', membros: 15, confianca: 60 }); const d = EC.entradas(q, { regulares: 13, visitantes: 2 }); assert.ok(d.dizimos + d.ofertas + EC.bazar(q) >= R.contasDe(q).total);
+  const m = CRESCER.find(c => c.muda); assert.equal(m.preco, ESPACOS.salao.mudanca); assert.ok(m.sobre.includes(m.preco.toLocaleString('pt-BR')));
+}
+{ // jogos salvos na 0.6.0: convertem uma vez, sem dívida, sem perder nada e sem ficar mais longe de nenhuma compra
+  const ler = () => JSON.parse(readFileSync(new URL('./jogos-0.6.0.json', import.meta.url))), antes = { kids: 700, midia: 1100, lojinha: 180, plastica: 35, violao: 220, teclado: 650, bateria: 1200, telao: 900 };
+  for (const [k, v] of Object.entries(ler())) { const s = R.completar(structuredClone(v)), um = JSON.stringify(s); assert.equal(JSON.stringify(R.completar(JSON.parse(um))), um, k + ': só uma vez'); assert.equal(JSON.stringify(R.completar(s)), um);
+    assert.ok(s.caixa >= v.caixa * 10 && s.caixa > 0, k); assert.equal(s.membros, v.membros); assert.equal(s.proprio, v.proprio); assert.equal(s.itens.length, v.itens.length); assert.equal(s.semana, v.semana); assert.deepEqual(s.roupas, v.roupas);
+    if (v.caixa > 0) for (const [t, p] of Object.entries(antes)) assert.ok(s.caixa / ITENS[t].preco >= v.caixa / p, k + ' ' + t);
+    if (v.cantina) { const c = s.cantina, a = v.cantina; assert.ok(c.total / C.MISSAO >= a.total / 1750 - .001); assert.equal(c.bolso, 0); assert.equal(c.chave, a.chave); assert.ok(c.chave || c.total < C.MISSAO); for (const t of Object.keys(C.PRODUTOS)) { const [x, y] = L.faixa(C.precoBase(c, t)); assert.ok(C.precoDe(c, t) >= x && C.precoDe(c, t) <= y); } }
+    for (const [id, p] of Object.entries(v.lojinha?.precos || {})) { const base = { cFe: 45, livro: 25 }[id]; assert.ok(Math.abs(s.lojinha.precos[id] / L.PRODUTOS[id].venda - p / base) < .03, id); }
+    for (let i = 0; i < 6; i++) { if (s.caixa < 1500) R.agir(s, 'bazar'); R.fecharCulto(s, R.chamarPovo(s), { acolhida: .6, louvor: .5, mensagem: .5 }); assert.ok(s.caixa >= 0, k + ' seis meses depois: ' + s.caixa); } }
+  const z = R.completar({ ...R.novoJogo(), economia: undefined, caixa: 160, cultos: 3, membros: 11 }); assert.equal(C.podeAbrir(z), ''); assert.ok(!R.novoJogo().avisoEconomia);
 }
 // um expediente sem tela. cuidado = quanto do movimento a pessoa dá conta de atender
 function expediente(s, r, cuidado) {
@@ -157,9 +181,9 @@ function expediente(s, r, cuidado) {
     for (const t of Object.keys(C.PRODUTOS)) if (c.estoque[t] < 6 && !C.pedir(s, t)) { c.mao = []; C.pegar(c, 0); C.repor(c, t); }
     if (r() > cuidado) continue; const v = C.servir(c, C.pedido(r, c)); c.bolso += v;
   }
-  C.depositar(s); C.convidar(s); C.convidar(s);
+  const tarde = c.bolso; C.depositar(s); C.outrasTardes(s, tarde); C.convidar(s); C.convidar(s);
 }
-const conta = {};
+const conta = {}, FOLGA = 2000; // quanto a pessoa cuidadosa deixa em caixa ao fazer uma obra
 function partida(semente, notas, esperto, cant) {
   const r = sorteio(semente), s = R.novoJogo('x', 0, r);
   for (let w = 1; w <= 80; w++) {
@@ -168,34 +192,38 @@ function partida(semente, notas, esperto, cant) {
         if (!p.serve && s.acoes === 2 && w > 1) R.convidarParaServir(s, p.id);
         if (p.serve) R.escalar(s, p.id, p.energia < 35 ? null : p.energia > 70 ? d : p.area); }
     }
-    if (cant && !s.cantina && s.caixa > 220) C.abrir(s);
-    if (cant && s.cantina) { for (const id of ['placa', 'forno', 'coado', 'mesa']) if (s.caixa > C.MELHORIAS[id].preco + 200) C.melhorar(s, id); if (s.cansaco < 65) { expediente(s, r, cant); s.turnos = (s.turnos || 0) + 1; } if (s.cantina.chave) s.wc ??= w; }
+    if (cant && !s.cantina && s.caixa > C.ABRIR + 800) C.abrir(s);
+    if (cant && s.cantina) { for (const id of ['placa', 'forno', 'coado', 'mesa']) if (s.caixa > C.MELHORIAS[id].preco + 1500) C.melhorar(s, id); if (s.cansaco < 65) { expediente(s, r, cant); s.turnos = (s.turnos || 0) + 1; } if (s.cantina.chave) s.wc ??= w; }
     for (let k = 0; k < 2; k++) {
-      const a = esperto ? (s.cansaco > 60 ? 'descansar' : s.caixa < 0 ? 'bazar' : k ? (s.comunhao < 65 ? 'visitar' : 'preparar') : 'convidar') : ['convidar', 'bazar', 'descansar', 'visitar'][Math.floor(r() * 4)];
+      const a = esperto ? (s.cansaco > 60 ? 'descansar' : s.caixa < 0 ? 'bazar' : k ? (!R.podeAgir(s, 'campanha') ? 'campanha' : s.comunhao < 65 ? 'visitar' : 'preparar') : 'convidar') : ['convidar', 'bazar', 'descansar', 'visitar'][Math.floor(r() * 4)];
       R.agir(s, a);
     }
     if (esperto) {
       const falta = () => R.totais(s).lugares < s.membros + 3;
-      while (falta() && s.caixa > 60) { const v = R.acharVaga(s, 'plastica'); if (!v) break; s.itens.push(v); s.caixa -= 35; }
-      if (esperto) for (const c of CRESCER) if (c.em && s.caixa > c.preco + 250 && !R.crescer(s, c)) s.obras = (s.obras || 0) + 1; else if (c.item && c.item !== 'lojinha' && s.caixa > c.preco + 250 && !R.podeEtapa(s, c)) { const v = R.acharVaga(s, c.item); if (v) { s.itens.push(v); s.caixa -= c.preco; s.obras = (s.obras || 0) + 1; } }
-      for (const t of ['cafe', 'microfone', 'violao']) if (!s.itens.some(i => i.t === t) && s.caixa > ITENS[t].preco + 120) { const v = R.acharVaga(s, t); if (v) s.itens.push(v); s.caixa -= ITENS[t].preco; }
+      while (falta() && s.caixa > ITENS.plastica.preco + 200) { const v = R.acharVaga(s, 'plastica'); if (!v) break; s.itens.push(v); s.caixa -= ITENS.plastica.preco; }
+      if (esperto) for (const c of CRESCER) if (c.em && s.caixa > c.preco + FOLGA && !R.crescer(s, c)) s.obras = (s.obras || 0) + 1; else if (c.item && c.item !== 'lojinha' && s.caixa > c.preco + FOLGA && !R.podeEtapa(s, c)) { const v = R.acharVaga(s, c.item); if (v) { s.itens.push(v); s.caixa -= c.preco; s.obras = (s.obras || 0) + 1; } }
+      for (const t of ['cafe', 'microfone', 'violao']) if (!s.itens.some(i => i.t === t) && s.caixa > ITENS[t].preco + 800) { const v = R.acharVaga(s, t); if (v) s.itens.push(v); s.caixa -= ITENS[t].preco; }
     }
     const tipo = esperto ? ['casamento', 'batismo', 'ceia', 'oracao', 'jovens', 'celebracao'].find(t => !R.podeCulto(s, t) && (t !== 'jovens' || s.cansaco < 50)) : 'celebracao';
     conta[tipo] = (conta[tipo] || 0) + 1;
-    R.fecharCulto(s, R.chamarPovo(s, r, tipo), { ...notas, especial: (notas.acolhida + notas.mensagem) / 2, batizados: R.paraBatizar(s).slice(0, 3).map(p => p.id) }, r);
+    const f = R.fecharCulto(s, R.chamarPovo(s, r, tipo), { ...notas, especial: (notas.acolhida + notas.mensagem) / 2, batizados: R.paraBatizar(s).slice(0, 3).map(p => p.id) }, r);
+    s.piso = Math.min(s.piso ?? Infinity, s.caixa); if (w <= 10) s.piso10 = s.piso; s.vermelho = (s.vermelho || 0) + (s.caixa < 0); const g = s.soma ||= { dizimos: 0, ofertas: 0, obra: 0, loja: 0, contas: 0 }; for (const k of Object.keys(g)) g[k] += k === 'loja' ? f.loja.lucro : f[k];
     if (w === 11) s.m11 = [s.comunhao, s.confianca]; s.cheio = (s.cheio || 0) + (s.comunhao >= 98 && s.confianca >= 98); s.sem = w;
     assert.ok(Number.isFinite(s.caixa) && s.membros >= 3);
     if (R.metaCumprida(s)) { if (s.espaco === 'sala') { s.w1 = w; assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); } else return { w, s }; }
   }
   return { w: Infinity, s };
 }
+const ALVO = { bom: [9, 12, 21, 30], mediano: [11, 15, 25, 33] }, media = p => Object.fromEntries(Object.keys(p[0].s.soma).map(k => [k, Math.round(p.reduce((a, x) => a + x.s.soma[k], 0) / p.length)]));
 for (const [nome, n, e] of [['bom', { acolhida: .9, louvor: .85, mensagem: 1 }, 1], ['mediano', { acolhida: .6, louvor: .5, mensagem: .5 }, 1], ['distraído', { acolhida: .2, louvor: .2, mensagem: .3 }, 0]]) {
   const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, n, e));
   const med = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
-  console.log(nome.padEnd(10), 'semana da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| comunhão e confiança na semana 11:', med(x => x.s.m11?.[0] ?? 0), med(x => x.s.m11?.[1] ?? 0), '| obras feitas:', med(x => x.s.obras || 0), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)));
+  console.log(nome.padEnd(10), 'mês da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| comunhão e confiança no mês 11:', med(x => x.s.m11?.[0] ?? 0), med(x => x.s.m11?.[1] ?? 0), '| obras feitas:', med(x => x.s.obras || 0), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)), '| menor caixa até o mês 10', Math.min(...p.map(x => x.s.piso10)), '| menor de todos', Math.min(...p.map(x => x.s.piso)), '| entrou em média', media(p));
+  for (const x of p) assert.ok(x.s.piso10 >= 0, `${nome}: caixa negativo no começo, ${x.s.piso10}`);
+  const meio = f => p.map(f).sort((a, b) => a - b)[100]; if (ALVO[nome]) { const [a, b, c, d] = ALVO[nome], m = meio(x => x.s.w1 ?? Infinity), fim = meio(x => x.w); assert.ok(m >= a && m <= b && fim >= c && fim <= d, `${nome}: muda no mês ${m}, termina no ${fim}`); }
 }
 for (const cuid of [.95, .6]) { const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, { acolhida: .7, louvor: .65, mensagem: .7 }, 1, cuid)), m = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
-  console.log('cantina', cuid, 'mudança na semana:', m(x => x.s.w1 ?? Infinity), '| chave:', m(x => x.s.wc ?? Infinity), '| fim:', m(x => x.w), '| obras:', m(x => x.s.obras || 0), '| arrecadou:', m(x => x.s.cantina.total), '| por expediente:', m(x => Math.round(x.s.cantina.total / x.s.cantina.turnos)), '| menor caixa', Math.min(...p.map(x => x.s.caixa))); assert.ok(p.every(x => Number.isFinite(x.s.caixa))); }
+  console.log('cantina', cuid, 'mudança no mês:', m(x => x.s.w1 ?? Infinity), '| chave:', m(x => x.s.wc ?? Infinity), '| fim:', m(x => x.w), '| obras:', m(x => x.s.obras || 0), '| arrecadou:', m(x => x.s.cantina.total), '| por expediente:', m(x => Math.round(x.s.cantina.total / x.s.cantina.turnos)), '| menor caixa', Math.min(...p.map(x => x.s.piso)), '| entrou em média', media(p)); assert.ok(p.every(x => Number.isFinite(x.s.caixa))); }
 { // jogador caprichado que também cuida do bairro: as barras ficam altas, mas não grudam em 100
   const p = Array.from({ length: 200 }, (_, i) => { const r = sorteio(i * 91 + 3), s = R.novoJogo('x', 0, r); let cheio = 0, soma = 0; for (let w = 1; w <= 25; w++) { const b = BR.semanaDe(s, r); if (s.cansaco > 60) R.agir(s, 'descansar'); else if (w % 2) { BR.visitar(s, b.visitas[0]); BR.responder(s, true); } else for (let k = 0; k < 8; k++) BR.catar(s, k); if (!BR.pegarCestas(s).erro) for (const c of [...b.pedem]) BR.entregar(s, c); R.fecharCulto(s, R.chamarPovo(s, r), { acolhida: .9, louvor: .8, mensagem: .9 }, r); if (w > 8) { soma += s.comunhao + s.confianca; cheio += s.comunhao >= 98 && s.confianca >= 98; } } return { cheio, media: soma / 34 }; });
   const c = p.reduce((a, x) => a + x.cheio, 0) / p.length / 17, m = p.reduce((a, x) => a + x.media, 0) / p.length; console.log('capricho no bairro: semanas com as duas barras cheias', Math.round(c * 100) + '%', '| média', Math.round(m)); if (!process.env.ANTES) assert.ok(c < .1 && m > 65);

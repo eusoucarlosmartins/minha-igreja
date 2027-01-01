@@ -1,4 +1,4 @@
-// Liga tudo: entrada, câmera, fluxo da semana, culto e telas.
+// Liga tudo: entrada, câmera, fluxo do mês, culto e telas.
 import * as R from './regras.js';
 import { ITENS, ROUPAS, PERSONAGENS, ESPACOS, CIDADES, QUALIDADES, AREAS, NOTA_BOA, CULTOS, MUSICAS, CRESCER } from './dados.js';
 import * as M from './mundo.js';
@@ -17,7 +17,7 @@ import { criarTurno } from './turno.js';
 import * as BR from './bairro.js';
 import { criarRua } from './rua.js';
 const { T, camera, cena } = M;
-const $ = id => document.getElementById(id), rs = n => (n < 0 ? '−' : '') + 'R$ ' + Math.abs(n).toLocaleString('pt-BR');
+const $ = id => document.getElementById(id), rs = n => (n < 0 ? '−' : '') + 'R$\u00a0' + Math.abs(n).toLocaleString('pt-BR');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CHAVE = 'casa-cheia-1', calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -46,7 +46,7 @@ function objetivo() {
     if (c.bolso >= C.limiteBolso(c)) return ['Bolso cheio! Guarde o dinheiro no cofre.', a];
     if (falta.length) return [falta.some(t => c.caixas.includes(t)) ? `Está acabando: ${nome(falta)}. Pegue a caixa na entrada.` : `Está acabando: ${nome(falta)}. Toque em Pedir.`, a];
     if (turno.E.aberto) return [a ? 'Limpe as mesas, recolha o dinheiro e guarde no cofre.' : turno.E.convites < C.MAX_CONVITES ? 'Converse com quem está na mesa e convide para o culto.' : 'Tudo em ordem. Fique de olho nas mesas.', a];
-    return [c.bolso ? 'Guarde no cofre o que está no bolso.' : s.acoes ? 'Tudo pronto? Toque em Abrir para receber o bairro.' : 'Sem tempo nesta semana. Volte para a igreja e faça o culto.', a];
+    return [c.bolso ? 'Guarde no cofre o que está no bolso.' : s.acoes ? 'Tudo pronto? Toque em Abrir para receber o bairro.' : 'Sem tempo neste mês. Volte para a igreja e faça o culto.', a];
   }
   if (fase === 'rua') return rua.guia();
   if (fase === 'visita') { const v = culto.visita; return [`${v.tipo === 'ceia' ? 'Sirva todos os que têm a luz dourada' : 'Ore com quem tem a luz dourada'}: ${v.feitos} de ${v.total}. Tempo: ${Math.max(0, Math.ceil(v.tempo))} s.`, null]; }
@@ -62,16 +62,17 @@ function objetivo() {
   }
   if (R.metaCumprida(s)) return R.proximo(s) ? ['A igreja cresceu! Abra o Mapa e mude para o salão.', null] : ['Você concluiu este protótipo. Pode continuar jogando.', s.acoes ? null : P.pulpito];
   if (!C.podeAbrir(s)) return ['Novo projeto: abra uma cantina. Saia pela porta.', { x: 0, z: P.z - .7 }];
-  if (R.totais(s).lugares < s.membros + 2 && s.caixa >= 35) return ['Faltam lugares. Toque em Comprar e leve cadeiras.', null];
+  if (R.totais(s).lugares < s.membros + 2 && s.caixa >= ITENS.plastica.preco) return ['Faltam lugares. Toque em Comprar e leve cadeiras.', null];
   { const c = CRESCER.find(c => c.preco && !c.muda && !c.cantina && !R.podeEtapa(s, c)); if (c) return [`Hora de crescer: ${c.nome.toLowerCase()}. Abra Comprar e toque em Crescer.`, null]; }
-  if (L.temLojinha(s) && !L.emEstoque(s) && s.caixa >= 250) return ['A loja da igreja está vazia. Compre produtos no balcão.', s.itens.find(i => i.t === 'lojinha')];
+  if (L.temLojinha(s) && !L.emEstoque(s) && s.caixa >= 500) return ['A loja da igreja está vazia. Compre produtos no balcão.', s.itens.find(i => i.t === 'lojinha')];
+  if (!R.podeAgir(s, 'campanha')) return [`Falta juntar para a obra: ${R.obraDaVez(s).nome.toLowerCase()}. Na mesa, mostre o projeto ao povo.`, P.mesa];
   if (s.acoes < 1) return pronto;
   if (s.convidados < CRESCER[0].rua) return ['Comece pela rua: saia pela porta e convide quem passa.', { x: 0, z: P.z - .7 }];
   const m = R.meta(s);
-  return [`Meta: ${m.membros} membros, comunhão ${m.comunhao} e ${rs(m.caixa)}. Tarefas livres: ${s.acoes}. Use na mesa ou na rua.`, null];
+  return [`Meta: ${m.obras && R.faltamObras(s) ? `terminar as obras (faltam ${R.faltamObras(s)}), ` : ''}${m.membros} membros, comunhão ${m.comunhao} e ${rs(m.caixa)}. Tarefas livres: ${s.acoes}. Use na mesa ou na rua.`, null];
 }
 function placar() {
-  $('semana').textContent = 'Semana ' + s.semana; $('caixa').textContent = rs(s.caixa); $('membros').textContent = s.membros + ' membros';
+  $('semana').textContent = 'Mês ' + s.semana; $('caixa').textContent = rs(s.caixa); $('membros').textContent = s.membros + ' membros';
   $('barras').innerHTML = [['Comunhão', s.comunhao, '#f6c650'], ['Confiança', s.confianca, '#7fd6a4'], ['Cansaço', s.cansaco, '#f0704c']].map(([n, v, c]) => `<div>${n} ${v}<i style="--v:${v}%;--c:${c}"></i></div>`).join('');
   const naC = fase === 'cantina', naR = fase === 'rua', c = s.cantina; $('mao').hidden = !naC && !(naR && s.bairro.cestas); $('hud').classList.toggle('cantina', naC || naR);
   if (naR) { const b = s.bairro, n = BR.nivel(b), p = BR.PRACA[n], de = n ? BR.PRACA[n - 1].em : 0; $('membros').textContent = s.espaco === 'sala' ? 'Rua das Flores' : 'Avenida Central'; $('barras').innerHTML += `<div class="missao">${p ? `Próxima melhoria da praça: ${b.ajuda - de} de ${p.em - de} ajudas` : 'A praça está completa!'}<i style="--v:${p ? (b.ajuda - de) / (p.em - de) * 100 : 100}%;--c:#7fd6a4"></i></div>`; $('mao').innerHTML = `<span><small>Mãos</small><b>${b.cestas} ${b.cestas > 1 ? 'cestas' : 'cesta'}</b></span>`; }
@@ -92,9 +93,9 @@ const F = { fechar };
 $('folha').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b && !b.disabled) { Som.acordar(); F[b.dataset.f](b.dataset.v, b); } });
 
 function folhaAcoes(titulo, ids) {
-  folha('acoes', topo(titulo) + `<p class="sub">Tarefas livres nesta semana: ${s.acoes}</p><div class="lista">` + ids.map(id => { const a = R.ACOES[id], e = R.podeAgir(s, id); return `<div class="item"><span><b>${a.nome}</b><small>${e || a.efeito}</small></span><button data-f="agir" data-v="${id}" ${e ? 'disabled' : ''}>Fazer</button></div>`; }).join('') + '</div>');
+  folha('acoes', topo(titulo) + `<p class="sub">Tarefas livres neste mês: ${s.acoes}</p><div class="lista">` + ids.map(id => { const a = R.ACOES[id], e = R.podeAgir(s, id); return `<div class="item"><span><b>${a.nome}</b><small>${e || R.efeitoDe(s, id)}</small></span><button data-f="agir" data-v="${id}" ${e ? 'disabled' : ''}>Fazer</button></div>`; }).join('') + '</div>');
 }
-F.agir = id => { const e = R.agir(s, id); if (e) return aviso(e); Som.fx.bom(); fechar(); aviso(R.ACOES[id].nome + ': feito. ' + (id === 'preparar' ? 'A pregação ficará mais fácil.' : R.ACOES[id].efeito + '.')); salvar(); };
+F.agir = id => { const fez = R.efeitoDe(s, id), e = R.agir(s, id); if (e) return aviso(e); Som.fx.bom(); fechar(); aviso(R.ACOES[id].nome + ': feito. ' + (id === 'preparar' ? 'A pregação ficará mais fácil.' : fez + '.')); salvar(); };
 
 function loja() {
   const g = {}; for (const [id, d] of Object.entries(ITENS)) (g[d.grupo] ||= []).push([id, d]);
@@ -106,7 +107,7 @@ function loja() {
 function telaCrescer() {
   const prox = R.etapaSeguinte(s), linha = (c, i) => { const ok = R.feita(s, c), e = ok ? '' : R.podeEtapa(s, c), ganho = `${c.louvor ? `. Louvor +${c.louvor}` : ''}${c.conforto ? `. Conforto +${c.conforto}` : ''}`;
     return `<div class="item${ok || !e || c === prox ? '' : ' longe'}"><span><b>${i + 1}. ${c.nome}</b><small>${ok ? 'Pronto' : `${c.sobre}${ganho}. ${c.rua ? `${s.convidados} de ${c.rua} pessoas` : e || 'Dá para fazer agora'}`}</small></span>${ok ? '<em>✓</em>' : `<button data-f="etapa" data-v="${i}" ${e ? 'disabled' : ''}>${c.rua ? 'Ir à rua' : c.muda ? 'Mapa' : rs(c.preco)}</button>`}</div>`; };
-  folha('crescer', topo('Crescer') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Membros: ${s.membros}. Quanto mais gente, mais projetos.</p><div class="lista">${CRESCER.map(linha).join('')}</div>${s.moderno ? `<div class="botoes"><button class="leve" data-f="ambiente">${s.ambiente === 'moderno' ? 'Ver visual clássico' : 'Ver visual moderno'}</button></div>` : ''}`);
+  folha('crescer', topo('Crescer') + `<p class="sub">Em caixa: ${rs(s.caixa)}. Membros: ${s.membros}. Quanto mais gente, mais projetos. As obras são em mutirão: a igreja paga o material.</p><div class="lista">${CRESCER.map(linha).join('')}</div>${s.moderno ? `<div class="botoes"><button class="leve" data-f="ambiente">${s.ambiente === 'moderno' ? 'Ver visual clássico' : 'Ver visual moderno'}</button></div>` : ''}`);
 }
 F.etapa = i => { const c = CRESCER[i]; if (R.podeEtapa(s, c)) return; if (c.rua || c.cantina) { fechar(); return entrarRua(); } if (c.muda) return mapa(); if (c.item) return F.comprar(c.item); fazerObra(c); };
 F.verCrescer = telaCrescer;
@@ -145,8 +146,13 @@ function mapa() {
   folha('mapa', topo('Mapa') + `<div class="mapa"><svg viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M62 50Q66 40 78 42T100 30V50Z" fill="#5fb6d6"/><path d="M0 0H44Q34 12 22 11T0 20Z" fill="#6fb482"/><path d="M4 12l7-9 7 9zM15 13l8-11 8 11z" fill="#4d9068"/><path d="M0 34Q20 30 34 31T66 15T100 8M34 31Q58 36 80 35M34 31Q30 20 24 12" fill="none" stroke="#fff8e8" stroke-width="1.1"/></svg>${Object.entries(CIDADES).map(([id, c]) => `<button data-f="cidade" data-v="${id}" class="${id === cidade ? 'on' : ''}" style="left:${c.mx}%;top:${c.my}%">${c.nome}</button>`).join('')}</div>
   <h3>${CIDADES[cidade].nome}</h3><p>${CIDADES[cidade].perfil}</p>${CIDADES[cidade].trava ? '<p class="sub">Abrir filial aqui vai exigir um líder formado por você. Esta parte ainda não está no protótipo.</p>' : ''}<div class="lista">` + Object.entries(ESPACOS).filter(([, e]) => e.cidade === cidade).map(([id, e]) => {
     const aqui = id === s.espaco, ea = R.podeOcupar(s, id, 'alugar'), ec = R.podeOcupar(s, id, 'comprar');
-    const sit = aqui ? (s.proprio ? 'Vocês estão aqui. Imóvel próprio, sem aluguel.' : `Vocês estão aqui. Aluguel de ${rs(e.aluguel)} por semana.`) : ec && ec === ea ? ec : `Aluguel de ${rs(e.aluguel)} por semana, mais ${rs(e.mudanca || 0)} de mudança.`;
-    return `<div class="item" style="grid-template-columns:1fr"><span><b>${e.nome}</b><small>${sit}</small></span>${aqui && s.proprio ? '' : `<div class="botoes" style="margin:4px 0 0">${aqui ? '' : `<button data-f="alugar" data-v="${id}" ${ea ? 'disabled' : ''}>Alugar</button>`}<button class="leve" data-f="comprarImovel" data-v="${id}" ${ec ? 'disabled' : ''}>Comprar por ${rs(e.compra)}</button></div>`}</div>`; }).join('') + '</div>');
+    const sit = aqui ? (s.proprio ? 'Vocês estão aqui. Imóvel próprio, sem aluguel.' : `Vocês estão aqui. ${e.cedida ? 'Espaço cedido, com ajuda de custo' : 'Aluguel'} de ${rs(e.aluguel)} por mês.`) : `${ec && ec === ea ? ec + ' ' : ''}${e.breve ? '' : `Aluguel de ${rs(e.aluguel)} por mês, ${(v => v ? `mais ${rs(v)} de mudança${e.caucao ? ' e caução' : ''}` : 'sem custo de mudança')(R.custoOcupar(s, id, 'alugar'))}.`}`;
+    return `<div class="item" style="grid-template-columns:1fr"><span><b>${e.nome}</b><small>${sit}</small></span>${aqui && s.proprio ? '' : `<div class="botoes" style="margin:4px 0 0">${aqui ? '' : `<button data-f="alugar" data-v="${id}" ${ea ? 'disabled' : ''}>Alugar</button>`}<button class="leve" data-f="comprarImovel" data-v="${id}" ${ec ? 'disabled' : ''}>Comprar por ${rs(e.compra)}</button></div>`}</div>`; }).join('') + '</div>' + contasNoMapa());
+}
+// de onde vem e para onde vai o dinheiro, em poucas linhas
+function contasNoMapa() {
+  const c = R.contasDe(s), u = s.historico.at(-1), l = (n, v, t = '') => `<span class="${t}">${n}</span><b class="${t}">${rs(v)}</b>`;
+  return `<h3>Contas de cada mês</h3><div class="res">${s.proprio ? '' : l(ESPACOS[s.espaco].cedida ? 'Ajuda de custo da salinha' : 'Aluguel', c.aluguel)}${l('Luz, água, internet e som', c.luz)}${c.economia ? l('Economia da Administração', -c.economia) : ''}${l('Total', c.total, 'total')}</div>` + (u?.dizimos === undefined ? '' : `<h3>No mês ${u.semana}</h3><div class="res">${l('Dízimos', u.dizimos)}${l('Ofertas', u.ofertas)}${l('Contas pagas', -u.contas)}</div>`);
 }
 F.cidade = id => { cidade = id; mapa(); };
 function mudar(id, m) { const outro = id !== s.espaco, e = R.ocupar(s, id, m); if (e) return aviso(e); Som.fx.festa(); fechar(); if (outro) { M.montarSala(s); ir(0, M.plantaAtual().z - 2.5); equipeEmCena(); } aviso(outro ? 'Casa nova! Agora é encher de vida.' : 'O espaço agora é da igreja. Acabou o aluguel.'); salvar(); placar(); }
@@ -203,7 +209,7 @@ function pracaNova(novo) { Som.fx.festa(); const mostra = () => setTimeout(() =>
 function entrarRua(x = 0, yaw = 2.5) {
   fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) pracaNova(novo); placar(); salvar(); } });
   Som.fx.porta(); rua.entrar(); heroi.modo = 'parado'; ir(x, 2.6); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .16; modo('rua'); filmar(0, 0, true);
-  if (!s.viuRua) { s.viuRua = true; folha('guiaRua', topo('Este é o seu bairro', false) + `<p>Use as tarefas da semana para cuidar das pessoas:</p><p><b>Convidar:</b> converse com quem passa.<br><b>Cestas:</b> monte na mesa ao lado da porta e leve às casas com luz dourada.<br><b>Visitar:</b> bata nas outras casas com luz.<br><b>Mutirão:</b> recolha o lixo da praça.</p><p class="sub">A praça melhora conforme vocês ajudam.</p><div class="botoes"><button class="forte grande" data-f="fechar">Vamos lá</button></div>`); }
+  if (!s.viuRua) { s.viuRua = true; folha('guiaRua', topo('Este é o seu bairro', false) + `<p>Use as tarefas do mês para cuidar das pessoas:</p><p><b>Convidar:</b> converse com quem passa.<br><b>Cestas:</b> monte na mesa ao lado da porta e leve às casas com luz dourada.<br><b>Visitar:</b> bata nas outras casas com luz.<br><b>Mutirão:</b> recolha o lixo da praça.</p><p class="sub">A praça melhora conforme vocês ajudam.</p><div class="botoes"><button class="forte grande" data-f="fechar">Vamos lá</button></div>`); }
   salvar();
 }
 function sairRua() { fechar(); rua.some(); rua = null; fase = 'livre'; M.seta.visible = false; }
@@ -224,15 +230,16 @@ function entrarCantina() {
   turno = criarTurno(s, { criar, seguir, virar, balao, fx: falaC, heroi, mudou(r) { if (r) { aviso(r.chave ? (s.espaco === 'sala' ? 'A chave do salão é de vocês!' : 'Missão cumprida! Comunhão e confiança subiram.') : `${rs(r.v)} no cofre`); if (r.chave) { Som.fx.festa(); premio(); } } placar(); salvar(); }, acabou: fimTurno });
   turno.chamarEquipe(R.naArea(s, 'cantina').map(p => ({ ap: apDe(p), quem: p, nota: R.notaNa(p, 'cantina') }))); M.seta.visible = false; modo('cantina'); filmar(0, 0, true); salvar();
   if (turno.retomar()) { aviso('O expediente continua de onde parou.'); modo('cantina'); }
-  if (nova) folha('guia', topo('A cantina é de vocês!', false) + `<p>As pessoas se servem no balcão, sentam e deixam o dinheiro na mesa.</p><p>1. Limpe a mesa e recolha o dinheiro.<br>2. Leve o dinheiro ao cofre verde.<br>3. Quando um produto acabar, peça uma caixa e leve até o balcão.</p><p class="sub">Junte ${rs(C.MISSAO)} no cofre para ganhar a chave do salão. Cada expediente usa uma tarefa da semana.</p><div class="botoes"><button class="forte grande" data-f="fechar">Entendi</button></div>`);
+  if (nova) folha('guia', topo('A cantina é de vocês!', false) + `<p>As pessoas se servem no balcão, sentam e deixam o dinheiro na mesa.</p><p>1. Limpe a mesa e recolha o dinheiro.<br>2. Leve o dinheiro ao cofre verde.<br>3. Quando um produto acabar, peça uma caixa e leve até o balcão.</p><p class="sub">Junte ${rs(C.MISSAO)} no cofre para ganhar a chave do salão. Cada expediente usa uma tarefa do mês, e nas outras três tardes a equipe abre sozinha.</p><div class="botoes"><button class="forte grande" data-f="fechar">Entendi</button></div>`);
 }
 function sairCantina() { fechar(); turno.some(); turno = null; fase = 'livre'; entrarRua(6, 2.4); }
 function abrirTurno() { const e = C.comecar(s); if (e) return aviso(e); turno.comecar(); Som.fx.festa(); aviso('Portas abertas!'); modo('cantina'); salvar(); }
 function fimTurno(x) {
+  const fora = C.outrasTardes(s, x.rendeu); if (fora.chave) { Som.fx.festa(); premio(); }
   modo('cantina'); salvar(); const mesa = s.cantina.lugares.reduce((n, l) => n + l.v, 0);
-  folha('fimC', topo('Fim do expediente', false) + `<div class="res"><span>Pessoas atendidas</span><b>${x.atendidos}</b><span>Foram embora sem comprar</span><b>${x.perdidos}</b><span>Convidadas para o culto</span><b>${x.convites}</b><span class="total">Vendas</span><b class="total">${rs(x.rendeu)}</b></div>${mesa || s.cantina.bolso ? `<p>Ainda há ${rs(mesa + s.cantina.bolso)} fora do cofre. Recolha e guarde.</p>` : ''}${x.perdidos > 2 ? '<p class="sub">Muita gente desistiu. Peça caixas antes de abrir e coloque alguém da Equipe na Cantina.</p>' : ''}<div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`);
+  folha('fimC', topo('Fim do expediente', false) + `<div class="res"><span>Pessoas atendidas</span><b>${x.atendidos}</b><span>Foram embora sem comprar</span><b>${x.perdidos}</b><span>Convidadas para o culto</span><b>${x.convites}</b><span class="total">Vendas desta tarde</span><b class="total">${rs(x.rendeu)}</b><span>Outras 3 tardes do mês, já no cofre</span><b>${rs(fora.v)}</b></div>${mesa || s.cantina.bolso ? `<p>Ainda há ${rs(mesa + s.cantina.bolso)} fora do cofre. Recolha e guarde.</p>` : ''}${x.perdidos > 2 ? '<p class="sub">Muita gente desistiu. Peça caixas antes de abrir e coloque alguém da Equipe na Cantina.</p>' : ''}<div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`);
 }
-function premio() { setTimeout(() => { if (fase !== 'cantina') return; if (folhaAtual) return premio(); folha('premio', topo('Missão cumprida!', false) + (s.espaco === 'sala' ? '<p>O dono do Salão da Avenida Central viu o cuidado de vocês com o bairro e entregou a chave.</p><p>A mudança não custa nada. Abra o Mapa quando quiser ir.</p><p class="sub">O aluguel do salão é maior: R$ 240 por semana.</p>' : '<p>O bairro inteiro fala da cantina. Comunhão e confiança subiram 10 pontos.</p>') + '<div class="botoes"><button class="forte grande" data-f="fechar">Que alegria!</button></div>'); }, 900); }
+function premio() { setTimeout(() => { if (fase !== 'cantina') return; if (folhaAtual) return premio(); folha('premio', topo('Missão cumprida!', false) + (s.espaco === 'sala' ? `<p>O dono do Salão da Avenida Central viu o cuidado de vocês com o bairro e entregou a chave.</p><p>A mudança não custa nada, nem caução. Abra o Mapa quando quiser ir.</p><p class="sub">O aluguel do salão é maior: ${rs(ESPACOS.salao.aluguel)} por mês.</p>` : '<p>O bairro inteiro fala da cantina. Comunhão e confiança subiram 10 pontos.</p>') + '<div class="botoes"><button class="forte grande" data-f="fechar">Que alegria!</button></div>'); }, 900); }
 function pedir() {
   const c = s.cantina; folha('pedir', topo('Caixas e preços') + `<p class="sub">Em caixa: ${rs(s.caixa)}. As caixas chegam na hora, ao lado da porta. Cabem ${C.ESPERA}; agora há ${c.caixas.length}.</p><div class="lista">${Object.entries(C.PRODUTOS).map(([t, p]) => `<div class="item"><span><b>${p.nome}</b><small>No balcão: ${c.estoque[t]} de ${C.CABE}. Caixa com ${C.POR_CAIXA}</small></span><button data-f="pedirCaixa" data-v="${t}" ${s.caixa < p.caixa || c.caixas.length >= C.ESPERA ? 'disabled' : ''}>${rs(p.caixa)}</button>${precinho('precoCantina', t, C.precoDe(c, t), C.precoBase(c, t), L.faixa(C.precoBase(c, t)), L.etiqueta(C.precoDe(c, t), C.precoBase(c, t)))}</div>`).join('')}</div>`);
 }
@@ -290,7 +297,7 @@ function folgas(dt) {
 const apDe = p => ({ ...aparencia(p.semente, p.mulher), cracha: p.area && AREAS[p.area].cor });
 
 function tirarGente() { gente.forEach(p => p.some()); gente = []; }
-// quem tem uma área fica no seu posto durante a semana
+// quem tem uma área fica no seu posto durante o mês
 function posto(p, k, usados) { const q = R.vagaEmPe(s, ...R.postoDe(s, p.area, k), usados); if (!q) return null; usados.push(q); const b = criar(apDe(p), ...q, Math.atan2(q[0], q[1] - (p.area === 'louvor' ? 60 : 0))); return Object.assign(b, { quem: p, posto: true, giro: b.g.rotation.y }); }
 function equipeEmCena() { tirarGente(); if (!heroi) return; const n = {}, usados = [[heroi.g.position.x, heroi.g.position.z]]; for (const p of s.pessoas) if (p.serve) { const b = posto(p, n[p.area] = (n[p.area] ?? -1) + 1, usados); if (b) gente.push(b); } }
 function passoEquipe(dt) { const g = heroi.g.position; for (const p of gente) { const q = p.g.position, d = Math.hypot(q.x - g.x, q.z - g.z); if (d < 2.2 && !p.viu) { p.viu = true; p.acenou = 1.6; } if (d > 4) p.viu = false; p.acenou = Math.max(0, (p.acenou || 0) - dt); p.modo = p.acenou ? 'acenar' : 'parado'; virar(p, d < 2.6 ? Math.atan2(q.x - g.x, q.z - g.z) : p.giro, dt * .5); } }
@@ -472,8 +479,8 @@ function encerrar() {
   const pronta = R.metaCumprida(s); gente.forEach(p => { if (p.modo === 'sentado') p.modo = 'sentado'; }); heroi.modo = 'orar';
   const f = R.fecharCulto(s, culto.povo, culto.n); fase = 'fim'; vitrineNova(); salvar(); Som.fx.festa(); M.telas(s.igreja);
   const n = v => ['Precisa melhorar', 'Bom', 'Muito bom'][v < .45 ? 0 : v < .75 ? 1 : 2], dif = (a, b) => b + (b - a ? ` (${b > a ? '+' : '−'}${Math.abs(b - a)})` : '');
-  const caros = Object.keys(f.loja.caros), notas = [f.dirigiu && `${f.dirigiu} dirigiu o culto e ganhou experiência. Você descansou.`, f.consagrado && `${f.consagrado} já pode dirigir cultos.`, caros.length && `Acharam caro: ${caros.map(L.falar).join(', ')}.`, f.loja.n && `Na loja: ${L.resumo(f.loja)}.${f.loja.modelo ? ' O modelo que você vestiu chamou atenção.' : ''}${f.loja.acabou.length ? ` Para repor: ${f.loja.acabou.map(L.falar).join(', ')}.` : ''}`, f.tipo === 'batismo' && `${culto.n.batizados.length} pessoas foram batizadas.`, f.tipo === 'casamento' && 'O bairro inteiro comentou a festa.', f.noivos && `${f.noivos.join(' e ')} querem se casar na igreja!`, f.rotina && 'O mesmo culto várias semanas seguidas esfriou um pouco a comunhão.', f.ficaram && `${f.ficaram} ${f.ficaram > 1 ? 'visitantes decidiram' : 'visitante decidiu'} ficar.`, f.novos.length && `Conheça na Equipe: ${f.novos.join(', ')}.`, f.semLugar && `${f.semLugar} ${f.semLugar > 1 ? 'pessoas ficaram' : 'pessoa ficou'} sem lugar.`, f.pausas.length && `${f.pausas.join(', ')} pediu uma pausa para descansar.`, f.sairam && 'Uma pessoa se afastou. Cuide da comunhão e do seu cansaço.', s.caixa < 0 && 'O caixa está negativo. Um bazar pode ajudar.', !pronta && R.metaCumprida(s) && (R.proximo(s) ? 'A igreja está pronta para um espaço maior. Abra o Mapa!' : 'Você chegou ao fim deste protótipo. Parabéns!')].filter(Boolean);
-  folha('fim', topo(`${CULTOS[f.tipo].nome}, semana ${f.semana}`, false) + `<div class="res"><span>Presentes</span><b>${f.presentes}</b>${Object.keys(CULTOS[f.tipo].pesos).map(k => `<span>${{ acolhida: 'Acolhida', louvor: 'Louvor', mensagem: 'Mensagem', especial: { oracao: 'Oração', ceia: 'Ceia', batismo: 'Batismo', casamento: 'Cerimônia', consagracao: 'Consagração' }[f.tipo] }[k]}</span><b>${n(f.notas[k])}</b>`).join('')}<span class="total">Ofertas</span><b class="total">${rs(f.ofertas)}</b>${L.temLojinha(s) ? `<span>Loja da igreja</span><b>${rs(f.loja.valor)}</b>` : ''}<span>Contas da semana</span><b>${rs(-f.contas)}</b>${f.talentos ? `<span>Talentos</span><b>+${f.talentos}</b>` : ''}<span>Comunhão</span><b>${dif(f.antes.comunhao, s.comunhao)}</b><span>Confiança</span><b>${dif(f.antes.confianca, s.confianca)}</b><span>Cansaço</span><b>${dif(f.antes.cansaco, s.cansaco)}</b></div>${notas.map(t => `<p>${esc(t)}</p>`).join('')}<div class="botoes"><button class="forte grande" data-f="semana">Começar a semana ${s.semana}</button></div>`);
+  const caros = Object.keys(f.loja.caros), notas = [f.dirigiu && `${f.dirigiu} dirigiu o culto e ganhou experiência. Você descansou.`, f.consagrado && `${f.consagrado} já pode dirigir cultos.`, caros.length && `Acharam caro: ${caros.map(L.falar).join(', ')}.`, f.loja.n && `Na loja: ${L.resumo(f.loja)}.${f.loja.modelo ? ' O modelo que você vestiu chamou atenção.' : ''}${f.loja.acabou.length ? ` Para repor: ${f.loja.acabou.map(L.falar).join(', ')}.` : ''}`, f.tipo === 'batismo' && `${culto.n.batizados.length} pessoas foram batizadas.`, f.tipo === 'casamento' && 'O bairro inteiro comentou a festa.', f.noivos && `${f.noivos.join(' e ')} querem se casar na igreja!`, f.rotina && 'O mesmo culto vários meses seguidos esfriou um pouco a comunhão.', f.ficaram && `${f.ficaram} ${f.ficaram > 1 ? 'visitantes decidiram' : 'visitante decidiu'} ficar.`, f.novos.length && `Conheça na Equipe: ${f.novos.join(', ')}.`, f.semLugar && `${f.semLugar} ${f.semLugar > 1 ? 'pessoas ficaram' : 'pessoa ficou'} sem lugar.`, f.pausas.length && `${f.pausas.join(', ')} pediu uma pausa para descansar.`, f.sairam && 'Uma pessoa se afastou. Cuide da comunhão e do seu cansaço.', s.caixa < 0 && 'O caixa está negativo. Um bazar pode ajudar.', !pronta && R.metaCumprida(s) && (R.proximo(s) ? 'A igreja está pronta para um espaço maior. Abra o Mapa!' : 'Você chegou ao fim deste protótipo. Parabéns!')].filter(Boolean);
+  folha('fim', topo(`${CULTOS[f.tipo].nome}, mês ${f.semana}`, false) + `<div class="res"><span>Presentes</span><b>${f.presentes}</b>${Object.keys(CULTOS[f.tipo].pesos).map(k => `<span>${{ acolhida: 'Acolhida', louvor: 'Louvor', mensagem: 'Mensagem', especial: { oracao: 'Oração', ceia: 'Ceia', batismo: 'Batismo', casamento: 'Cerimônia', consagracao: 'Consagração' }[f.tipo] }[k]}</span><b>${n(f.notas[k])}</b>`).join('')}<span class="total">Dízimos do mês</span><b class="total">${rs(f.dizimos)}</b><span>Ofertas do mês</span><b>${rs(f.ofertas)}</b>${f.obra ? `<span>Ofertas para a obra</span><b>${rs(f.obra)}</b>` : ''}${L.temLojinha(s) ? `<span>Loja da igreja</span><b>${rs(f.loja.valor)}</b>` : ''}<span>Contas do mês</span><b>${rs(-f.contas)}</b><span>${f.saldo < 0 ? 'Faltou' : 'Sobrou'} no mês</span><b>${rs(f.saldo)}</b>${f.talentos ? `<span>Talentos</span><b>+${f.talentos}</b>` : ''}<span>Comunhão</span><b>${dif(f.antes.comunhao, s.comunhao)}</b><span>Confiança</span><b>${dif(f.antes.confianca, s.confianca)}</b><span>Cansaço</span><b>${dif(f.antes.cansaco, s.cansaco)}</b></div>${notas.map(t => `<p>${esc(t)}</p>`).join('')}<div class="botoes"><button class="forte grande" data-f="semana">Começar o mês ${s.semana}</button></div>`);
 }
 F.semana = () => { M.clima(); gente.forEach(p => p.some()); gente = []; culto = null; heroi.modo = 'parado'; ir(0, M.plantaAtual().palcoZ + 1.2); heroi.g.rotation.y = 0; cam.yaw = 0; modo('livre'); fechar(); salvar(); };
 
@@ -485,7 +492,7 @@ function contexto() {
   if (fase === 'rua') { const a = rua.contexto(heroi.g.position); return a && [a[0], () => { if (a[2]) return irPara(a[2]); const m = a[1](); if (m) aviso(m); placar(); }]; }
   if (fase !== 'livre') return null; const P = M.plantaAtual(), g = heroi.g.position, d = (a, r) => Math.hypot(a.x - g.x, a.z - g.z) < r;
   if (d(P.pulpito, 1.5)) return ['Começar o culto', escolherCulto];
-  if (d(P.mesa, 1.6)) return ['Mesa de estudo', () => folhaAcoes('Mesa de estudo', ['preparar', 'bazar', 'descansar'])];
+  if (d(P.mesa, 1.6)) return ['Mesa de estudo', () => folhaAcoes('Mesa de estudo', ['preparar', 'bazar', 'campanha', 'descansar'])];
   if (d({ x: 0, z: P.z }, 1.7)) return ['Sair para a rua', () => entrarRua()];
   const b = s.itens.find(i => i.t === 'lojinha'); if (b && d(b, 1.5)) return ['Loja da igreja', lojinha];
   if (d(P.armario, 1.5)) return ['Trocar de roupa', armario];
@@ -604,7 +611,7 @@ $('jogar').onclick = () => { Som.acordar(); document.activeElement?.blur(); s = 
 function entrar() { vestirMarca(); arrumarVitrine(s.lojinha?.estoque); camisetasDoPovo(L.noCorpo(s)); medir(); gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], fino: true, mulher: s.personagem % 2 > 0, roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); const v = BR.conversaAberta(s); if (v) conversa(v, fimVisita); }
 
 medir();
-const guardado = carregar(); abrirInicio(); if (guardado) { s = guardado; entrar(); }
+const guardado = carregar(); abrirInicio(); if (guardado) { s = guardado; entrar(); if (s.avisoEconomia) { delete s.avisoEconomia; salvar(); folha('economia', topo('O dinheiro ficou real', false) + `<p>Os preços agora são parecidos com os de verdade, e cada rodada vale um mês.</p><p>O seu caixa foi convertido: <b>${rs(s.caixa)}</b>. Tudo o que vocês já têm continua com vocês.</p><div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`); } }
 $('jogar').disabled = false; $('jogar').textContent = 'Abrir as portas'; requestAnimationFrame(quadro);
 document.fonts?.load('800 40px "Baloo 2"').then(f => { if (f.length) redesenhar(); if (f.length && !rua) { M.montarSala(s, !!turno); M.telas(s.igreja); } }).catch(() => {});
 window.__jogo = { R, perto() { fase = 'foto'; camera.position.set(0, 0, 0); heroi.modo = 'parado'; gente.slice(0, 5).forEach((p, i) => { p.modo = 'parado'; p.sentar = null; p.g.position.set(-1 + i * .5, 0, 1 + (i % 2) * .15); p.g.rotation.y = Math.PI + (i - 2) * .12; }); ir(0, 2.2); heroi.g.position.x = 5; cam.fixa = [[0, 1.5, 3.1], [0, 1.12, 1]]; }, rostos() { this.perto(); gente.slice(0, 5).forEach((p, i) => p.g.position.set(-.5 + i * .5, 0, 1)); cam.fixa = [[0, 1.62, 2.15], [0, 1.56, 1]]; },
