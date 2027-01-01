@@ -15,6 +15,7 @@ export const ITENS = {
   ventilador:{ nome: 'Ventilador',          preco: 160, w: .5,  d: .5,  conforto: 12, grupo: 'Ambiente' },
   planta:    { nome: 'Vaso de samambaia',   preco: 45,  w: .5,  d: .5,  acolhida: 3, conforto: 2, grupo: 'Ambiente' },
   tapete:    { nome: 'Tapete',              preco: 90,  w: 1.4, d: 2.4, conforto: 5, camada: 'chao', grupo: 'Ambiente' },
+  lojinha:   { nome: 'Balcão da loja da igreja', preco: 180, w: 1.6, d: .6, unico: true, grupo: 'Loja da igreja' },
   cruz:      { nome: 'Cruz de madeira',     preco: 110, w: .7,  d: .4,  acolhida: 4, grupo: 'Ambiente' },
 };
 

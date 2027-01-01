@@ -8,13 +8,14 @@ const PELES = ['#e8b894', '#d29f78', '#b98158', '#9a6340', '#7c4d31', '#5f3a25',
 const CABELOS = ['#15100e', '#1b1410', '#2b1c14', '#443022', '#7a5232', '#8b8783'];
 const TONS = ['#a9503c', '#2f6a62', '#b98a3a', '#4a6f99', '#77527f', '#dcd5c4', '#4a7a52', '#b8788a', '#2f3f58', '#8a8f96'];
 // mesma semente, mesma pessoa: quem serve é reconhecível de um culto para o outro
-const FRASES = Object.values(ROUPAS).filter(r => r.tipo === 'camiseta');
+const FRASES = Object.values(ROUPAS).filter(r => r.tipo === 'camiseta'); let vendidas = [];
+export function camisetasDoPovo(ids) { vendidas = ids.map(id => ROUPAS[id]); } // quanto mais a loja vende, mais gente aparece com elas
 export function aparencia(semente = Math.floor(Math.random() * 1e6) + 1, mulher) {
   let n = semente; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, um = a => a[Math.floor(r() * a.length)]; r(); r();
   const fixa = mulher !== undefined; mulher ??= r() < .55; const crianca = !fixa && r() < .14;
   const ap = { mulher, crianca, pele: um(PELES), corCabelo: um(CABELOS), cabelo: mulher ? um(['longo', 'crespo', 'coque']) : um(['curto', 'curto', 'crespo', 'careca']), barba: !mulher && !crianca && r() < .4, oculos: !crianca && r() < .22, escala: crianca ? .68 : (mulher ? .93 : .98) + r() * .07, corpo: .94 + r() * .22,
     roupa: mulher && r() < .6 ? { tipo: 'vestido', a: um(TONS), b: '#fff', calca: um(TONS) } : { tipo: um(['camisa', 'polo', 'polo', 'xadrez']), a: um(TONS), b: '#e6ddcb', calca: um(['#3b4250', '#2f4a6d', '#57493c', '#25232b']) } };
-  if (!fixa && ap.roupa.tipo !== 'vestido' && r() < .2) ap.roupa = { ...um(FRASES), calca: ap.roupa.calca }; // algumas pessoas vêm de camiseta com frase
+  if (!fixa && ap.roupa.tipo !== 'vestido' && r() < .08 + Math.min(.32, vendidas.length * .015)) ap.roupa = { ...um(vendidas.length ? vendidas : FRASES), calca: ap.roupa.calca }; // algumas pessoas vêm de camiseta com frase
   return ap;
 }
 

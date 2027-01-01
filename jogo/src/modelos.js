@@ -1,7 +1,10 @@
 // Modelos feitos por código: peças simples, unidas em uma malha por objeto para rodar leve no celular.
 import * as T from '../vendor/three.js';
 import { materia, supDe } from './visual.js';
-export { Pessoa, aparencia } from './gente.js';
+import { estampa } from './estampas.js';
+import { PRODUTOS } from './lojinha.js';
+import { ROUPAS } from './dados.js';
+export { Pessoa, aparencia, camisetasDoPovo } from './gente.js';
 
 const mat = materia(), folhas = materia({ side: T.DoubleSide });
 const cor = new T.Color(), v = new T.Vector3();
@@ -45,6 +48,7 @@ const S = (r, a = 14, b = 10, ...q) => new T.SphereGeometry(r, a, b, ...q);
 const K = (r, l) => new T.CapsuleGeometry(r, l, 4, 10);
 const madeira = '#9a6236', escura = '#6d4223', metal = '#2c2f36', claro = '#c9ced6';
 
+let vitrine = {}; export const arrumarVitrine = e => { vitrine = e || {}; };
 export const MOVEIS = {
   plastica: () => unir([[B(.44, .04, .42), '#fbfbf7', 0, .44, 0], [B(.42, .1, .03), '#fbfbf7', 0, .84, .22, .12], [B(.05, .42, .03), '#eef0ec', -.18, .64, .2, .12], [B(.05, .42, .03), '#eef0ec', .18, .64, .2, .12], [B(.05, .36, .03), '#eef0ec', 0, .64, .2, .12],
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [B(.05, .44, .05), '#e6e9e4', a * .18, .22, b * .17])]),
@@ -69,6 +73,20 @@ export const MOVEIS = {
   planta: () => { const f = []; for (let i = 0; i < 22; i++) { const a = i * 2.4, ab = .25 + (i % 5) * .19, c = .55 + (i % 3) * .14, g = new T.PlaneGeometry(.15, c, 4, 7), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const u = p.getY(k) / c + .5, x = p.getX(k) * Math.sin(Math.min(1, u * 1.02 + .04) * Math.PI) ** .7; p.setXYZ(k, x, c * u * Math.cos(ab * u), c * u * Math.sin(ab * u * 1.5) - Math.abs(x) * .35); } g.computeVertexNormals(); f.push([g, i % 2 ? '#3f8f4c' : '#2f7a40', Math.sin(a) * .03, .34, Math.cos(a) * .03, 0, a, 0], [C(.005, .006, .1, 5), '#2f7a40', Math.sin(a) * .03, .33, Math.cos(a) * .03]); }
     const m = unir([[C(.19, .14, .34, 24), '#c2622f', 0, .17, 0], [new T.TorusGeometry(.19, .018, 8, 28), '#d0713b', 0, .335, 0, 1.57], [C(.175, .175, .01, 20), '#2b1c14', 0, .33, 0]]), v = unir(f, folhas); m.add(v); return m; },
   tapete: () => unir([[B(1.36, .015, 2.36), '#8f2f33', 0, .012, 0], [B(1.16, .016, 2.16), '#e3b96a', 0, .014, 0], [B(1.06, .017, 2.06), '#a83b3a', 0, .016, 0], ...[-.7, 0, .7].map(z => [B(.4, .018, .4), '#e3b96a', 0, .018, z, 0, .785])]),
+  // balcão com painel: mostra só o que há em estoque
+  lojinha: () => {
+    const q = id => vitrine[id] || 0, L = [[B(1.56, .05, .5), madeira, 0, .92, .04], [B(1.5, .86, .44), '#1f5a52', 0, .46, .04], [B(1.52, .06, .46), escura, 0, .03, .04], [B(1.56, 1.2, .04), escura, 0, 1.52, -.27], [B(1.5, 1.14, .02), '#e8dcc2', 0, 1.52, -.245], [C(.012, .012, 1.44, 8), metal, 0, 2, -.19, 0, 0, 1.57]], artes = [];
+    const cam = Object.keys(PRODUTOS).filter(id => ROUPAS[id] && q(id)).slice(0, 6), vao = Math.min(.36, 1.42 / Math.max(1, cam.length)), k = Math.min(1, vao / .3);
+    cam.forEach((id, i) => { const r = ROUPAS[id], x = (i - (cam.length - 1) / 2) * vao, y = 1.97 - .22 * k, z = -.19, m = a => a.map(([u, v]) => [u * k, v * k]);
+      const s = new T.Shape(m([[-.07, .2], [-.19, .13], [-.15, .04], [-.115, .07], [-.115, -.22], [.115, -.22], [.115, .07], [.15, .04], [.19, .13], [.07, .2], [.03, .175], [-.03, .175]]).map(a => new T.Vector2(...a)));
+      L.push([new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 }), r.a, x, y, z], [new T.TorusGeometry(.02, .004, 5, 12), metal, x, y + .2 * k + .012, z + .01]);
+      artes.push([r, x, y - .02 * k, z + .029, .19 * k]);
+      for (let n = 0; n < Math.min(4, Math.ceil(q(id) / 5)); n++) L.push([B(.2, .03, .2, .012), r.a, -.64 + i * .135 + (i > 2 ? .01 : 0), .96 + n * .032, -.06]); });
+    for (let n = 0; n < Math.min(4, Math.ceil(q('bone') / 3)); n++) { const x = -.62 + n * .2; L.push([new T.SphereGeometry(.082, 16, 8, 0, 6.283, 0, 1.57).scale(1, .95, 1.12), n % 2 ? '#22335c' : '#1b1b1e', x, .947, .14], [C(.075, .075, .008, 18).scale(1, 1, .95), n % 2 ? '#22335c' : '#1b1b1e', x, .951, .215]); }
+    for (let n = 0; n < Math.min(5, q('livro')); n++) L.push([B(.15, .028, .21, .004), ['#b5532f', '#c98a2e', '#2f6a62'][n % 3], .24, .96 + n * .03, .13, 0, n * .09 - .1]);
+    for (let n = 0; n < Math.min(5, q('biblia')); n++) L.push([B(.14, .04, .2, .006), '#241a17', .43, .966 + n * .042, .13, 0, .08 - n * .07], [B(.13, .028, .196, .002), '#d8b457', .435, .966 + n * .042, .133, 0, .08 - n * .07]);
+    for (let n = 0; n < Math.min(4, Math.ceil(q('caneca') / 3)); n++) { const x = .6 + (n % 2) * .11, z = .06 + (n >> 1) * .13; L.push([C(.036, .034, .09, 18), n % 2 ? '#f4efe4' : '#1f5a52', x, .99, z], [new T.TorusGeometry(.024, .006, 6, 14), n % 2 ? '#f4efe4' : '#1f5a52', x + .038, .99, z]); }
+    const g = unir(L); for (const [r, x, y, z, l] of artes) { const a = new T.Mesh(new T.PlaneGeometry(l, l), estampa(r.arte, r.b)); a.position.set(x, y, z); g.add(a); } return g; },
   cruz: () => unir([[B(.5, .12, .34), escura, 0, .06, 0], [B(.13, 2, .1), madeira, 0, 1.1, 0], [B(.82, .13, .1), madeira, 0, 1.55, 0]]),
   telao: () => { const g = unir([[C(.018, .018, 2.3, 6), metal, 0, 1.15, -.08], [B(.7, .03, .05), metal, 0, .03, -.08], [B(.05, .03, .36), metal, 0, .03, 0], [B(1.76, 1.1, .03), '#22252b', 0, 1.75, -.03]]);
     const c = document.createElement('canvas'); c.width = 512; c.height = 310; const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;

@@ -1,4 +1,5 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
+import * as L from '../src/lojinha.js';
 import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
 import * as C from '../src/cantina.js';
@@ -78,6 +79,13 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   s.acoes = 1; BR.visitar(s, b.visitas[0]); assert.ok(BR.conversaAberta(JSON.parse(JSON.stringify(s)))); BR.responder(s, false); assert.equal(BR.conversaAberta(s), null); assert.ok(BR.responder(s, true).erro); b.ajuda = 10;
   { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem.slice(0, 2), falta); q.acoes = 1; const cx = q.caixa; assert.ok(!BR.pegarCestas(q).erro); assert.equal(q.caixa, cx - 27); assert.equal(n.cestas, 3); assert.ok(BR.pegarCestas(q).erro); assert.ok(!n.visitas.some(c => falta.includes(c))); }
   s.semana++; assert.equal(BR.semanaDe(s).ajuda, 10); assert.equal(s.bairro.lixo.length, 8); s.caixa = 10; s.acoes = 2; assert.ok(BR.pegarCestas(s).erro); assert.equal(s.acoes, 2);
+}
+{ // loja da igreja: precisa do balcão, gasta o caixa, respeita o limite e só vende o que tem
+  const s = R.novoJogo('x', 0, sorteio(3)); s.caixa = 2000; assert.ok(L.comprarLote(s, 'livro')); assert.equal(L.venderNoCulto(s, 50).n, 0); const v = R.acharVaga(s, 'lojinha'); assert.ok(v && R.cabe(s, v)); s.itens.push(v);
+  for (let i = 0; i < 4; i++) assert.equal(L.comprarLote(s, 'livro'), ''); assert.ok(L.comprarLote(s, 'livro')); assert.equal(s.caixa, 2000 - 20 * 14); const cx = s.caixa, a = L.venderNoCulto(s, 1000, sorteio(2)); assert.equal(a.n, 20); assert.equal(s.caixa, cx + 500); assert.equal(L.emEstoque(s), 0); assert.deepEqual(a.acabou, ['livro']);
+  const media = roupa => { const r = sorteio(9); let m = 0, t = 0, d = 0; for (let k = 0; k < 400; k++) { const q = R.novoJogo('x', 0, sorteio(3)); q.itens.push({ ...v }); q.lojinha = L.novaLojinha(); for (const id of Object.keys(L.PRODUTOS)) q.lojinha.estoque[id] = 10; q.roupa = roupa; const x = L.venderNoCulto(q, 25, r); m += x.itens.cFe || 0; t += x.n; d += x.lucro; } return [m / 400, t / 400, d / 400]; };
+  const sem = media('camisa'), com = media('cFe'); console.log('loja com 25 presentes: vendas', sem[1].toFixed(1), 'lucro', Math.round(sem[2]), '| vestindo o modelo:', com[1].toFixed(1), 'lucro', Math.round(com[2]), '| desse modelo', sem[0].toFixed(2), '→', com[0].toFixed(2)); assert.ok(com[0] > sem[0] * 1.8 && com[1] > sem[1] && com[1] < sem[1] * 1.6);
+  assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
   const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));

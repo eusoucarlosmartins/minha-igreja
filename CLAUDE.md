@@ -10,7 +10,7 @@ Jogo em terceira pessoa de gestão de uma igreja evangélica fictícia. Celular 
 - Diga sempre o que não foi testado.
 
 ## Onde fica cada coisa
-- `jogo/src/`: `dados.js` (textos e números), `regras.js` (regras sem tela, testadas), `visual.js` (materiais, luz, acabamento), `mundo.js` (sala), `modelos.js` (móveis), `gente.js` (pessoas), `estampas.js` (camisetas com frases), `etapas.js` (cultos especiais), `jogo.js` (controles e telas), `som.js`. Cantina: `cantina.js` (regras testadas) e `turno.js` (salão, caixas e pessoas). Bairro: `bairro.js` (regras testadas) e `rua.js` (rua, casas, praça e quem passa); `arvores.js` (galhos gerados com EZ-Tree, licença MIT).
+- `jogo/src/`: `dados.js` (textos e números), `regras.js` (regras sem tela, testadas), `visual.js` (materiais, luz, acabamento), `mundo.js` (sala), `modelos.js` (móveis), `gente.js` (pessoas), `estampas.js` (camisetas com frases), `etapas.js` (cultos especiais), `jogo.js` (controles e telas), `som.js`. Cantina: `cantina.js` (regras testadas) e `turno.js` (salão, caixas e pessoas). Loja da igreja: `lojinha.js` (regras testadas). Bairro: `bairro.js` (regras testadas) e `rua.js` (rua, casas, praça e quem passa); `arvores.js` (galhos gerados com EZ-Tree, licença MIT).
 - `docs/`: o site publicado. `reports/`: pesquisa sobre igrejas.
 
 ## Padrão visual
