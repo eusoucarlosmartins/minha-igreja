@@ -532,7 +532,7 @@ function filmar(dt, t, salto) {
   else if (fase === 'arrumar') { const d = Math.max((P.z * 2 + 1) * .95, (P.x * 2 + 1) / estreito * .98); qp.set(0, d * .93, d * .42); ql.set(0, 0, .2); }
   else if (fase === 'louvor') { qp.set((calmo ? .6 : Math.sin(t * .25)) * 2.2, vertical ? 2.35 : 2.9, P.palcoZ + (vertical ? 7.6 : 6)); ql.set(0, 1, P.palcoZ - .8); }
   else if (fase === 'consagra') { qp.set(.5, 2.2, P.palcoZ + 2.6); ql.set(0, 1.0, P.palcoZ - .7); }
-  else if (fase === 'assistir') { const k = Math.floor((culto?.t || 0) / 5) % 2; qp.set(k ? -1.5 : 1.5, k ? 2.6 : 2.9, P.pulpito.z + (k ? 4 : 6.8)); ql.set(0, k ? 1.15 : .9, P.pulpito.z); }
+  else if (fase === 'assistir' || (fase === 'fim' && culto?.dir)) { const k = Math.floor((culto?.t || 0) / 5) % 2; qp.set(k ? -1.5 : 1.5, k ? 2.6 : 2.9, P.pulpito.z + (k ? 4 : 6.8)); ql.set(0, k ? 1.15 : .9, P.pulpito.z); }
   else if (fase === 'batismo') { qp.set(.9, 3.5, P.palcoZ + 3.1); ql.set(-.05, .6, P.palcoZ + .5); }
   else if (fase === 'cerimonia') { const longe = culto?.cas?.k < 2; qp.set(longe ? .9 : 0, longe ? 3.4 : 2.9, P.palcoZ + (longe ? 6.4 : 3.9)); ql.set(0, .95, P.palcoZ + .3); }
   else if (fase === 'imprevisto') { qp.set(2.4, 3.2, -P.z + 1); ql.set(0, .7, P.palcoZ + 2.8); }

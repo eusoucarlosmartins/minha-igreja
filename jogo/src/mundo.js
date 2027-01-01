@@ -177,7 +177,7 @@ export function montarSala(s, cantina = false) {
   const R = Math.hypot(P.x, P.z) + 1.2; Object.assign(sol.shadow.camera, { left: -R, right: R, top: R * .75, bottom: -R * .75, near: 1, far: 44 }); sol.shadow.camera.updateProjectionMatrix(); sol.position.copy(SOL).multiplyScalar(20).setY(SOL.y * 20 + 1); sol.target.position.set(0, 1, 0);
   Object.assign(teto.shadow.camera, { left: -P.z - 2.5, right: P.z + 2.5, top: P.z + 2.5, bottom: -P.z - 2.5, near: .02, far: 5 }); teto.shadow.camera.updateProjectionMatrix(); teto.position.set(-.03, ALT - .15, -.02); teto.target.position.set(0, 0, 0);
   if (moderno) palcoModerno(L, luz); coloridas.forEach((l, i) => l.position.set((i ? 1 : -1) * P.x * .7, 2.9, cantina ? 0 : P.palcoZ + .4)); clima(climaAtual);
-  nomeTela = s.igreja; linhaTela ||= s.igreja; malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); if (!cantina) s.itens.forEach(porItem); teto_();
+  nomeTela = s.igreja; linhaTela ||= s.igreja; malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); if (!cantina) s.itens.forEach(porItem); if (paredao) telas(linhaTela); teto_();
 }
 export function porItem(i) { const m = MOVEIS[i.t](); m.userData.item = i; malhas.set(i, m); grupoItens.add(m); mover(i); if (m.userData.tela) telas(linhaTela); return m; }
 // um móvel alto some enquanto estiver entre a câmera e a pessoa
