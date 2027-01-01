@@ -1,6 +1,7 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
 import { CANCOES } from '../src/cancoes.js';
 import { existsSync } from 'node:fs';
+import * as PA from '../src/pastores.js';
 import * as MA from '../src/marca.js';
 import * as L from '../src/lojinha.js';
 import assert from 'node:assert/strict';
@@ -104,6 +105,14 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
 }
 { // reforma: paga uma vez, melhora o louvor e o visual vai e volta de graça
   const s = R.novoJogo('x', 0, sorteio(3)), a = R.totais(s).louvor; assert.ok(R.reformar(s)); s.caixa = 2000; assert.equal(R.reformar(s), ''); assert.equal(s.caixa, 200); assert.equal(R.totais(s).louvor, a + 14); R.reformar(s); assert.equal(s.ambiente, 'classico'); assert.equal(s.caixa, 200); assert.equal(R.totais(s).louvor, a + 14);
+}
+{ // pastores: preparo, consagração e culto dirigido por outra pessoa
+  const s = R.novoJogo('x', 0, sorteio(3)), p = s.pessoas[0], o = s.pessoas[1]; Object.assign(p.q, { ensino: 8, carisma: 7 }); Object.assign(o.q, { ensino: 9, carisma: 9 }); assert.ok(PA.podePreparar(s, p)); p.serve = o.serve = true; assert.ok(PA.podePreparar(s, p)); s.cultos = 5;
+  assert.ok(R.podeCulto(s, 'consagracao')); for (let i = 0; i < 3; i++) { s.acoes = 1; assert.equal(PA.preparar(s, p.id), ''); assert.equal(s.acoes, 0); } s.acoes = 2; assert.ok(PA.preparar(s, p.id)); assert.ok(PA.podePreparar(s, o)); assert.equal(R.podeCulto(s, 'consagracao'), '');
+  const f = R.fecharCulto(s, R.chamarPovo(s, sorteio(1), 'consagracao'), { acolhida: 1, louvor: 1, especial: 1 }, sorteio(1)); assert.ok(f.consagrado && p.pastor && !p.area); assert.ok(R.escalar(s, p.id, 'louvor')); assert.ok(PA.podeDirigir(s, p, 'casamento')); assert.equal(PA.podeDirigir(s, p, 'ceia'), '');
+  p.energia = 100; s.cansaco = 40; const g = R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { ...PA.notas(s, p, CULTOS.celebracao.pesos, sorteio(1)), dirigiu: p.id }, sorteio(1)); assert.equal(s.cansaco, 32); assert.ok(g.dirigiu && p.xp === 1 && p.energia === 35, String(p.energia)); R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { ...PA.notas(s, p, CULTOS.celebracao.pesos), dirigiu: p.id }); assert.ok(PA.podeDirigir(s, p, 'ceia'));
+  const m = (e, c, xp) => { const r = sorteio(4); let n = 0; for (let i = 0; i < 300; i++) { const v = PA.notas(s, { q: { ...p.q, ensino: e, carisma: c, cuidado: 5, canto: 4 }, xp }, CULTOS.celebracao.pesos, r); n += v.acolhida * .28 + v.louvor * .32 + v.mensagem * .4; } return n / 300; }; console.log('culto de outro pastor: iniciante', m(6, 5, 0).toFixed(2), '| bom', m(8, 8, 3).toFixed(2), '| experiente', m(10, 9, 12).toFixed(2)); assert.ok(m(6, 5, 0) < .6 && m(10, 9, 12) > .75 && m(10, 9, 12) < .93);
+  assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
 { // logo: combinação inválida é ignorada
   assert.equal(MA.valida({ simbolo: 'x', letra: 'forte', cor: 'rio' }), null); assert.ok(MA.valida(MA.PADRAO));

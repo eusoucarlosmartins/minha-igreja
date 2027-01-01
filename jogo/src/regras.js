@@ -1,6 +1,7 @@
 // Regras puras do jogo: sem tela e sem 3D, para poder testar no Node.
 import { ITENS, ESPACOS, META_FINAL, LUZ, QUALIDADES, AREAS, NOMES, NOTA_BOA, CULTOS, IMPREVISTOS, TEMAS, REFORMA } from './dados.js';
 import { venderNoCulto } from './lojinha.js';
+import * as PA from './pastores.js';
 
 const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
@@ -43,7 +44,7 @@ export function convidarParaServir(s, id) {
 }
 export function escalar(s, id, area) {
   const p = s.pessoas.find(x => x.id === id);
-  if (!p?.serve) return 'Convide a pessoa primeiro.';
+  if (!p?.serve) return 'Convide a pessoa primeiro.'; if (p.pastor) return `${PA.titulo(p)} ${p.nome} cuida dos cultos.`;
   if (area && area !== p.area) {
     if (p.energia < 30) return `${p.nome} precisa descansar antes de voltar.`;
     if (naArea(s, area).length >= vagasArea(s)) return `${AREAS[area].nome} já está com a equipe completa.`;
@@ -107,6 +108,7 @@ export function podeCulto(s, tipo) {
   if (tipo === 'jovens' && !naArea(s, 'louvor').length) return 'Precisa de alguém no louvor.';
   if (tipo === 'ceia' && s.semana < 3) return 'Disponível a partir da semana 3.';
   if (tipo === 'batismo' && paraBatizar(s).length < 2) return `Precisa de 2 pessoas esperando. Hoje: ${paraBatizar(s).length}.`;
+  if (tipo === 'consagracao' && !PA.pronto(s)) return 'Prepare alguém na tela Equipe.';
   if (tipo === 'casamento' && !s.noivos) return 'Nenhum casal marcou data.';
   return '';
 }
@@ -165,7 +167,8 @@ export function fecharCulto(s, povo, n, r = Math.random) {
   s.comunhao += (qualidade - .5) * 22 - povo.semLugar * 1.5 + (C.comunhao || 0) * (.4 + .6 * qualidade) + imp - (rotina ? 4 : 0);
   s.confianca += ((n.mensagem ?? qualidade) - .5) * 10 + (C.confianca || 0) + imp / 2 + (s.caixa < 0 ? -6 : 1) + forcaArea(s, 'social') * .5;
   for (const k of ['comunhao', 'confianca']) s[k] = antes[k] + cuidado(antes[k], s[k] - antes[k]);
-  s.cansaco += 7 + (C.cansaco || 0) - Math.min(7, s.pessoas.filter(p => p.area).length * 1.2);
+  const dir = n.dirigiu && s.pessoas.find(p => p.id === n.dirigiu); // outro pastor dirigiu: você descansa
+  if (dir) s.cansaco -= 8; else s.cansaco += 7 + (C.cansaco || 0) - Math.min(7, s.pessoas.filter(p => p.area).length * 1.2);
   normaliza(s);
   const sairam = s.membros > 3 && (s.comunhao < 35 || s.cansaco >= 85) ? 1 : 0;
   s.membros += ficaram - sairam;
@@ -176,6 +179,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
     p.energia -= Math.round((notaNa(p, p.area) >= NOTA_BOA ? 6 : 11) * (1.3 - p.q.folego * .06)); // servir fora do dom cansa o dobro
     if (p.energia <= 0) { p.energia = 0; p.area = null; pausas.push(p.nome); }
   }
+  if (dir) PA.depois(dir); const consagrado = tipo === 'consagracao' ? PA.pronto(s) : null; if (consagrado) PA.consagrar(s, consagrado.id);
   const novos = [];
   for (let i = 0; i < ficaram; i++) if (s.pessoas.length < Math.min(s.membros - 1, 24) && r() < .6) novos.push(chegaPessoa(s, r).nome);
   for (const id of n.batizados || []) { const p = s.pessoas.find(x => x.id === id); if (p) p.batizado = true; }
@@ -185,7 +189,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
     const livre = m => s.pessoas.find(p => p.mulher === m && !p.casado), a = livre(true), b = livre(false);
     if (a && b) { s.noivos = [a.id, b.id]; noivos = [a.nome, b.nome]; }
   }
-  const fim = { tipo, loja, notas, rotina, noivos, pausas, novos, semana: s.semana, presentes, ofertas, contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
+  const fim = { dirigiu: dir ? `${PA.titulo(dir)} ${dir.nome}` : '', consagrado: consagrado && `${PA.titulo(consagrado)} ${consagrado.nome}`, tipo, loja, notas, rotina, noivos, pausas, novos, semana: s.semana, presentes, ofertas, contas, ficaram, sairam, semLugar: povo.semLugar, qualidade, acolhida, louvor, mensagem: n.mensagem, antes };
   s.historico = [...s.historico, { semana: s.semana, presentes, caixa: s.caixa }].slice(-20);
   s.semana++; s.cultos++; s.acoes = 2; s.convites = 0; s.preparo = false;
   return fim;

@@ -10,6 +10,7 @@ import * as E from './etapas.js';
 import * as C from './cantina.js';
 import { CANCOES } from './cancoes.js';
 import * as L from './lojinha.js';
+import * as PA from './pastores.js';
 import { criarTurno } from './turno.js';
 import * as BR from './bairro.js';
 import { criarRua } from './rua.js';
@@ -77,7 +78,7 @@ function placar() {
   }
   const [t] = objetivo(); $('objetivo').textContent = t; $('objetivo').hidden = !t;
 }
-function modo(f) { fase = f; if (f === 'livre') equipeEmCena(); if (f === 'arrumar') tirarGente(); $('nav').hidden = !solto(); navegar(); $('hud').hidden = f === 'inicio' || f === 'louvor' || f === 'mensagem' || f === 'batismo' || f === 'cerimonia' || f === 'imprevisto' || f === 'arrumar' || folhaAtual === 'roupas'; $('inicio').hidden = f !== 'inicio'; placar(); }
+function modo(f) { fase = f; if (f === 'livre') equipeEmCena(); if (f === 'arrumar') tirarGente(); $('nav').hidden = !solto(); navegar(); $('hud').hidden = f === 'inicio' || f === 'louvor' || f === 'mensagem' || f === 'batismo' || f === 'cerimonia' || f === 'assistir' || f === 'consagra' || f === 'imprevisto' || f === 'arrumar' || folhaAtual === 'roupas'; $('inicio').hidden = f !== 'inicio'; placar(); }
 
 // ---------- folhas ----------
 function folha(nome, html, fechar) { folhaAtual = nome; if (nome === 'roupas' && innerWidth < 900) $('hud').hidden = true; aoFechar = fechar || null; const f = $('folha'), topo = f.hidden ? 0 : f.scrollTop; f.innerHTML = html; f.hidden = false; f.scrollTop = f.dataset.n === nome ? topo : 0; f.dataset.n = nome; }
@@ -116,10 +117,12 @@ function equipe() {
   const ordem = [...s.pessoas].sort((a, b) => b.serve - a.serve || a.id - b.id);
   folha('equipe', topo('Equipe') + `<p class="sub">Notas de 1 a 10. Contorno dourado: área que combina com a pessoa. Até ${R.vagasArea(s)} por área. Tarefas livres: ${s.acoes}.</p><div class="lista">` + ordem.map(p => {
     const mx = Math.max(...Object.values(p.q));
-    return `<div class="item"><span><b>${esc(p.nome)}</b><small>${p.serve ? (p.area ? AREAS[p.area].nome + ': ' + AREAS[p.area].efeito[0].toLowerCase() + AREAS[p.area].efeito.slice(1) : p.energia < 60 ? 'Descansando' : 'Sem área. Escolha onde vai servir') + `. Energia ${p.energia}` : 'Frequenta a igreja'}</small></span>${p.serve ? '' : `<button data-f="convidar" data-v="${p.id}" ${s.acoes ? '' : 'disabled'}>Convidar</button>`}
+    return `<div class="item"><span><b>${p.pastor ? PA.titulo(p) + ' ' : ''}${esc(p.nome)}</b><small>${p.pastor ? `Pode dirigir cultos. Já dirigiu ${p.xp || 0}. Energia ${p.energia}` : p.serve ? (p.area ? AREAS[p.area].nome + ': ' + AREAS[p.area].efeito[0].toLowerCase() + AREAS[p.area].efeito.slice(1) : p.energia < 60 ? 'Descansando' : 'Sem área. Escolha onde vai servir') + `. Energia ${p.energia}` : 'Frequenta a igreja'}</small></span>${p.serve ? '' : `<button data-f="convidar" data-v="${p.id}" ${s.acoes ? '' : 'disabled'}>Convidar</button>`}
     <dl class="q">${Object.entries(QUALIDADES).map(([k, n]) => `<div class="${p.q[k] === mx ? 'top' : ''}"><dt>${n}</dt><dd>${p.q[k]}</dd><i style="--v:${p.q[k] * 10}%"></i></div>`).join('')}</dl>
-    ${p.serve ? `<div class="chips">${Object.entries(AREAS).map(([a, d]) => `<button data-f="escalar" data-v="${p.id}:${a}" class="${p.area === a ? 'on' : ''} ${R.notaNa(p, a) >= NOTA_BOA ? 'dom' : ''}">${d.nome}</button>`).join('')}<button data-f="escalar" data-v="${p.id}:" class="${p.area ? '' : 'on'}">Descanso</button></div>` : ''}</div>`; }).join('') + '</div>');
+    ${p.serve && !p.pastor && p.q.ensino >= PA.PEDE.ensino && p.q.carisma >= PA.PEDE.carisma ? (e => `<div class="preco"><button class="leve largo" data-f="preparar" data-v="${p.id}" ${e ? 'disabled' : ''}>Preparar para pastorear (${p.preparo || 0} de ${PA.ETAPAS})</button>${e ? `<small>${e}</small>` : ''}</div>`)(PA.podePreparar(s, p)) : ''}
+    ${p.serve && !p.pastor ? `<div class="chips">${Object.entries(AREAS).map(([a, d]) => `<button data-f="escalar" data-v="${p.id}:${a}" class="${p.area === a ? 'on' : ''} ${R.notaNa(p, a) >= NOTA_BOA ? 'dom' : ''}">${d.nome}</button>`).join('')}<button data-f="escalar" data-v="${p.id}:" class="${p.area ? '' : 'on'}">Descanso</button></div>` : ''}</div>`; }).join('') + '</div>');
 }
+F.preparar = id => { const e = PA.preparar(s, +id); if (e) return aviso(e); const p = s.pessoas.find(x => x.id === +id); Som.fx.bom(); aviso(p.preparo >= PA.ETAPAS ? `${p.nome} está ${p.mulher ? 'pronta' : 'pronto'}! Faça o culto de consagração.` : `Estudo e conversa com ${p.nome}: ${p.preparo} de ${PA.ETAPAS}.`); equipe(); placar(); salvar(); };
 F.convidar = id => { const e = R.convidarParaServir(s, +id); if (e) return aviso(e); Som.fx.bom(); aviso(s.pessoas.find(p => p.id === +id).nome + ' aceitou servir! Agora escolha a área.'); equipe(); salvar(); };
 F.escalar = v => { setTimeout(() => { placar(); if (fase === 'livre') equipeEmCena(); }); const [id, a] = v.split(':'), e = R.escalar(s, +id, a); if (e) return aviso(e); Som.fx.toque(); equipe(); salvar(); };
 
@@ -279,7 +282,7 @@ function passoEquipe(dt) { const g = heroi.g.position; for (const p of gente) { 
 function etiqueta() {
   let m = null, d = 2.8; if ((fase === 'livre' || fase === 'acolhida' || fase === 'cantina') && !folhaAtual) for (const p of [...gente, ...(turno?.pes || [])]) if (p.quem && !p.chega) { const q = p.g.position.distanceTo(heroi.g.position); if (q < d) { d = q; m = p; } }
   const e = $('etiqueta'); if (m) { proj.copy(m.g.position).setY(m.g.position.y + 1.95).project(camera); if (proj.z > 1 || Math.abs(proj.x) > 1) m = null; } e.hidden = !m; if (!m) return;
-  const t = `${m.quem.nome} · ${AREAS[m.quem.area]?.nome || (m.quem.energia < 60 ? 'Descansando' : 'Sem área')}`; if (e.textContent !== t) e.textContent = t; const w = e.offsetWidth / 2 + 8; e.style.translate = `calc(${Math.min(innerWidth - w, Math.max(w, (proj.x + 1) / 2 * innerWidth))}px - 50%) ${Math.max($('hud').getBoundingClientRect().bottom + 6, (1 - proj.y) / 2 * innerHeight)}px`;
+  const t = m.quem.pastor ? `${PA.titulo(m.quem)} ${m.quem.nome}` : `${m.quem.nome} · ${AREAS[m.quem.area]?.nome || (m.quem.energia < 60 ? 'Descansando' : 'Sem área')}`; if (e.textContent !== t) e.textContent = t; const w = e.offsetWidth / 2 + 8; e.style.translate = `calc(${Math.min(innerWidth - w, Math.max(w, (proj.x + 1) / 2 * innerWidth))}px - 50%) ${Math.max($('hud').getBoundingClientRect().bottom + 6, (1 - proj.y) / 2 * innerHeight)}px`;
 }
 
 // ---------- culto ----------
@@ -287,15 +290,18 @@ function escolherCulto() {
   if (s.cansaco >= 95) return aviso('Você está exausto. Use uma tarefa para descansar.');
   if (!s.cultos) return comecarCulto('celebracao');
   const l = Object.entries(CULTOS).map(([id, c]) => ({ id, c, e: R.podeCulto(s, id) })).sort((a, b) => !!a.e - !!b.e);
-  folha('cultos', topo('Qual culto hoje?') + (s.seguidos.n >= 2 ? `<p class="sub">Vocês fizeram ${CULTOS[s.seguidos.tipo].nome.toLowerCase()} ${s.seguidos.n} vezes seguidas. Variar mantém a comunhão viva.</p>` : '') + `<div class="lista">${l.map(({ id, c, e }) => `<div class="item"><span><b>${c.nome}</b><small>${e || (id === 'casamento' ? nomes(s.noivos).join(' e ') + ' vão se casar.' : c.sobre)}</small></span><button data-f="culto" data-v="${id}" ${e ? 'disabled' : ''}>Fazer</button></div>`).join('')}</div>`);
+  const px = PA.auxiliares(s), dir = px.find(p => p.id === quemDirige) || null; if (!dir) quemDirige = 0;
+  const quem_ = px.length ? `<h3>Quem dirige?</h3><div class="chips"><button data-f="dirige" data-v="0" class="${dir ? '' : 'on'}">Eu</button>${px.map(p => `<button data-f="dirige" data-v="${p.id}" class="${dir === p ? 'on' : ''}" ${p.energia < PA.CANSA ? 'disabled' : ''}>${PA.titulo(p)} ${esc(p.nome)}${p.energia < PA.CANSA ? ' (descansando)' : ''}</button>`).join('')}</div><p class="sub">${dir ? 'Você assiste e descansa. O resultado depende das notas e da experiência de quem dirige.' : 'Você conduz cada parte do culto.'}</p>` : ''; if (dir) for (const x of l) x.e ||= PA.podeDirigir(s, dir, x.id);
+  folha('cultos', topo('Qual culto hoje?') + quem_ + (s.seguidos.n >= 2 ? `<p class="sub">Vocês fizeram ${CULTOS[s.seguidos.tipo].nome.toLowerCase()} ${s.seguidos.n} vezes seguidas. Variar mantém a comunhão viva.</p>` : '') + `<div class="lista">${l.map(({ id, c, e }) => `<div class="item"><span><b>${c.nome}</b><small>${e || (id === 'casamento' ? nomes(s.noivos).join(' e ') + ' vão se casar.' : c.sobre)}</small></span><button data-f="culto" data-v="${id}" ${e ? 'disabled' : ''}>Fazer</button></div>`).join('')}</div>`);
 }
 const nomes = ids => ids.map(i => esc(s.pessoas.find(p => p.id === i)?.nome || ''));
-F.culto = id => { if (!R.podeCulto(s, id)) comecarCulto(id); };
+let quemDirige = 0; F.dirige = id => { quemDirige = +id; Som.fx.toque(); escolherCulto(); };
+F.culto = id => { const d = PA.auxiliares(s).find(p => p.id === quemDirige); if (!R.podeCulto(s, id) && !(d && PA.podeDirigir(s, d, id))) comecarCulto(id, d); };
 // cada tipo de culto é uma lista de etapas
-const ETAPAS = { acolhida: comecarAcolhida, louvor: comecarLouvor, mensagem: () => comecarMensagem(0), oracao: () => comecarVisita('oracao'), ceia: () => comecarVisita('ceia'), batismo: comecarBatismo, cerimonia: comecarCerimonia };
+const ETAPAS = { acolhida: comecarAcolhida, louvor: comecarLouvor, mensagem: () => comecarMensagem(0), oracao: () => comecarVisita('oracao'), ceia: () => comecarVisita('ceia'), batismo: comecarBatismo, cerimonia: comecarCerimonia, consagra: comecarConsagra, assistir: comecarAssistir };
 function seguir_() {
   const c = culto, e = c.etapas[0];
-  if (e && c.feitas === 1 && !c.viuImprevisto) { c.viuImprevisto = true; const i = R.sortearImprevisto(s); if (i) return mostrarImprevisto(i); }
+  if (e && c.feitas === 1 && !c.viuImprevisto && !c.dir) { c.viuImprevisto = true; const i = R.sortearImprevisto(s); if (i) return mostrarImprevisto(i); }
   c.feitas++; c.etapas.shift(); e ? ETAPAS[e]() : encerrar();
 }
 function mostrarImprevisto(i) {
@@ -304,10 +310,10 @@ function mostrarImprevisto(i) {
 }
 F.resolver = k => { const o = culto.imp.op[k]; if (culto.n.imprevisto !== undefined) return; culto.n.imprevisto = o.v; o.v >= .6 ? Som.fx.bom() : Som.fx.ruim(); folha('resolvido', topo(o.v >= .6 ? 'Resolvido' : 'Não foi o melhor caminho', false) + `<p>${o.r}</p><div class="botoes"><button class="forte grande" data-f="continuar">Continuar o culto</button></div>`); };
 F.continuar = () => { M.clima(CULTOS[culto.tipo].luz); seguir_(); };
-function comecarCulto(tipo) {
+function comecarCulto(tipo, dir = null) {
   fechar(); tirarGente(); const P = M.plantaAtual(), povo = R.chamarPovo(s, Math.random, tipo), tot = R.totais(s);
   const C = CULTOS[tipo], temas = R.sortearTemas(s, tipo); M.clima(C.luz);
-  culto = { tipo, etapas: [...C.etapas], feitas: 0, povo, tot, t: 0, fila: [], saudados: 0, auto: 0, temas, n: { acolhida: 0, louvor: 0, ...(C.temas ? { mensagem: 0 } : {}) } };
+  culto = { tipo, dir, etapas: dir ? ['assistir'] : [...C.etapas], feitas: 0, povo, tot, t: 0, fila: [], saudados: 0, auto: 0, temas, n: { acolhida: 0, louvor: 0, ...(C.temas ? { mensagem: 0 } : {}) } };
   const inst = s.itens.filter(i => ITENS[i.t].instrumento).sort((a, b) => ITENS[b.t].louvor - ITENS[a.t].louvor).slice(0, povo.musicos);
   const lugares = s.itens.filter(i => ITENS[i.t].lugar).sort((a, b) => a.z - b.z + (Math.random() - .5) * 1.5);
   const equipe = R.naArea(s, 'louvor').sort((a, b) => b.q.instrumento - a.q.instrumento);
@@ -316,12 +322,12 @@ function comecarCulto(tipo) {
   const fica = (p, k, mais) => { const b = posto(p, k, usados); if (b) { gente.push(Object.assign(b, mais)); } return b; };
   equipe.slice(inst.length).forEach((p, k) => fica(p, k, { canta: true }));
   const rec = R.naArea(s, 'recepcao'); rec.forEach((p, k) => { gente.push(Object.assign(criar(apDe(p), k % 2 ? 1.5 : -1.5, P.z - 1.3 - (k >> 1) * .8, k % 2 ? 2.2 : -2.2), { recebe: true, quem: p })); usados.push([gente.at(-1).g.position.x, gente.at(-1).g.position.z]); });
-  const outros = s.pessoas.filter(p => p.serve && p.area !== 'louvor' && p.area !== 'recepcao' && p.area !== 'midia'); R.naArea(s, 'midia').forEach((p, k) => fica(p, k)); const nReg = Math.max(0, povo.regulares - povo.emPe); outros.splice(nReg).forEach((p, k) => fica(p, k)); // ninguém que serve fica de fora
+  const outros = s.pessoas.filter(p => p.serve && p !== dir && p.area !== 'louvor' && p.area !== 'recepcao' && p.area !== 'midia'); R.naArea(s, 'midia').forEach((p, k) => fica(p, k)); const nReg = Math.max(0, povo.regulares - povo.emPe); outros.splice(nReg).forEach((p, k) => fica(p, k)); // ninguém que serve fica de fora
   for (let k = 0; k < nReg + povo.visitantes; k++) { const vis = k >= nReg; culto.fila.push({ ap: !vis && outros[k] ? apDe(outros[k]) : aparencia(), quem: vis ? null : outros[k], vis, lugar: lugares[k] }); }
   culto.fila.sort((a, b) => Math.round((a.lugar.z - b.lugar.z) / .4) || Math.abs(b.lugar.x) - Math.abs(a.lugar.x)); culto.total = culto.fila.length; culto.passo = Math.min(2, 30 / Math.max(1, culto.total));
-  if (C.etapas[0] !== 'acolhida') { // vigília: todos já estão no lugar
+  if (dir || C.etapas[0] !== 'acolhida') { // vigília: todos já estão no lugar
     for (const f of culto.fila) { const a = f.lugar, p = criar(f.ap, a.x, a.z, -a.r * Math.PI / 2); Object.assign(p, { vis: f.vis, quem: f.quem, sentar: a, giro: p.g.rotation.y, modo: 'sentado' }); gente.push(p); } culto.fila = [];
-    gente.forEach(p => { if (p.toca || p.posto) p.modo = 'orar'; }); }
+    if (!dir) gente.forEach(p => { if (p.toca || p.posto) p.modo = 'orar'; }); }
   seguir_();
 }
 function comecarAcolhida() {
@@ -395,6 +401,25 @@ function telaBatismo() {
   q.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); b.pegar(); } }; q.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') solta(); };
 }
 
+// ---------- outro pastor dirige: você assiste ----------
+function comecarAssistir() {
+  const c = culto, P = M.plantaAtual(), p = c.dir; modo('assistir'); sentar(); c.n = { ...PA.notas(s, p, CULTOS[c.tipo].pesos), dirigiu: p.id }; if (c.tipo === 'batismo') c.n.batizados = R.paraBatizar(s).slice(0, 3).map(x => x.id);
+  c.pastor = criar(apDe(p), P.prega.x, P.prega.z, Math.PI); c.pastor.quem = p; c.pastor.posto = true; c.pastor.modo = 'pregar'; gente.push(c.pastor); ir(P.x - .8, P.z - 1.6); heroi.g.rotation.y = .5; M.telas(CULTOS[c.tipo].nome);
+  folha('assistir', topo(`${PA.titulo(p)} ${esc(p.nome)} dirige hoje`, false) + `<p>Você acompanha do fundo da igreja e descansa um pouco.</p><div class="botoes"><button class="forte grande" data-f="resultado">Ver o resultado</button></div>`); c.t = 0; c.ditos = 0;
+}
+function passoAssistir(dt) { const c = culto; c.t += dt; if (c.t > 1.5 + c.ditos * 2 && c.ditos < 4) { const l = gente.filter(p => p.sentar), p = l[(c.ditos * 3 + 1) % Math.max(1, l.length)]; if (p) balao(p, ['Amém', 'Que palavra boa', 'Glória a Deus', 'É verdade'][c.ditos]); c.ditos++; } }
+F.resultado = () => { if (culto?.dir && fase === 'assistir') seguir_(); };
+
+// ---------- consagração ----------
+function comecarConsagra() {
+  modo('consagra'); sentar(); const P = M.plantaAtual(), q = PA.pronto(s), z = P.palcoZ - .75; M.telas('Consagração'); culto.cons = q;
+  let b = gente.find(p => p.quem === q); if (!b) gente.push(b = criar(apDe(q), 0, z)); b.sentar = null; b.toca = false; b.posto = true; b.g.position.set(-.45, M.altura(z), z); b.g.rotation.y = -Math.PI / 2; b.modo = 'parado'; culto.bcons = b; ir(.45, z); heroi.g.rotation.y = Math.PI / 2;
+  const op = PA.CONSELHOS.map((o, i) => i).sort(() => Math.random() - .5); folha('consagra', topo(`Consagração de ${esc(q.nome)}`, false) + `<p>A igreja está de pé. Que palavra você deixa antes da oração?</p><div class="opcoes">${op.map(i => `<button data-f="aconselhar" data-v="${i}">${PA.CONSELHOS[i].t}</button>`).join('')}</div>`);
+  gente.forEach(p => { if (p.sentar) p.modo = 'louvar'; });
+}
+F.aconselhar = i => { const o = PA.CONSELHOS[i], q = culto.cons; if (culto.n.especial !== undefined) return; culto.n.especial = o.v; o.v > .6 ? Som.fx.festa() : Som.fx.ruim(); heroi.modo = culto.bcons.modo = 'orar'; gente.forEach(p => { if (p.sentar) p.modo = 'orar'; }); M.telas(`${PA.titulo(q)} ${q.nome}`); folha('consagrado', topo(`${PA.titulo(q)} ${esc(q.nome)}`, false) + `<p>${o.r} Vocês oram juntos.</p><div class="botoes"><button class="forte grande" data-f="amem">Amém</button></div>`); };
+F.amem = () => { if (fase === 'consagra') seguir_(); };
+
 // ---------- casamento ----------
 function comecarCerimonia() {
   modo('cerimonia'); sentar(); const P = M.plantaAtual(), [a, b] = s.noivos.map(i => s.pessoas.find(p => p.id === i)); M.telas(`${a.nome} e ${b.nome}`); ir(0, P.palcoZ - .35); heroi.g.rotation.y = Math.PI;
@@ -428,8 +453,8 @@ function encerrar() {
   const pronta = R.metaCumprida(s); gente.forEach(p => { if (p.modo === 'sentado') p.modo = 'sentado'; }); heroi.modo = 'orar';
   const f = R.fecharCulto(s, culto.povo, culto.n); fase = 'fim'; vitrineNova(); salvar(); Som.fx.festa(); M.telas(s.igreja);
   const n = v => ['Precisa melhorar', 'Bom', 'Muito bom'][v < .45 ? 0 : v < .75 ? 1 : 2], dif = (a, b) => b + (b - a ? ` (${b > a ? '+' : '−'}${Math.abs(b - a)})` : '');
-  const caros = Object.keys(f.loja.caros), notas = [caros.length && `Acharam caro: ${caros.map(L.falar).join(', ')}.`, f.loja.n && `Na loja: ${L.resumo(f.loja)}.${f.loja.modelo ? ' O modelo que você vestiu chamou atenção.' : ''}${f.loja.acabou.length ? ` Para repor: ${f.loja.acabou.map(L.falar).join(', ')}.` : ''}`, f.tipo === 'batismo' && `${culto.n.batizados.length} pessoas foram batizadas.`, f.tipo === 'casamento' && 'O bairro inteiro comentou a festa.', f.noivos && `${f.noivos.join(' e ')} querem se casar na igreja!`, f.rotina && 'O mesmo culto várias semanas seguidas esfriou um pouco a comunhão.', f.ficaram && `${f.ficaram} ${f.ficaram > 1 ? 'visitantes decidiram' : 'visitante decidiu'} ficar.`, f.novos.length && `Conheça na Equipe: ${f.novos.join(', ')}.`, f.semLugar && `${f.semLugar} ${f.semLugar > 1 ? 'pessoas ficaram' : 'pessoa ficou'} sem lugar.`, f.pausas.length && `${f.pausas.join(', ')} pediu uma pausa para descansar.`, f.sairam && 'Uma pessoa se afastou. Cuide da comunhão e do seu cansaço.', s.caixa < 0 && 'O caixa está negativo. Um bazar pode ajudar.', !pronta && R.metaCumprida(s) && (R.proximo(s) ? 'A igreja está pronta para um espaço maior. Abra o Mapa!' : 'Você chegou ao fim deste protótipo. Parabéns!')].filter(Boolean);
-  folha('fim', topo(`${CULTOS[f.tipo].nome}, semana ${f.semana}`, false) + `<div class="res"><span>Presentes</span><b>${f.presentes}</b>${Object.keys(CULTOS[f.tipo].pesos).map(k => `<span>${{ acolhida: 'Acolhida', louvor: 'Louvor', mensagem: 'Mensagem', especial: { oracao: 'Oração', ceia: 'Ceia', batismo: 'Batismo', casamento: 'Cerimônia' }[f.tipo] }[k]}</span><b>${n(f.notas[k])}</b>`).join('')}<span class="total">Ofertas</span><b class="total">${rs(f.ofertas)}</b>${L.temLojinha(s) ? `<span>Loja da igreja</span><b>${rs(f.loja.valor)}</b>` : ''}<span>Contas da semana</span><b>${rs(-f.contas)}</b><span>Comunhão</span><b>${dif(f.antes.comunhao, s.comunhao)}</b><span>Confiança</span><b>${dif(f.antes.confianca, s.confianca)}</b><span>Cansaço</span><b>${dif(f.antes.cansaco, s.cansaco)}</b></div>${notas.map(t => `<p>${esc(t)}</p>`).join('')}<div class="botoes"><button class="forte grande" data-f="semana">Começar a semana ${s.semana}</button></div>`);
+  const caros = Object.keys(f.loja.caros), notas = [f.dirigiu && `${f.dirigiu} dirigiu o culto e ganhou experiência. Você descansou.`, f.consagrado && `${f.consagrado} já pode dirigir cultos.`, caros.length && `Acharam caro: ${caros.map(L.falar).join(', ')}.`, f.loja.n && `Na loja: ${L.resumo(f.loja)}.${f.loja.modelo ? ' O modelo que você vestiu chamou atenção.' : ''}${f.loja.acabou.length ? ` Para repor: ${f.loja.acabou.map(L.falar).join(', ')}.` : ''}`, f.tipo === 'batismo' && `${culto.n.batizados.length} pessoas foram batizadas.`, f.tipo === 'casamento' && 'O bairro inteiro comentou a festa.', f.noivos && `${f.noivos.join(' e ')} querem se casar na igreja!`, f.rotina && 'O mesmo culto várias semanas seguidas esfriou um pouco a comunhão.', f.ficaram && `${f.ficaram} ${f.ficaram > 1 ? 'visitantes decidiram' : 'visitante decidiu'} ficar.`, f.novos.length && `Conheça na Equipe: ${f.novos.join(', ')}.`, f.semLugar && `${f.semLugar} ${f.semLugar > 1 ? 'pessoas ficaram' : 'pessoa ficou'} sem lugar.`, f.pausas.length && `${f.pausas.join(', ')} pediu uma pausa para descansar.`, f.sairam && 'Uma pessoa se afastou. Cuide da comunhão e do seu cansaço.', s.caixa < 0 && 'O caixa está negativo. Um bazar pode ajudar.', !pronta && R.metaCumprida(s) && (R.proximo(s) ? 'A igreja está pronta para um espaço maior. Abra o Mapa!' : 'Você chegou ao fim deste protótipo. Parabéns!')].filter(Boolean);
+  folha('fim', topo(`${CULTOS[f.tipo].nome}, semana ${f.semana}`, false) + `<div class="res"><span>Presentes</span><b>${f.presentes}</b>${Object.keys(CULTOS[f.tipo].pesos).map(k => `<span>${{ acolhida: 'Acolhida', louvor: 'Louvor', mensagem: 'Mensagem', especial: { oracao: 'Oração', ceia: 'Ceia', batismo: 'Batismo', casamento: 'Cerimônia', consagracao: 'Consagração' }[f.tipo] }[k]}</span><b>${n(f.notas[k])}</b>`).join('')}<span class="total">Ofertas</span><b class="total">${rs(f.ofertas)}</b>${L.temLojinha(s) ? `<span>Loja da igreja</span><b>${rs(f.loja.valor)}</b>` : ''}<span>Contas da semana</span><b>${rs(-f.contas)}</b><span>Comunhão</span><b>${dif(f.antes.comunhao, s.comunhao)}</b><span>Confiança</span><b>${dif(f.antes.confianca, s.confianca)}</b><span>Cansaço</span><b>${dif(f.antes.cansaco, s.cansaco)}</b></div>${notas.map(t => `<p>${esc(t)}</p>`).join('')}<div class="botoes"><button class="forte grande" data-f="semana">Começar a semana ${s.semana}</button></div>`);
 }
 F.semana = () => { M.clima(); gente.forEach(p => p.some()); gente = []; culto = null; heroi.modo = 'parado'; ir(0, M.plantaAtual().palcoZ + 1.2); heroi.g.rotation.y = 0; cam.yaw = 0; modo('livre'); fechar(); salvar(); };
 
@@ -506,6 +531,8 @@ function filmar(dt, t, salto) {
   else if (fase === 'inicio') { const a = calmo ? .5 : Math.sin(t * .12) * .55 + .2; qp.set(Math.sin(a) * 3.2, 2.5, P.z - .7); ql.set(0, 1, -P.z + 2.4); }
   else if (fase === 'arrumar') { const d = Math.max((P.z * 2 + 1) * .95, (P.x * 2 + 1) / estreito * .98); qp.set(0, d * .93, d * .42); ql.set(0, 0, .2); }
   else if (fase === 'louvor') { qp.set((calmo ? .6 : Math.sin(t * .25)) * 2.2, vertical ? 2.35 : 2.9, P.palcoZ + (vertical ? 7.6 : 6)); ql.set(0, 1, P.palcoZ - .8); }
+  else if (fase === 'consagra') { qp.set(.5, 2.2, P.palcoZ + 2.6); ql.set(0, 1.0, P.palcoZ - .7); }
+  else if (fase === 'assistir') { const k = Math.floor((culto?.t || 0) / 5) % 2; qp.set(k ? -1.5 : 1.5, k ? 2.6 : 2.9, P.pulpito.z + (k ? 4 : 6.8)); ql.set(0, k ? 1.15 : .9, P.pulpito.z); }
   else if (fase === 'batismo') { qp.set(.9, 3.5, P.palcoZ + 3.1); ql.set(-.05, .6, P.palcoZ + .5); }
   else if (fase === 'cerimonia') { const longe = culto?.cas?.k < 2; qp.set(longe ? .9 : 0, longe ? 3.4 : 2.9, P.palcoZ + (longe ? 6.4 : 3.9)); ql.set(0, .95, P.palcoZ + .3); }
   else if (fase === 'imprevisto') { qp.set(2.4, 3.2, -P.z + 1); ql.set(0, .7, P.palcoZ + 2.8); }
@@ -532,7 +559,7 @@ let ult = performance.now();
 function quadro(agora) {
   requestAnimationFrame(quadro); const real = (agora - ult) / 1000, dt = Math.min(.05, Math.max(0, real)), t = agora / 1000; ult = agora;
   if (heroi && fase !== 'inicio') {
-    if (solto() || fase === 'acolhida' || (fase === 'visita' && culto.visita.ocupado <= 0)) andar(dt); if (fase === 'visita') passoVisita(dt, t); if (culto?.bat) { culto.bat.passo(dt, t); const b = $('nivel'); if (b) b.style.width = culto.bat.nivel * 100 + '%'; } if (culto?.cas) passoCerimonia(dt, t); if (fase === 'acolhida') passoAcolhida(dt); if (fase === 'louvor') passoLouvor();
+    if (solto() || fase === 'acolhida' || (fase === 'visita' && culto.visita.ocupado <= 0)) andar(dt); if (fase === 'visita') passoVisita(dt, t); if (culto?.bat) { culto.bat.passo(dt, t); const b = $('nivel'); if (b) b.style.width = culto.bat.nivel * 100 + '%'; } if (culto?.cas) passoCerimonia(dt, t); if (fase === 'acolhida') passoAcolhida(dt); if (fase === 'louvor') passoLouvor(); if (fase === 'assistir') passoAssistir(dt);
     if (fase === 'cantina' && !folhaAtual) { turno.passo(dt * (window.__jogo?.pressa || 1)); const k = Math.floor(turno.E.t); if (turno.E.aberto && k !== turno.seg) { turno.seg = k; placar(); } }
     if (rua) rua.passo(folhaAtual ? 0 : dt, t);
     const c = contexto(); if (c?.[0] !== ctx?.[0] || !c !== $('acao').hidden) { $('acao').hidden = !c; if (c) $('acao').textContent = c[0]; } ctx = c;

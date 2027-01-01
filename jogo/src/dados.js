@@ -104,6 +104,7 @@ export const CULTOS = {
   ceia:       { nome: 'Santa Ceia', sobre: 'Sirva o pão e o cálice, de fileira em fileira.', etapas: ['acolhida', 'louvor', 'ceia'], pesos: { acolhida: .2, louvor: .3, especial: .5 }, comunhao: 5, espera: 4, musica: 'calma' },
   batismo:    { nome: 'Culto de batismo', sobre: 'Batize quem decidiu seguir a Jesus.', etapas: ['acolhida', 'batismo', 'louvor'], pesos: { acolhida: .2, louvor: .25, especial: .55 }, visitas: 1, comunhao: 7, confianca: 3, musica: 'hino' },
   casamento:  { nome: 'Casamento', sobre: 'Conduza a cerimônia na ordem certa.', etapas: ['acolhida', 'cerimonia'], pesos: { acolhida: .3, especial: .7 }, visitas: 3, comunhao: 3, confianca: 7, oferta: .6 },
+  consagracao: { nome: 'Culto de consagração', sobre: 'Consagre um pastor auxiliar.', etapas: ['acolhida', 'louvor', 'consagra'], pesos: { acolhida: .25, louvor: .3, especial: .45 }, visitas: 1, comunhao: 6, confianca: 6, musica: 'hino' },
 };
 
 // notas: em que tempo (batida) cada toque acontece, contando depois da entrada
