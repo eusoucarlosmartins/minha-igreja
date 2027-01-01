@@ -122,20 +122,21 @@ function lojinha() {
 // preço com botões de menos e mais
 const precinho = (f, id, v, base, [a, b], diz) => `<div class="preco"><button class="leve" data-f="${f}" data-v="${id}|-1" aria-label="Diminuir o preço" ${v <= a ? 'disabled' : ''}>−</button><b>${rs(v)}</b><button class="leve" data-f="${f}" data-v="${id}|1" aria-label="Aumentar o preço" ${v >= b ? 'disabled' : ''}>+</button><small>${diz}</small></div>`;
 F.precoLoja = x => { const [id, k] = x.split('|'); L.mudarPreco(s, id, +k); Som.fx.toque(); lojinha(); salvar(); };
-F.precoCantina = x => { const [t, k] = x.split('|'); C.mudarPreco(s.cantina, t, +k); Som.fx.toque(); pedir(); salvar(); };
+F.precoCantina = x => { if (turno?.E.aberto) return aviso('O preço muda só com a cantina fechada.'); const [t, k] = x.split('|'); C.mudarPreco(s.cantina, t, +k); Som.fx.toque(); pedir(); salvar(); };
 F.lote = id => { const e = L.comprarLote(s, id); if (e) return aviso(e); Som.fx.compra(); vitrineNova(); lojinha(); placar(); salvar(); };
 
 F.comprar = t => { const pj = R.podeProjeto(s, t); if (pj) return aviso(pj); const v = R.acharVaga(s, t); if (!v) return aviso('Não há espaço livre. Arrume a sala ou mude de lugar.'); fechar(); posicionar(v, true); };
 
 function equipe() {
   const ordem = [...s.pessoas].sort((a, b) => b.serve - a.serve || a.id - b.id);
-  folha('equipe', topo('Equipe') + `<p class="sub">Notas de 1 a 10. Contorno dourado: área que combina com a pessoa. Até ${R.vagasArea(s)} por área. Tarefas livres: ${s.acoes}.</p><div class="lista">` + ordem.map(p => {
+  folha('equipe', topo('Equipe') + `<p class="sub">Notas de 1 a 10. Contorno dourado: área que combina com a pessoa. Até ${R.vagasArea(s)} por área. Tarefas livres: ${s.acoes}.</p>${s.cultos >= 4 && !PA.auxiliares(s).length ? `<p class="sub">Pastor auxiliar: prepare quem serve, foi batizado e tem Ensino ${PA.PEDE.ensino} e Carisma ${PA.PEDE.carisma} ou mais.</p>` : ''}<div class="lista">` + ordem.map(p => {
     const mx = Math.max(...Object.values(p.q));
     return `<div class="item"><span><b>${p.pastor ? PA.titulo(p) + ' ' : ''}${esc(p.nome)}</b><small>${p.pastor ? `Pode dirigir cultos. Já dirigiu ${p.xp || 0}. Energia ${p.energia}` : p.serve ? (p.area ? AREAS[p.area].nome + ': ' + AREAS[p.area].efeito[0].toLowerCase() + AREAS[p.area].efeito.slice(1) : p.energia < 60 ? 'Descansando' : 'Sem área. Escolha onde vai servir') + `. Energia ${p.energia}` : 'Frequenta a igreja'}</small></span>${p.serve ? '' : `<button data-f="convidar" data-v="${p.id}" ${s.acoes ? '' : 'disabled'}>Convidar</button>`}
     <dl class="q">${Object.entries(QUALIDADES).map(([k, n]) => `<div class="${p.q[k] === mx ? 'top' : ''}"><dt>${n}</dt><dd>${p.q[k]}</dd><i style="--v:${p.q[k] * 10}%"></i></div>`).join('')}</dl>
-    ${p.serve && !p.pastor && p.q.ensino >= PA.PEDE.ensino && p.q.carisma >= PA.PEDE.carisma ? (e => `<div class="preco"><button class="leve largo" data-f="preparar" data-v="${p.id}" ${e ? 'disabled' : ''}>Preparar para pastorear (${p.preparo || 0} de ${PA.ETAPAS})</button>${e ? `<small>${e}</small>` : ''}</div>`)(PA.podePreparar(s, p)) : ''}
+    ${p.serve && !p.pastor && p.q.ensino >= PA.PEDE.ensino && p.q.carisma >= PA.PEDE.carisma ? (e => `<div class="preco"><button class="leve largo" data-f="preparar" data-v="${p.id}" ${e ? 'disabled' : ''}>Preparar para pastorear (${p.preparo || 0} de ${PA.ETAPAS})</button>${p.preparo ? `<button class="leve" data-f="pararPreparo" data-v="${p.id}">Parar</button>` : ''}${e ? `<small>${e}</small>` : ''}</div>`)(PA.podePreparar(s, p)) : ''}
     ${p.serve && !p.pastor ? `<div class="chips">${Object.entries(AREAS).map(([a, d]) => `<button data-f="escalar" data-v="${p.id}:${a}" class="${p.area === a ? 'on' : ''} ${R.notaNa(p, a) >= NOTA_BOA ? 'dom' : ''}">${d.nome}</button>`).join('')}<button data-f="escalar" data-v="${p.id}:" class="${p.area ? '' : 'on'}">Descanso</button></div>` : ''}</div>`; }).join('') + '</div>');
 }
+F.pararPreparo = id => { PA.parar(s, +id); Som.fx.toque(); equipe(); salvar(); };
 F.preparar = id => { const e = PA.preparar(s, +id); if (e) return aviso(e); const p = s.pessoas.find(x => x.id === +id); Som.fx.bom(); aviso(p.preparo >= PA.ETAPAS ? `${p.nome} está ${p.mulher ? 'pronta' : 'pronto'}! Faça o culto de consagração.` : `Estudo e conversa com ${p.nome}: ${p.preparo} de ${PA.ETAPAS}.`); equipe(); placar(); salvar(); };
 F.convidar = id => { const e = R.convidarParaServir(s, +id); if (e) return aviso(e); Som.fx.bom(); aviso(s.pessoas.find(p => p.id === +id).nome + ' aceitou servir! Agora escolha a área.'); equipe(); salvar(); };
 F.escalar = v => { setTimeout(() => { placar(); if (fase === 'livre') equipeEmCena(); }); const [id, a] = v.split(':'), e = R.escalar(s, +id, a); if (e) return aviso(e); Som.fx.toque(); equipe(); salvar(); };
@@ -168,7 +169,8 @@ F.comprarRoupa = id => { if (s.caixa < ROUPAS[id].preco) return; s.caixa -= ROUP
 // o site tem um arquivo com o número da versão no ar; se for outro, oferece atualizar num momento calmo
 const VERSAO = typeof __VERSAO__ === 'undefined' ? 'de teste' : __VERSAO__; let outraVersao = ''; const jaAvisou = v => { try { const [a, t] = (localStorage.getItem('casa-cheia-aviso') || '').split('|'); return a === v && Date.now() - t < 864e5; } catch { return true; } };
 let mexeu = false; for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { mexeu = true; }, { once: true, capture: true });
-async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; outraVersao = /^\d+\.\d+\.\d+$/.test(v) && v !== VERSAO ? v : ''; if (outraVersao && !mexeu && performance.now() < 2e4 && sessionStorage.getItem('casa-cheia-foi') !== outraVersao) { sessionStorage.setItem('casa-cheia-foi', outraVersao); F.atualizar(); } } catch {} } // recém-aberto e sem nenhum toque: atualiza sozinho, uma vez só
+const nova = (a, b) => { if (!/^\d/.test(b)) return true; const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) if (+x[i] !== +y[i]) return +x[i] > +y[i]; return false; }; // uma versão mais antiga nunca é oferecida
+async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; outraVersao = /^\d+\.\d+\.\d+$/.test(v) && nova(v, VERSAO) ? v : ''; if (outraVersao && !mexeu && performance.now() < 2e4 && sessionStorage.getItem('casa-cheia-foi') !== outraVersao) { sessionStorage.setItem('casa-cheia-foi', outraVersao); F.atualizar(); } } catch {} } // recém-aberto e sem nenhum toque: atualiza sozinho, uma vez só
 setInterval(() => { if (!outraVersao || performance.now() < 2e4 || jaAvisou(outraVersao) || fase !== 'livre' || folhaAtual || document.hidden) return; try { localStorage.setItem('casa-cheia-aviso', outraVersao + '|' + Date.now()); } catch {} folha('versao', topo('Saiu uma versão nova') + '<p>Atualize para ver as novidades. Seu progresso continua.</p><div class="botoes"><button class="leve" data-f="fechar">Depois</button><button class="forte" data-f="atualizar">Atualizar</button></div>'); }, 2000);
 setInterval(verVersao, 9e5); addEventListener('visibilitychange', () => { if (!document.hidden) verVersao(); }); verVersao();
 F.atualizar = () => { if (s) salvar(); location.replace(location.pathname + '?v=' + outraVersao); };
@@ -184,7 +186,8 @@ function marca() {
 F.palavras = () => { const l = TA.aprendidas(s); folha('palavras', topo('Palavras aprendidas') + `<p class="sub">${l.length} de ${TA.TOTAL}. Talentos: ${s.talentos}. Cada passagem nova vale ${TA.NOVA} talentos.</p>` + (l.length ? l.map(([r, , x, f]) => `<blockquote class="biblia"><b>${r}</b><p>${x}</p><small>Fala sobre ${f}.</small></blockquote>`).join('') : '<p>As passagens lidas nos cultos ficam guardadas aqui.</p>')); };
 F.marca = () => { rasc = { ...(MA.valida(s.marca) || MA.PADRAO) }; marca(); };
 F.marcar = x => { const [k, v] = x.split('|'); rasc[k] = v; Som.fx.toque(); marca(); };
-const trocarMarca = m => { s.marca = m; vestirMarca(); if (fase === 'livre') { M.montarSala(s); M.telas(s.igreja); } vitrineNova(); if (s.roupa === 'cIgreja') heroi.montar(ROUPAS.cIgreja); salvar(); fechar(); Som.fx.festa(); };
+const novaRua = () => criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) pracaNova(novo); placar(); salvar(); } });
+const trocarMarca = m => { s.marca = m; vestirMarca(); if (fase === 'livre') { M.montarSala(s); M.telas(s.igreja); } if (rua) { const g = heroi.g, o = g.position.clone(), r = g.rotation.y; rua.some(); rua = novaRua(); g.position.copy(o); g.rotation.y = r; } vitrineNova(); if (s.roupa === 'cIgreja') heroi.montar(ROUPAS.cIgreja); salvar(); fechar(); Som.fx.festa(); };
 F.usarMarca = () => { trocarMarca({ ...rasc }); aviso('Logo pronta: parede, fachada, telão e camiseta.'); };
 F.semMarca = () => { trocarMarca(null); aviso('O letreiro antigo voltou.'); };
 function menu(conf) {
@@ -201,7 +204,7 @@ $('nav').onclick = e => { const n = e.target.dataset.n; if (!n || presa()) retur
 // ---------- bairro ----------
 function pracaNova(novo) { Som.fx.festa(); const mostra = () => setTimeout(() => (fase === 'rua' || fase === 'livre') && (folhaAtual ? mostra() : folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`)), 1200); mostra(); }
 function entrarRua(x = 0, yaw = 2.5) {
-  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) pracaNova(novo); placar(); salvar(); } });
+  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = novaRua();
   Som.fx.porta(); rua.entrar(); heroi.modo = 'parado'; ir(x, 2.6); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .16; modo('rua'); filmar(0, 0, true);
   if (!s.viuRua) { s.viuRua = true; folha('guiaRua', topo('Este é o seu bairro', false) + `<p>Use as tarefas da semana para cuidar das pessoas:</p><p><b>Convidar:</b> converse com quem passa.<br><b>Cestas:</b> monte na mesa ao lado da porta e leve às casas com luz dourada.<br><b>Visitar:</b> bata nas outras casas com luz.<br><b>Mutirão:</b> recolha o lixo da praça.</p><p class="sub">A praça melhora conforme vocês ajudam.</p><div class="botoes"><button class="forte grande" data-f="fechar">Vamos lá</button></div>`); }
   salvar();
@@ -303,16 +306,16 @@ function etiqueta() {
 
 // ---------- culto ----------
 function escolherCulto() {
-  if (s.cansaco >= 95) return aviso('Você está exausto. Use uma tarefa para descansar.');
+  const fraco = PA.semForcas(s), px = PA.auxiliares(s), folgado = px.filter(p => p.energia >= PA.CANSA); if (fraco && !folgado.length) return aviso('Cansaço alto demais. Use uma tarefa para descansar.');
   if (!s.cultos) return comecarCulto('celebracao');
   const l = Object.entries(CULTOS).map(([id, c]) => ({ id, c, e: R.podeCulto(s, id) })).sort((a, b) => !!a.e - !!b.e);
-  const px = PA.auxiliares(s), dir = px.find(p => p.id === quemDirige) || null; if (!dir) quemDirige = 0;
-  const quem_ = px.length ? `<h3>Quem dirige?</h3><div class="chips"><button data-f="dirige" data-v="0" class="${dir ? '' : 'on'}">Eu</button>${px.map(p => `<button data-f="dirige" data-v="${p.id}" class="${dir === p ? 'on' : ''}" ${p.energia < PA.CANSA ? 'disabled' : ''}>${PA.titulo(p)} ${esc(p.nome)}${p.energia < PA.CANSA ? ' (descansando)' : ''}</button>`).join('')}</div><p class="sub">${dir ? 'Você assiste e descansa. O resultado depende das notas e da experiência de quem dirige.' : 'Você conduz cada parte do culto.'}</p>` : ''; if (dir) for (const x of l) x.e ||= PA.podeDirigir(s, dir, x.id);
+  const dir = folgado.find(p => p.id === quemDirige) || (fraco ? folgado[0] : null); quemDirige = dir ? dir.id : 0;
+  const quem_ = px.length ? `<h3>Quem dirige?</h3><div class="chips"><button data-f="dirige" data-v="0" class="${dir ? '' : 'on'}" ${fraco ? 'disabled' : ''}>Eu${fraco ? ' (precisa descansar)' : ''}</button>${px.map(p => `<button data-f="dirige" data-v="${p.id}" class="${dir === p ? 'on' : ''}" ${p.energia < PA.CANSA ? 'disabled' : ''}>${PA.titulo(p)} ${esc(p.nome)}${p.energia < PA.CANSA ? ' (descansando)' : ''}</button>`).join('')}</div><p class="sub">${dir ? 'Você assiste e descansa. O resultado depende das notas e da experiência de quem dirige.' : 'Você conduz cada parte do culto.'}</p>` : ''; if (dir) for (const x of l) x.e ||= PA.podeDirigir(s, dir, x.id);
   folha('cultos', topo('Qual culto hoje?') + quem_ + (s.seguidos.n >= 2 ? `<p class="sub">Vocês fizeram ${CULTOS[s.seguidos.tipo].nome.toLowerCase()} ${s.seguidos.n} vezes seguidas. Variar mantém a comunhão viva.</p>` : '') + `<div class="lista">${l.map(({ id, c, e }) => `<div class="item"><span><b>${c.nome}</b><small>${e || (id === 'casamento' ? nomes(s.noivos).join(' e ') + ' vão se casar.' : c.sobre)}</small></span><button data-f="culto" data-v="${id}" ${e ? 'disabled' : ''}>Fazer</button></div>`).join('')}</div>`);
 }
 const nomes = ids => ids.map(i => esc(s.pessoas.find(p => p.id === i)?.nome || ''));
 let quemDirige = 0; F.dirige = id => { quemDirige = +id; Som.fx.toque(); escolherCulto(); };
-F.culto = id => { const d = PA.auxiliares(s).find(p => p.id === quemDirige); if (!R.podeCulto(s, id) && !(d && PA.podeDirigir(s, d, id))) comecarCulto(id, d); };
+F.culto = id => { const d = PA.auxiliares(s).find(p => p.id === quemDirige); if (!(PA.semForcas(s) && !d) && !R.podeCulto(s, id) && !(d && PA.podeDirigir(s, d, id))) comecarCulto(id, d); };
 // cada tipo de culto é uma lista de etapas
 const ETAPAS = { acolhida: comecarAcolhida, louvor: comecarLouvor, mensagem: () => comecarMensagem(0), oracao: () => comecarVisita('oracao'), ceia: () => comecarVisita('ceia'), batismo: comecarBatismo, cerimonia: comecarCerimonia, consagra: comecarConsagra, assistir: comecarAssistir };
 function seguir_() {
@@ -383,7 +386,7 @@ F.louvar = async id => {
   if (disco) { const cada = tp < .62 ? 2 : 1, fim = disco.duration - 1.6, r = []; for (let b = 0, t = n.inicio; t < fim; b++, t = n.inicio + b * tp * cada) if (t > 2.4 && (tp * cada > 1 || b % 4 !== 3)) r.push({ t }); c.ritmo = r; c.letra = n.letra; c.fim = disco.duration; atraso = Som.tocarDisco(disco); }
   else { c.ritmo = m.notas.map(b => ({ t: (4 + b) * tp + .05 })); c.fim = c.ritmo.at(-1).t + 1.6; Som.louvor(m, 4 + m.notas.at(-1) + 3, { violao: tem('violao'), teclado: tem('teclado'), bateria: tem('bateria') }); }
   c.t0 = performance.now() + atraso * 1000;
-  gente.forEach(p => { p.modo = p.toca ? 'tocar' : 'louvar'; if (p.sentar) p.g.position.z = p.sentar.z - .36 * Math.cos(p.giro); }); heroi.modo = 'louvar'; M.telas(n.nome);
+  gente.forEach(p => { p.modo = p.toca ? 'tocar' : 'louvar'; naCadeira(p, .36); }); heroi.modo = 'louvar'; M.telas(n.nome);
   folha('louvor', `${c.letra ? '<p id="letra"></p>' : ''}<div class="pista"><em></em>${c.ritmo.map(() => '<i></i>').join('')}</div><button class="grande forte" id="bate">Agora</button><p class="sub" id="ritmo" style="text-align:center">Prepare-se</p>`);
   c.els = [...$('folha').querySelectorAll('.pista i')]; $('bate').onpointerdown = e => { e.preventDefault(); bater(); };
 };
@@ -395,7 +398,9 @@ function passoLouvor() {
   if (c.letra) { const v = c.letra.findLast?.(l => l[0] - .25 <= t)?.[1] ?? ''; if ($('letra') && $('letra').textContent !== v) $('letra').textContent = v; }
   if (t > c.fim) { c.n.louvor = Math.min(1, c.acertos / c.ritmo.length * (1 + (c.musica.bonus || 0)) + (c.combina ? .1 : 0)); c.ritmo = null; Som.calar(); sentar(); seguir_(); }
 }
-function sentar() { gente.forEach(p => { p.modo = p.toca || p.recebe || p.posto ? 'parado' : 'sentado'; if (p.sentar) p.g.position.z = p.sentar.z; }); heroi.modo = 'parado'; }
+const naCadeira = (p, k) => { if (p.sentar) { p.g.position.x = p.sentar.x - k * Math.sin(p.giro); p.g.position.z = p.sentar.z - k * Math.cos(p.giro); } };
+function sentar() { gente.forEach(p => { p.modo = p.toca || p.recebe || p.posto ? 'parado' : 'sentado'; naCadeira(p, 0); }); heroi.modo = 'parado'; }
+function levantar(modo = 'louvar') { gente.forEach(p => { if (p.sentar) { p.modo = modo; naCadeira(p, .36); } }); } // um passo à frente da cadeira
 
 // ---------- vigília e ceia ----------
 function comecarVisita(tipo) {
@@ -412,7 +417,7 @@ function comecarBatismo() {
 function telaBatismo() {
   const b = culto.bat, p = b.entrar(heroi);
   folha('batismo', topo(`${esc(p.nome)} vai ser ${p.mulher ? 'batizada' : 'batizado'}`, false) + `<p class="sub">Segure para mergulhar e solte na faixa dourada.</p><div class="nivel"><u style="left:${(b.alvo - .1) * 100}%;width:20%"></u><i id="nivel"></i></div><button class="grande forte" id="mergulha">Segure</button>`);
-  const q = $('mergulha'), solta = () => { const v = culto?.bat?.soltar(); if (!v) return; q.disabled = true; q.textContent = v === 1 ? 'Amém!' : 'Nova vida!'; Som.fx.festa(); gente.filter(x => x.sentar).forEach(x => { x.modo = 'louvar'; }); balao(b.quem, 'Aleluia!'); setTimeout(() => { if (!culto?.bat) return; sentar(); if (b.proximo()) telaBatismo(); }, 1900); };
+  const q = $('mergulha'), solta = () => { const v = culto?.bat?.soltar(); if (!v) return; q.disabled = true; q.textContent = v === 1 ? 'Amém!' : 'Nova vida!'; Som.fx.festa(); levantar(); balao(b.quem, 'Aleluia!'); setTimeout(() => { if (!culto?.bat) return; sentar(); if (b.proximo()) telaBatismo(); }, 1900); };
   q.onpointerdown = e => { e.preventDefault(); q.setPointerCapture?.(e.pointerId); b.pegar(); }; q.onpointerup = q.onpointercancel = solta;
   q.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); b.pegar(); } }; q.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') solta(); };
 }
@@ -431,9 +436,9 @@ function comecarConsagra() {
   modo('consagra'); sentar(); const P = M.plantaAtual(), q = PA.pronto(s), z = P.palcoZ + .6; M.telas('Consagração'); culto.cons = q;
   let b = gente.find(p => p.quem === q); if (!b) gente.push(b = criar(apDe(q), 0, z)); b.sentar = null; b.toca = false; b.posto = true; b.g.position.set(-.45, M.altura(z), z); b.g.rotation.y = -Math.PI / 2; b.modo = 'parado'; culto.bcons = b; ir(.45, z); heroi.g.rotation.y = Math.PI / 2;
   const op = PA.CONSELHOS.map((o, i) => i).sort(() => Math.random() - .5); folha('consagra', topo(`Consagração de ${esc(q.nome)}`, false) + `<p>A igreja está de pé. Que palavra você deixa antes da oração?</p><div class="opcoes">${op.map(i => `<button data-f="aconselhar" data-v="${i}">${PA.CONSELHOS[i].t}</button>`).join('')}</div>`);
-  gente.forEach(p => { if (p.sentar) p.modo = 'louvar'; });
+  levantar();
 }
-F.aconselhar = i => { const o = PA.CONSELHOS[i], q = culto.cons; if (culto.n.especial !== undefined) return; culto.n.especial = o.v; o.v > .6 ? Som.fx.festa() : Som.fx.ruim(); heroi.modo = culto.bcons.modo = 'orar'; gente.forEach(p => { if (p.sentar) p.modo = 'orar'; }); M.telas(`${PA.titulo(q)} ${q.nome}`); folha('consagrado', topo(`${PA.titulo(q)} ${esc(q.nome)}`, false) + `<p>${o.r} Vocês oram juntos.</p><div class="botoes"><button class="forte grande" data-f="amem">Amém</button></div>`); };
+F.aconselhar = i => { const o = PA.CONSELHOS[i], q = culto.cons; if (culto.n.especial !== undefined) return; culto.n.especial = o.v; o.v > .6 ? Som.fx.festa() : Som.fx.ruim(); heroi.modo = culto.bcons.modo = 'orar'; levantar('orar'); M.telas(`${PA.titulo(q)} ${q.nome}`); folha('consagrado', topo(`${PA.titulo(q)} ${esc(q.nome)}`, false) + `<p>${o.r} Vocês oram juntos.</p><div class="botoes"><button class="forte grande" data-f="amem">Amém</button></div>`); };
 F.amem = () => { if (fase === 'consagra') seguir_(); };
 
 // ---------- casamento ----------
@@ -448,7 +453,7 @@ function telaCerimonia(erro) {
 F.cerimonia = i => {
   const c = culto.cas, k = c.k; if (c.pausa) return; if (!c.escolher(c.op[i])) { Som.fx.ruim(); return telaCerimonia(true); }
   c.pausa = true; Som.fx.bom(); heroi.modo = k === 0 ? 'parado' : 'pregar'; folha('cena', topo(c.ordem[k], false) + `<p>${['A música toca e todos se levantam.', '“Estamos aqui para celebrar o amor.”', '“Prometo amar e cuidar, todos os dias.”', '“Receba esta aliança.”', '“Que Deus abençoe esta casa.”'][k]}</p>`);
-  gente.forEach(p => { if (p.sentar) p.modo = k === 0 || k === 4 ? 'louvar' : 'sentado'; }); if (k === 4) Som.fx.festa();
+  gente.forEach(p => { if (p.sentar) { p.modo = 'sentado'; naCadeira(p, 0); } }); if (k === 0 || k === 4) levantar(); if (k === 4) Som.fx.festa();
   if (k) setTimeout(() => { c.pausa = false; k === 4 ? c.fim() : telaCerimonia(); }, k === 4 ? 4200 : 1900);
 };
 function passoCerimonia(dt, t) { const c = culto.cas; c.passo(dt, t); if (c.noiva.rota?.length && seguir(c.noiva, dt, 1.7)) { c.chegou(); sentar(); c.noiva.modo = 'servir'; c.pausa = false; telaCerimonia(); } }
@@ -469,7 +474,7 @@ F.pregar = i => {
 };
 F.amemPalavra = () => { if (fase !== 'mensagem' || !culto?.respondeu) return; culto.respondeu = false; if (culto.k + 1 < culto.temas.length) comecarMensagem(culto.k + 1); else seguir_(); };
 function encerrar() {
-  const pronta = R.metaCumprida(s); gente.forEach(p => { if (p.modo === 'sentado') p.modo = 'sentado'; }); heroi.modo = 'orar';
+  const pronta = R.metaCumprida(s); gente.forEach(p => { if (p.sentar) { p.modo = 'sentado'; naCadeira(p, 0); } }); heroi.modo = 'orar';
   const f = R.fecharCulto(s, culto.povo, culto.n); fase = 'fim'; vitrineNova(); salvar(); Som.fx.festa(); M.telas(s.igreja);
   const n = v => ['Precisa melhorar', 'Bom', 'Muito bom'][v < .45 ? 0 : v < .75 ? 1 : 2], dif = (a, b) => b + (b - a ? ` (${b > a ? '+' : '−'}${Math.abs(b - a)})` : '');
   const caros = Object.keys(f.loja.caros), notas = [f.dirigiu && `${f.dirigiu} dirigiu o culto e ganhou experiência. Você descansou.`, f.consagrado && `${f.consagrado} já pode dirigir cultos.`, caros.length && `Acharam caro: ${caros.map(L.falar).join(', ')}.`, f.loja.n && `Na loja: ${L.resumo(f.loja)}.${f.loja.modelo ? ' O modelo que você vestiu chamou atenção.' : ''}${f.loja.acabou.length ? ` Para repor: ${f.loja.acabou.map(L.falar).join(', ')}.` : ''}`, f.tipo === 'batismo' && `${culto.n.batizados.length} pessoas foram batizadas.`, f.tipo === 'casamento' && 'O bairro inteiro comentou a festa.', f.noivos && `${f.noivos.join(' e ')} querem se casar na igreja!`, f.rotina && 'O mesmo culto várias semanas seguidas esfriou um pouco a comunhão.', f.ficaram && `${f.ficaram} ${f.ficaram > 1 ? 'visitantes decidiram' : 'visitante decidiu'} ficar.`, f.novos.length && `Conheça na Equipe: ${f.novos.join(', ')}.`, f.semLugar && `${f.semLugar} ${f.semLugar > 1 ? 'pessoas ficaram' : 'pessoa ficou'} sem lugar.`, f.pausas.length && `${f.pausas.join(', ')} pediu uma pausa para descansar.`, f.sairam && 'Uma pessoa se afastou. Cuide da comunhão e do seu cansaço.', s.caixa < 0 && 'O caixa está negativo. Um bazar pode ajudar.', !pronta && R.metaCumprida(s) && (R.proximo(s) ? 'A igreja está pronta para um espaço maior. Abra o Mapa!' : 'Você chegou ao fim deste protótipo. Parabéns!')].filter(Boolean);
@@ -562,7 +567,7 @@ function filmar(dt, t, salto) {
   else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; if (fase === 'acolhida') { const l = vertical ? .42 : .6, x = Math.cos(cam.yaw) * l, z = -Math.sin(cam.yaw) * l; ql.x += x; qp.x += x; ql.z += z; qp.z += z; } rua ? rua.camera(ql, qp) : dentro(P); perto = .95; } // na recepção a câmera olha por cima do ombro
   if (folhaAtual !== 'roupas') M.sumirNaFrente('lojinha');
   if (fase !== 'arrumar' && !rua) qp.y = Math.min(qp.y, 3.05); // abaixo das vigas
-  k = salto ? 1 : Math.min(1, k); cam.pos.lerp(qp, k); cam.olha.lerp(ql, k); camera.position.copy(cam.pos); camera.lookAt(cam.olha);
+  k = salto ? 1 : Math.min(1, k); cam.pos.lerp(qp, k); cam.olha.lerp(ql, k); camera.position.copy(cam.pos); camera.lookAt(cam.olha); M.vigiarLuzes(cam.pos, cam.olha);
   // ninguém fica colado na lente: quem está perto demais some até se afastar
   for (const p of [...gente, ...((rua || turno)?.pes || [])]) { const q = p.g.position; p.g.visible = !(perto && Math.hypot(q.x - cam.pos.x, q.z - cam.pos.z) < perto && cam.pos.y < 2.5 + q.y); } if (g) { heroi.malha.visible = !olhos(); if (heroi.arte) heroi.arte.visible = !olhos(); } if (g) heroi.g.visible = olhos() || !(perto && Math.hypot(g.x - cam.pos.x, g.z - cam.pos.z) < .5);
   // a cena sobe ou vai para o lado para não ficar atrás da folha

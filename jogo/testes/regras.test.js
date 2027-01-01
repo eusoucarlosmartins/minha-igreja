@@ -124,6 +124,11 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
   const m = (e, c, xp) => { const r = sorteio(4); let n = 0; for (let i = 0; i < 300; i++) { const v = PA.notas(s, { q: { ...p.q, ensino: e, carisma: c, cuidado: 5, canto: 4 }, xp }, CULTOS.celebracao.pesos, r); n += v.acolhida * .28 + v.louvor * .32 + v.mensagem * .4; } return n / 300; }; console.log('culto de outro pastor: iniciante', m(6, 5, 0).toFixed(2), '| bom', m(8, 8, 3).toFixed(2), '| experiente', m(10, 9, 12).toFixed(2)); assert.ok(m(6, 5, 0) < .6 && m(10, 9, 12) > .75 && m(10, 9, 12) < .93);
   assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
+{ // cansaço nunca deixa a semana sem saída; só quem foi batizado se prepara
+  const s = R.novoJogo('x', 0, sorteio(4)), p = s.pessoas[0]; Object.assign(p, { serve: true, batizado: false, q: { ...p.q, ensino: 8, carisma: 8 } }); s.cultos = 5; s.acoes = 2; s.cansaco = 40;
+  assert.match(PA.podePreparar(s, p), /batizad/); p.batizado = true; assert.equal(PA.podePreparar(s, p), ''); s.cansaco = 97; assert.match(PA.podePreparar(s, p), /Descanse/); assert.match(R.convidarParaServir(s, s.pessoas.find(x => !x.serve).id), /Descanse/);
+  assert.ok(PA.semForcas(s)); s.acoes = 0; assert.ok(!PA.semForcas(s)); p.preparo = 3; p.batizado = false; assert.equal(PA.pronto(s), null); p.batizado = true; assert.equal(PA.pronto(s), p); PA.parar(s, p.id); assert.equal(PA.pronto(s), null);
+}
 { // talentos: passagem nova vale uma vez só; compram roupa, nunca resultado
   const s = R.novoJogo('x', 0, sorteio(3)), a = TEMAS[0].op[0], m = TEMAS[2].op[0], fc = n => R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { acolhida: 0, louvor: 0, mensagem: 0, ...n }, sorteio(1)).talentos;
   assert.equal(fc({ palavras: [a], certas: 1 }), 3); assert.equal(fc({ palavras: [a, a], certas: 1 }), 1); assert.equal(fc({}), 0); assert.equal(fc({ palavras: [m, TEMAS[0].op[1]], certas: 0 }), 2); assert.equal(s.aprendidas.length, 2); assert.equal(TA.aprendidas(s).length, 2); assert.equal(s.talentos, 6);

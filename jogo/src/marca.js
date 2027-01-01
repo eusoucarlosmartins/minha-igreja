@@ -32,12 +32,16 @@ export const PADRAO = { simbolo: 'casa', letra: 'redonda', cor: 'rio' };
 export const valida = m => (m && SIMBOLOS[m.simbolo] && LETRAS[m.letra] && CORES[m.cor] ? m : null);
 export function simbolo(g, id, x, y, t, tinta) { g.save(); g.translate(x, y); g.scale(t / 100, t / 100); g.fillStyle = g.strokeStyle = tinta; g.lineCap = g.lineJoin = 'round'; SIMBOLOS[id].d(g); g.restore(); }
 // escreve no meio de (x, y), sem passar da largura nem da altura; devolve a largura usada
-export function escrever(g, texto, id, x, y, larg, alt, tinta, so) {
+export function escrever(g, texto, id, x, y, larg, alt, tinta, so, quebra) {
+  const meio = quebra && texto.length > 14 ? texto.split(' ') : 0; if (meio?.length > 1) { // nome comprido em área estreita: duas linhas
+    let k = 1; for (let i = 1; i < meio.length; i++) if (Math.abs(meio.slice(0, i).join(' ').length * 2 - texto.length) < Math.abs(meio.slice(0, k).join(' ').length * 2 - texto.length)) k = i;
+    const d = [meio.slice(0, k).join(' '), meio.slice(k).join(' ')]; return Math.max(...d.map((q, i) => escrever(g, q, id, x, y + (i - .5) * alt * .54, larg, alt * .5, tinta, so)));
+  }
   const l = LETRAS[id], t = l.maiuscula ? texto.toLocaleUpperCase('pt-BR') : texto, c = [...t]; g.font = `${l.peso} 100px ${l.f}`;
   const w0 = l.solta ? c.reduce((a, q) => a + g.measureText(q).width, 0) + (c.length - 1) * l.solta * 100 : g.measureText(t).width, k = Math.min(alt / 100, larg / (w0 * l.e)), w = w0 * l.e * k; if (so) return w;
-  g.save(); g.translate(x, y); g.scale(k * l.e, k); g.fillStyle = tinta; g.textBaseline = 'middle'; if (l.solta) { g.textAlign = 'left'; let q = -w0 / 2; for (const a of c) { g.fillText(a, q, 4); q += g.measureText(a).width + l.solta * 100; } } else { g.textAlign = 'center'; g.fillText(t, 0, 4); } g.restore(); return w;
+  g.save(); g.translate(x, y); g.scale(k * l.e, k); g.fillStyle = tinta; g.textBaseline = 'middle'; if (l.solta) { g.textAlign = 'left'; let q = -w0 / 2; g.strokeStyle = tinta; g.lineWidth = 3.5; g.lineJoin = 'round'; for (const a of c) { g.fillText(a, q, 4); g.strokeText(a, q, 4); q += g.measureText(a).width + l.solta * 100; } } else { g.textAlign = 'center'; g.fillText(t, 0, 4); } g.restore(); return w;
 }
 // símbolo ao lado do nome, centralizado na área
 export function deitada(g, m, nome, w, h, tinta) { const t = h * .72, v = h * .16, w2 = escrever(g, nome, m.letra, 0, 0, w * .94 - t - v, h * .62, tinta, true), x = (w - t - v - w2) / 2; simbolo(g, m.simbolo, x, (h - t) / 2, t, tinta); escrever(g, nome, m.letra, x + t + v + w2 / 2, h / 2, w2 + 1, h * .62, tinta); }
 // símbolo em cima do nome
-export function empilhada(g, m, nome, w, h, tinta) { const t = h * .5; simbolo(g, m.simbolo, (w - t) / 2, h * .1, t, tinta); escrever(g, nome, m.letra, w / 2, h * .78, w * .88, h * .24, tinta); }
+export function empilhada(g, m, nome, w, h, tinta) { const t = h * .5; simbolo(g, m.simbolo, (w - t) / 2, h * .1, t, tinta); escrever(g, nome, m.letra, w / 2, h * (nome.length > 14 ? .8 : .78), w * .92, h * (nome.length > 14 ? .36 : .24), tinta, false, true); }

@@ -4,19 +4,25 @@ export const ETAPAS = 3, PEDE = { ensino: 6, carisma: 5 }, CANSA = 30;
 export const titulo = p => (p.mulher ? 'Pastora' : 'Pastor');
 export const auxiliares = s => s.pessoas.filter(p => p.pastor);
 export const vagas = s => (s.espaco === 'sala' ? 1 : 3);
-export const pronto = s => s.pessoas.find(p => !p.pastor && (p.preparo || 0) >= ETAPAS) || null;
+export const CHEIO = 85; // com cansaço daqui para cima, primeiro descansar
+export const pronto = s => s.pessoas.find(p => !p.pastor && p.batizado !== false && (p.preparo || 0) >= ETAPAS) || null;
 // devolve o motivo quando a pessoa ainda não pode se preparar
 export function podePreparar(s, p) {
   if (!p?.serve) return 'Convide a pessoa para servir primeiro.';
   if (p.pastor) return 'Já foi consagrada.';
+  if (p.batizado === false) return `Antes, ${p.nome} precisa ser ${p.mulher ? 'batizada' : 'batizado'}.`;
   if (p.q.ensino < PEDE.ensino || p.q.carisma < PEDE.carisma) return `Pede Ensino ${PEDE.ensino} e Carisma ${PEDE.carisma}.`;
   if ((p.preparo || 0) >= ETAPAS) return 'Tudo pronto. Faça o culto de consagração.';
   if (auxiliares(s).length + s.pessoas.filter(q => q !== p && !q.pastor && q.preparo).length >= vagas(s)) return s.espaco === 'sala' ? 'A salinha comporta um pastor auxiliar.' : 'O salão comporta três pastores auxiliares.';
   if (s.cultos < 4) return 'Disponível depois de 4 cultos.';
-  return s.acoes < 1 ? 'Sem tempo nesta semana. Faça o culto.' : '';
+  return s.acoes < 1 ? 'Sem tempo nesta semana. Faça o culto.' : s.cansaco >= CHEIO ? 'Cansaço alto demais. Descanse primeiro.' : '';
 }
 // cada encontro usa uma tarefa da semana e ensina um pouco
 export function preparar(s, id) { const p = s.pessoas.find(x => x.id === id), e = podePreparar(s, p); if (e) return e; s.acoes--; p.preparo = (p.preparo || 0) + 1; p.q.ensino = Math.min(10, p.q.ensino + (p.preparo === ETAPAS ? 1 : 0)); return ''; }
+// desistir do preparo libera a vaga
+export function parar(s, id) { const p = s.pessoas.find(x => x.id === id); if (p && !p.pastor) p.preparo = 0; }
+// exausto só não dirige enquanto ainda há tarefa para descansar: a semana nunca fica sem saída
+export const semForcas = s => s.cansaco >= 95 && s.acoes > 0;
 export function consagrar(s, id) { const p = s.pessoas.find(x => x.id === id); if (!p || (p.preparo || 0) < ETAPAS) return 'Ainda não está na hora.'; p.pastor = true; p.area = null; p.xp = 0; p.energia = Math.max(60, p.energia); return ''; }
 // casamento e consagração continuam com você
 export function podeDirigir(s, p, tipo) { return tipo === 'casamento' || tipo === 'consagracao' ? 'Este culto é com você.' : p.energia < CANSA ? `${p.nome} precisa descansar.` : ''; }

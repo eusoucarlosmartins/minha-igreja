@@ -41,6 +41,7 @@ export function convidarParaServir(s, id) {
   const p = s.pessoas.find(x => x.id === id);
   if (!p || p.serve) return 'Essa pessoa já serve.';
   if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
+  if (s.cansaco >= PA.CHEIO) return 'Cansaço alto demais. Descanse primeiro.';
   s.acoes--; p.serve = true; return '';
 }
 export function escalar(s, id, area) {

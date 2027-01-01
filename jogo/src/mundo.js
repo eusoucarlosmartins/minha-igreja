@@ -77,7 +77,7 @@ const CLIMA = {
 };
 const rb = reboco.clone(); rb.repeat.set(5, 2.5); rb.needsUpdate = true; // relevo das paredes, usado por todas as salas
 CLIMA.rua = { ...CLIMA.dia, alto: '#4f8fca', baixo: '#e9dcc4', sol: '#ffe6bd', k: 4.6, teto: 0, amb: 1.15, env: .75, expo: 1.02, feixe: 0, luz: [1.04, 1, .96] };
-const MODERNO = { dia: { teto: 1.15, amb: .6, cor: [5, 5], raio: .07, expo: 1.2 }, noite: { raio: .2, cor: [11, 11], amb: .3 }, jovem: { raio: .3, cor: [16, 14], amb: .24 } };
+const MODERNO = { dia: { teto: 1.15, amb: .6, cor: [5, 5], raio: .07, expo: 1.2 }, noite: { raio: .2, cor: [11, 11], amb: .3 }, jovem: { raio: .3, cor: [16, 14], amb: .4, teto: 1.1 } };
 const reflexo = {}; let climaAtual = 'dia';
 export function clima(n = 'dia') {
   climaAtual = n; const mo = moderno && n !== 'rua', c = mo ? { ...CLIMA[n], ...MODERNO[n], luzes: n === 'jovem' ? CLIMA.jovem.luzes : [luzPalco, '#ffe2c0'] } : CLIMA[n], u = ceu.material.uniforms; u.alto.value.set(c.alto); u.baixo.value.set(c.baixo); u.corSol.value.set(c.sol); cena.fog.color.set(c.baixo).lerp(new T.Color(c.alto), .3);
@@ -116,6 +116,8 @@ export function montarFora(G, planta_) {
   cena.fog.near = 24; cena.fog.far = 85; const R = P.sombra; Object.assign(sol.shadow.camera, { left: -R, right: R, top: R * .8, bottom: -R * .8, near: 1, far: 80 }); sol.shadow.camera.updateProjectionMatrix(); sol.target.position.set(0, 0, P.meio); sol.position.copy(SOL).multiplyScalar(40); sol.position.z += P.meio; clima('rua'); teto_();
 }
 // ---------- ambiente moderno: paredes escuras, painel de LED, ripas de madeira e luzes de palco ----------
+let trelica = null; // some quando fica entre a câmera e quem ela mostra
+export function vigiarLuzes(c, a) { if (!trelica) return; const k = (trelica.userData.z - c.z) / (a.z - c.z || 1e-3), y = c.y + (a.y - c.y) * k; trelica.visible = !((k > 0 && k < 1 && y > 2.5) || (c.y > 2.4 && Math.abs(c.z - trelica.userData.z) < .5)); }
 let moderno = 0, paredao = null, luzPalco = '#ffb45e';
 const ESCURO = { '#efe6d4': '#1b1c20', '#7a5030': '#1f2025', '#6d4223': '#17181b', '#9a6236': '#1d1e22', '#b57a48': '#2a2b30', '#c98d58': '#303238', '#35594f': '#141518', '#7a4a35': '#222328' };
 const cimento = tex(1024, 1024, (g, w) => { g.fillStyle = '#8b8883'; g.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { const x = (i * 397) % w, y = (i * 211) % w, r = 40 + (i * 37) % 150, d = g.createRadialGradient(x, y, 0, x, y, r), k = i % 2 ? '255,250,240' : '30,28,26'; d.addColorStop(0, `rgba(${k},.05)`); d.addColorStop(1, `rgba(${k},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); } g.strokeStyle = 'rgba(40,38,36,.55)'; g.lineWidth = 3; g.strokeRect(0, 0, w, w); });
@@ -126,17 +128,17 @@ function palcoModerno(L, luz) {
   luzPalco = luz; brilho.color.set(luz).multiplyScalar(1.7); const G = new T.Group(), zf = -P.z, ripas = [], w = Math.min(L * .6, 6.4), h = 1.85, y = 1.94;
   for (let x = -P.x + .07; x < P.x; x += .115) if (Math.abs(x) > w / 2 + .1) ripas.push([B(.055, 3.2, .05), '#a8744a', x, 1.75, zf + .03, 0, 0, 0, [.55, 0, 1]]);
   sala.add(G); if (moderno > 2) ripas.push([B(w + .1, h + .1, .05), '#0c0d0f', 0, y, zf + .035]); if (moderno < 2) { G.add(unir(ripas)); return; } // moldura do painel; luzes só na segunda etapa
-  const pz = P.palcoZ + .15; for (const d of [0, .22]) ripas.push([new T.CylinderGeometry(.022, .022, L, 8), '#2a2b30', 0, 3.14 - d, pz, 0, 0, Math.PI / 2, [.4, .8, 0]]); for (let x = -P.x + .2; x < P.x; x += .4) ripas.push([new T.CylinderGeometry(.01, .01, .3, 5), '#2a2b30', x, 3.03, pz, 0, 0, .75, [.4, .8, 0]]);
+  const tr = [], pz = P.palcoZ + .15; for (const d of [0, .22]) tr.push([new T.CylinderGeometry(.022, .022, L, 8), '#2a2b30', 0, 3.14 - d, pz, 0, 0, Math.PI / 2, [.4, .8, 0]]); for (let x = -P.x + .2; x < P.x; x += .4) tr.push([new T.CylinderGeometry(.01, .01, .3, 5), '#2a2b30', x, 3.03, pz, 0, 0, .75, [.4, .8, 0]]);
   const n = 6, pos_ = [], cor = [], bocas = []; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * L * .8 / (n - 1), ax = x * .55, az = -P.z + 1.5, a = new T.Vector3(x, 2.84, pz), b = new T.Vector3(ax, P.palcoY + .02, az), d = b.clone().sub(a), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), d.clone().normalize());
-    const e = new T.Euler().setFromQuaternion(q), k = new T.Color(i % 2 ? '#fff0da' : luz).multiplyScalar((i % 2 ? .5 : 1) * (Math.abs(x) < L * .2 ? .55 : 1)); ripas.push([new T.CylinderGeometry(.06, .085, .2, 14), '#141518', x, 2.84, pz, e.x, e.y, e.z]); bocas.push([new T.CircleGeometry(.07, 14).rotateX(Math.PI / 2).translate(0, -.105, 0), '#fff', x, 2.84, pz, e.x, e.y, e.z]);
+    const e = new T.Euler().setFromQuaternion(q), k = new T.Color(i % 2 ? '#fff0da' : luz).multiplyScalar((i % 2 ? .5 : 1) * (Math.abs(x) < L * .2 ? .55 : 1)); tr.push([new T.CylinderGeometry(.06, .085, .2, 14), '#141518', x, 2.84, pz, e.x, e.y, e.z]); bocas.push([new T.CircleGeometry(.07, 14).rotateX(Math.PI / 2).translate(0, -.105, 0), '#fff', x, 2.84, pz, e.x, e.y, e.z]);
     for (let m = 0; m < 14; m++) { const u = m / 14 * 6.2832, v = (m + 1) / 14 * 6.2832, T0 = new T.Vector3(Math.cos(u) * .07, 0, Math.sin(u) * .07).applyQuaternion(q).add(a), T1 = new T.Vector3(Math.cos(v) * .07, 0, Math.sin(v) * .07).applyQuaternion(q).add(a), B0 = new T.Vector3(Math.cos(u) * .5, 0, Math.sin(u) * .5).applyQuaternion(q).add(b), B1 = new T.Vector3(Math.cos(v) * .5, 0, Math.sin(v) * .5).applyQuaternion(q).add(b); for (const [p, l] of [[T0, 1], [B0, 0], [T1, 1], [T1, 1], [B0, 0], [B1, 0]]) { pos_.push(p.x, Math.max(P.palcoY, p.y), p.z); cor.push(k.r * l, k.g * l, k.b * l); } } }
-  const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(pos_, 3)); rg.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); const ra = new T.Mesh(rg, raioMat); ra.renderOrder = 6; const bo = unir(bocas, brilho); bo.castShadow = false; G.add(unir(ripas), bo, ra);
+  const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(pos_, 3)); rg.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); const ra = new T.Mesh(rg, raioMat); ra.renderOrder = 6; const bo = unir(bocas, brilho); bo.castShadow = false; trelica = new T.Group(); trelica.add(unir(tr), bo); trelica.userData.z = pz; G.add(unir(ripas), trelica, ra);
   for (const [a, b, d, x, yy, z] of [[L - .1, .03, .02, 0, P.palcoY - .05, P.palcoZ + .012], [.025, .025, P.z * 2 - 3.2, -P.x + .03, 3.3, 1.5], [.025, .025, P.z * 2 - 3.2, P.x - .03, 3.3, 1.5]]) { const f = new T.Mesh(B(a, b, d), brilho); f.position.set(x, yy, z); G.add(f); } // fitas de luz
   if (moderno < 3) return;
   const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; const t = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx })); t.position.set(0, y, zf + .066); G.add(t); paredao = { c, tx };
 }
 export function montarSala(s, cantina = false) {
-  tirarSala(); rumoDoSol(.83, .52, .2); moderno = !cantina && s.ambiente === 'moderno' ? s.moderno : 0; const mc = valida(s.marca), luz = mc ? CORES[mc.cor].luz : '#ffb45e'; paredao = null;
+  tirarSala(); rumoDoSol(.83, .52, .2); moderno = !cantina && s.ambiente === 'moderno' ? s.moderno : 0; const mc = valida(s.marca), luz = mc ? CORES[mc.cor].luz : '#ffb45e'; paredao = trelica = null;
   const junta = (l, ...a) => unir(moderno ? l.map(([g, c, ...r]) => [g, ESCURO[c] || c, ...r]) : l, ...a); cena.fog.near = 14; cena.fog.far = 60; if (climaAtual === 'rua') climaAtual = 'dia';
   P = cantina ? CANTINA : planta(s); sala = new T.Group(); cena.add(sala); forro = new T.Group(); sala.add(forro);
   const L = P.x * 2, D = P.z * 2, std = o => new T.MeshStandardMaterial(o), poe = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0) => { const p = new T.Mesh(g, m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.receiveShadow = true; sala.add(p); return p; };
