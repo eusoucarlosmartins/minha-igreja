@@ -1,4 +1,6 @@
 // Testes das regras e simulação de partidas inteiras com perfis diferentes de jogador.
+import { CANCOES } from '../src/cancoes.js';
+import { existsSync } from 'node:fs';
 import * as L from '../src/lojinha.js';
 import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
@@ -79,6 +81,10 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   s.acoes = 1; BR.visitar(s, b.visitas[0]); assert.ok(BR.conversaAberta(JSON.parse(JSON.stringify(s)))); BR.responder(s, false); assert.equal(BR.conversaAberta(s), null); assert.ok(BR.responder(s, true).erro); b.ajuda = 10;
   { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem.slice(0, 2), falta); q.acoes = 1; const cx = q.caixa; assert.ok(!BR.pegarCestas(q).erro); assert.equal(q.caixa, cx - 27); assert.equal(n.cestas, 3); assert.ok(BR.pegarCestas(q).erro); assert.ok(!n.visitas.some(c => falta.includes(c))); }
   s.semana++; assert.equal(BR.semanaDe(s).ajuda, 10); assert.equal(s.bairro.lixo.length, 8); s.caixa = 10; s.acoes = 2; assert.ok(BR.pegarCestas(s).erro); assert.equal(s.acoes, 2);
+}
+{ // músicas: arquivo existe, letra em ordem, e o rodízio só repete depois de tocar todas
+  const s = R.novoJogo('x', 0, sorteio(3)), n = Object.keys(CANCOES).length, vez = []; for (const [id, c] of Object.entries(CANCOES)) { assert.ok(existsSync(new URL(`../musicas/${id}.mp3`, import.meta.url)), id); assert.ok(MUSICAS[c.estilo], id); c.letra.forEach((l, i) => assert.ok(!i || l[0] > c.letra[i - 1][0])); }
+  for (let k = 0; k < n * 2; k++) { const id = R.rodizio(s, CANCOES, 'hino')[0]; vez.push(id); R.tocou(s, id); } assert.equal(new Set(vez.slice(0, n)).size, n); assert.deepEqual(vez.slice(0, n), vez.slice(n)); assert.equal(CANCOES[vez[0]].estilo, 'hino'); assert.equal(s.tocadas.length, n);
 }
 { // loja da igreja: precisa do balcão, gasta o caixa, respeita o limite e só vende o que tem
   const s = R.novoJogo('x', 0, sorteio(3)); s.caixa = 2000; assert.ok(L.comprarLote(s, 'livro')); assert.equal(L.venderNoCulto(s, 50).n, 0); const v = R.acharVaga(s, 'lojinha'); assert.ok(v && R.cabe(s, v)); s.itens.push(v);
