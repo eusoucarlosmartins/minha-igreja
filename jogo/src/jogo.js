@@ -92,7 +92,7 @@ function equipe() {
   const ordem = [...s.pessoas].sort((a, b) => b.serve - a.serve || a.id - b.id);
   folha('equipe', topo('Equipe') + `<p class="sub">Notas de 1 a 10. Contorno dourado: área que combina com a pessoa. Até ${R.vagasArea(s)} por área. Tarefas livres: ${s.acoes}.</p><div class="lista">` + ordem.map(p => {
     const mx = Math.max(...Object.values(p.q));
-    return `<div class="item"><span><b>${esc(p.nome)}</b><small>${p.serve ? (p.area ? AREAS[p.area].nome + ': ' + AREAS[p.area].efeito[0].toLowerCase() + AREAS[p.area].efeito.slice(1) : 'Descansando') + `. Energia ${p.energia}` : 'Frequenta a igreja'}</small></span>${p.serve ? '' : `<button data-f="convidar" data-v="${p.id}" ${s.acoes ? '' : 'disabled'}>Convidar</button>`}
+    return `<div class="item"><span><b>${esc(p.nome)}</b><small>${p.serve ? (p.area ? AREAS[p.area].nome + ': ' + AREAS[p.area].efeito[0].toLowerCase() + AREAS[p.area].efeito.slice(1) : p.energia < 60 ? 'Descansando' : 'Sem área. Escolha onde vai servir') + `. Energia ${p.energia}` : 'Frequenta a igreja'}</small></span>${p.serve ? '' : `<button data-f="convidar" data-v="${p.id}" ${s.acoes ? '' : 'disabled'}>Convidar</button>`}
     <dl class="q">${Object.entries(QUALIDADES).map(([k, n]) => `<div class="${p.q[k] === mx ? 'top' : ''}"><dt>${n}</dt><dd>${p.q[k]}</dd><i style="--v:${p.q[k] * 10}%"></i></div>`).join('')}</dl>
     ${p.serve ? `<div class="chips">${Object.entries(AREAS).map(([a, d]) => `<button data-f="escalar" data-v="${p.id}:${a}" class="${p.area === a ? 'on' : ''} ${R.notaNa(p, a) >= NOTA_BOA ? 'dom' : ''}">${d.nome}</button>`).join('')}<button data-f="escalar" data-v="${p.id}:" class="${p.area ? '' : 'on'}">Descanso</button></div>` : ''}</div>`; }).join('') + '</div>');
 }
@@ -188,13 +188,13 @@ const apDe = p => ({ ...aparencia(p.semente, p.mulher), cracha: p.area && AREAS[
 function tirarGente() { gente.forEach(p => p.some()); gente = []; }
 // quem tem uma área fica no seu posto durante a semana
 function posto(p, k, usados) { const q = R.vagaEmPe(s, ...R.postoDe(s, p.area, k), usados); if (!q) return null; usados.push(q); const b = criar(apDe(p), ...q, Math.atan2(q[0], q[1] - (p.area === 'louvor' ? 60 : 0))); return Object.assign(b, { quem: p, posto: true, giro: b.g.rotation.y }); }
-function equipeEmCena() { tirarGente(); if (!heroi) return; const n = {}, usados = [[heroi.g.position.x, heroi.g.position.z]]; for (const p of s.pessoas) if (p.area) { const b = posto(p, n[p.area] = (n[p.area] ?? -1) + 1, usados); if (b) gente.push(b); } }
+function equipeEmCena() { tirarGente(); if (!heroi) return; const n = {}, usados = [[heroi.g.position.x, heroi.g.position.z]]; for (const p of s.pessoas) if (p.serve) { const b = posto(p, n[p.area] = (n[p.area] ?? -1) + 1, usados); if (b) gente.push(b); } }
 function passoEquipe(dt) { const g = heroi.g.position; for (const p of gente) { const q = p.g.position, d = Math.hypot(q.x - g.x, q.z - g.z); if (d < 2.2 && !p.viu) { p.viu = true; p.acenou = 1.6; } if (d > 4) p.viu = false; p.acenou = Math.max(0, (p.acenou || 0) - dt); p.modo = p.acenou ? 'acenar' : 'parado'; virar(p, d < 2.6 ? Math.atan2(q.x - g.x, q.z - g.z) : p.giro, dt * .5); } }
 // nome e área de quem serve e está mais perto
 function etiqueta() {
   let m = null, d = 2.8; if ((fase === 'livre' || fase === 'acolhida' || fase === 'cantina') && !folhaAtual) for (const p of [...gente, ...(turno?.pes || [])]) if (p.quem && !p.chega) { const q = p.g.position.distanceTo(heroi.g.position); if (q < d) { d = q; m = p; } }
   const e = $('etiqueta'); if (m) { proj.copy(m.g.position).setY(m.g.position.y + 1.95).project(camera); if (proj.z > 1 || Math.abs(proj.x) > 1) m = null; } e.hidden = !m; if (!m) return;
-  const t = `${m.quem.nome} · ${AREAS[m.quem.area]?.nome || ''}`; if (e.textContent !== t) e.textContent = t; e.style.translate = `calc(${(proj.x + 1) / 2 * innerWidth}px - 50%) ${Math.max($('hud').getBoundingClientRect().bottom + 6, (1 - proj.y) / 2 * innerHeight)}px`;
+  const t = `${m.quem.nome} · ${AREAS[m.quem.area]?.nome || (m.quem.energia < 60 ? 'Descansando' : 'Sem área')}`; if (e.textContent !== t) e.textContent = t; const w = e.offsetWidth / 2 + 8; e.style.translate = `calc(${Math.min(innerWidth - w, Math.max(w, (proj.x + 1) / 2 * innerWidth))}px - 50%) ${Math.max($('hud').getBoundingClientRect().bottom + 6, (1 - proj.y) / 2 * innerHeight)}px`;
 }
 
 // ---------- culto ----------
@@ -227,11 +227,11 @@ function comecarCulto(tipo) {
   const lugares = s.itens.filter(i => ITENS[i.t].lugar).sort((a, b) => a.z - b.z + (Math.random() - .5) * 1.5);
   const equipe = R.naArea(s, 'louvor').sort((a, b) => b.q.instrumento - a.q.instrumento);
   inst.forEach((i, k) => { const a = i.r * Math.PI / 2, x = i.x + Math.sin(a) * .55, z = Math.max(-P.z + .25, i.z - Math.cos(a) * .55); gente.push(Object.assign(criar(apDe(equipe[k]), x, z, Math.PI - a), { modo: 'parado', toca: true, quem: equipe[k] })); });
-  const usados = gente.map(p => [p.g.position.x, p.g.position.z]); usados.push([.9, P.pulpito.z + .1]); let emPe = 0; // lugar de quem conduz o louvor
-  const fica = (p, k, mais) => { const b = posto(p, k, usados); if (b) { emPe++; gente.push(Object.assign(b, mais)); } return b; };
+  const usados = gente.map(p => [p.g.position.x, p.g.position.z]); usados.push([.9, P.pulpito.z + .1]); // lugar de quem conduz o louvor
+  const fica = (p, k, mais) => { const b = posto(p, k, usados); if (b) { gente.push(Object.assign(b, mais)); } return b; };
   equipe.slice(inst.length).forEach((p, k) => fica(p, k, { canta: true }));
   const rec = R.naArea(s, 'recepcao'); rec.forEach((p, k) => { gente.push(Object.assign(criar(apDe(p), k % 2 ? 1.5 : -1.5, P.z - 1.3 - (k >> 1) * .8, k % 2 ? 2.2 : -2.2), { recebe: true, quem: p })); usados.push([gente.at(-1).g.position.x, gente.at(-1).g.position.z]); });
-  const outros = s.pessoas.filter(p => p.area && p.area !== 'louvor' && p.area !== 'recepcao' && p.area !== 'midia'); R.naArea(s, 'midia').forEach((p, k) => fica(p, k)); const nReg = Math.max(0, povo.regulares - povo.musicos - emPe); outros.splice(nReg).forEach((p, k) => fica(p, k)); // ninguém que serve fica de fora
+  const outros = s.pessoas.filter(p => p.serve && p.area !== 'louvor' && p.area !== 'recepcao' && p.area !== 'midia'); R.naArea(s, 'midia').forEach((p, k) => fica(p, k)); const nReg = Math.max(0, povo.regulares - povo.emPe); outros.splice(nReg).forEach((p, k) => fica(p, k)); // ninguém que serve fica de fora
   for (let k = 0; k < nReg + povo.visitantes; k++) { const vis = k >= nReg; culto.fila.push({ ap: !vis && outros[k] ? apDe(outros[k]) : aparencia(), quem: vis ? null : outros[k], vis, lugar: lugares[k] }); }
   culto.fila.sort(() => Math.random() - .5); culto.total = culto.fila.length; culto.passo = Math.min(2, 30 / Math.max(1, culto.total));
   if (C.etapas[0] !== 'acolhida') { // vigília: todos já estão no lugar

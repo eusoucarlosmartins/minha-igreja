@@ -125,9 +125,10 @@ export function chamarPovo(s, r = Math.random, tipo = 'celebracao') {
   const regulares = Math.max(1, Math.min(s.membros, arred(s.membros * (.72 + s.comunhao / 350), r)));
   const visitantes = arred(.8 + s.convites * 2 + s.confianca / 100 + forcaArea(s, 'midia') * .12 + (CULTOS[tipo].visitas || 0), r);
   const musicos = Math.min(t.musicos, Math.max(0, regulares - 1));
-  const vagas = t.lugares + musicos;
+  const emPe = Math.max(musicos, Math.min(s.pessoas.filter(p => ['louvor', 'recepcao', 'midia'].includes(p.area)).length, regulares - 1)); // quem serve em pé não ocupa cadeira
+  const vagas = t.lugares + emPe;
   const reg = Math.min(regulares, vagas), vis = Math.min(visitantes, vagas - reg);
-  return { tipo, regulares: reg, visitantes: Math.max(0, vis), musicos: Math.min(musicos, reg), semLugar: regulares + visitantes - reg - vis };
+  return { tipo, regulares: reg, visitantes: Math.max(0, vis), musicos: Math.min(musicos, reg), emPe: Math.min(emPe, reg), semLugar: regulares + visitantes - reg - vis };
 }
 
 export const janelaDoRitmo = s => .17 + Math.min(.13, totais(s).louvor * .0012);
@@ -162,7 +163,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
   const pausas = [];
   for (const p of s.pessoas) {
     if (!p.area) { p.energia = Math.min(100, p.energia + 35); continue; }
-    p.energia -= Math.round((notaNa(p, p.area) >= NOTA_BOA ? 10 : 19) * (1.3 - p.q.folego * .06)); // servir fora do dom cansa o dobro
+    p.energia -= Math.round((notaNa(p, p.area) >= NOTA_BOA ? 6 : 11) * (1.3 - p.q.folego * .06)); // servir fora do dom cansa o dobro
     if (p.energia <= 0) { p.energia = 0; p.area = null; pausas.push(p.nome); }
   }
   const novos = [];
@@ -224,7 +225,7 @@ export function vagaEmPe(s, x, z, usados = []) {
   return null;
 }
 export function postoDe(s, area, k = 0) { const P = planta(s.espaco), l = k % 2 ? 1 : -1; return {
-  louvor: [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area]; }
+  louvor: [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area] || [-P.x + .6, 1.6]; }
 
 // ---- posição dos móveis ----
 export function planta(id) {

@@ -56,6 +56,10 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   for (const esp of ['sala', 'salao']) { const s = R.novoJogo('x', 0, sorteio(5)); s.espaco = esp; if (esp === 'salao') s.itens = []; for (const t of [...Object.keys(ITENS), ...Array(esp === 'sala' ? 8 : 22).fill('plastica')]) { const v = R.acharVaga(s, t); if (v) s.itens.push(v); }
     const u = []; for (const a of Object.keys(AREAS)) for (let k = 0; k < R.vagasArea({ espaco: esp }); k++) { const q = R.vagaEmPe(s, ...R.postoDe(s, a, k), u); assert.ok(q, esp + ' ' + a + k); u.push(q); } }
 }
+{ // quem serve em pé não tira cadeira de ninguém; quem serve no seu dom aguenta muitas semanas
+  const s = R.novoJogo('x', 0, sorteio(5)); s.membros = 30; while (s.pessoas.length < 6) R.chegaPessoa(s); const a = R.chamarPovo(s, () => .5); s.pessoas.forEach((p, i) => { p.serve = true; p.area = ['louvor', 'recepcao', 'midia'][i % 3]; }); const b = R.chamarPovo(s, () => .5);
+  assert.equal(b.regulares + b.visitantes - b.emPe, a.regulares + a.visitantes - a.emPe); assert.equal(b.emPe, 6);
+}
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
   const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
   const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;
