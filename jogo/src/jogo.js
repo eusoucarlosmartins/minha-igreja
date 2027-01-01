@@ -193,7 +193,7 @@ F.palavras = () => { const l = TA.aprendidas(s); folha('palavras', topo('Palavra
 F.marca = () => { rasc = { ...(MA.valida(s.marca) || MA.PADRAO) }; marca(); };
 F.marcar = x => { const [k, v] = x.split('|'); rasc[k] = v; Som.fx.toque(); marca(); };
 const novaRua = () => criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) pracaNova(novo); placar(); salvar(); } });
-const trocarMarca = m => { s.marca = m; vestirMarca(); if (fase === 'livre') { M.montarSala(s); M.telas(s.igreja); } if (rua) { const g = heroi.g, o = g.position.clone(), r = g.rotation.y; rua.some(); rua = novaRua(); g.position.copy(o); g.rotation.y = r; } vitrineNova(); if (s.roupa === 'cIgreja') heroi.montar(ROUPAS.cIgreja); salvar(); fechar(); Som.fx.festa(); };
+const trocarMarca = m => { s.marca = m; vestirMarca(); if (fase === 'livre') { M.montarSala(s); M.telas(s.igreja); } if (rua) { const g = heroi.g, o = g.position.clone(), r = g.rotation.y; rua.some(); rua = novaRua(); rua.entrar(); g.position.copy(o); g.rotation.y = r; } vitrineNova(); if (s.roupa === 'cIgreja') heroi.montar(ROUPAS.cIgreja); salvar(); fechar(); Som.fx.festa(); };
 F.usarMarca = () => { trocarMarca({ ...rasc }); aviso('Logo pronta: parede, fachada, telão e camiseta.'); };
 F.semMarca = () => { trocarMarca(null); aviso('O letreiro antigo voltou.'); };
 function menu(conf) {

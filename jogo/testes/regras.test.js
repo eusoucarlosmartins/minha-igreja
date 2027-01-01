@@ -141,7 +141,7 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.talentos ? r.preco === undefined 
 }
 { // talentos: passagem nova vale uma vez só; compram roupa, nunca resultado
   const s = R.novoJogo('x', 0, sorteio(3)), a = TEMAS[0].op[0], m = TEMAS[2].op[0], fc = n => R.fecharCulto(s, R.chamarPovo(s, sorteio(1)), { acolhida: 0, louvor: 0, mensagem: 0, ...n }, sorteio(1)).talentos;
-  assert.equal(fc({ palavras: [a], certas: 1 }), 3); assert.equal(fc({ palavras: [a, a], certas: 1 }), 1); assert.equal(fc({}), 0); assert.equal(fc({ palavras: [m, TEMAS[0].op[1]], certas: 0 }), 2); assert.equal(s.aprendidas.length, 2); assert.equal(TA.aprendidas(s).length, 2); assert.equal(s.talentos, 6);
+  assert.equal(fc({ palavras: [a], certas: 1 }), 5); assert.equal(fc({ palavras: [a, a], certas: 1 }), 3); assert.equal(fc({}), 0); assert.equal(fc({ palavras: [m, TEMAS[0].op[1]], certas: 0 }), 2); assert.equal(s.aprendidas.length, 2); assert.equal(TA.aprendidas(s).length, 2); assert.equal(s.talentos, 10);
   assert.ok(TA.comprar(s, 'vinho')); s.talentos = 30; const c = s.caixa; assert.equal(TA.comprar(s, 'vinho'), ''); assert.equal(s.talentos, 5); assert.equal(s.caixa, c); assert.ok(TA.comprar(s, 'vinho')); assert.ok(TA.comprar(s, 'terno')); assert.deepEqual(R.completar(JSON.parse(JSON.stringify(s))), s);
 }
 { // logo: combinação inválida é ignorada

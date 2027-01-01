@@ -25,7 +25,7 @@ export function tocarDisco(b) { canal = ac.createGain(); canal.gain.value = 1.3;
 let fala = null, pedido = 0;
 export function silencio() { pedido++; try { fala?.stop(); } catch {} fala = null; try { window.speechSynthesis?.cancel(); } catch {} }
 export async function ler(url, texto, fim) {
-  silencio(); const n = pedido, b = await Promise.race([baixar(url), new Promise(r => setTimeout(r, 5000, null))]); if (n !== pedido) return;
+  silencio(); if (!ligado) return fim?.(); const n = pedido, b = await Promise.race([baixar(url), new Promise(r => setTimeout(r, 5000, null))]); if (n !== pedido) return;
   if (b && ac) { const f = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.7; f.buffer = b; f.connect(g); g.connect(saida); f.onended = () => { if (n === pedido) fim?.(); }; f.start(ac.currentTime + .05); fala = f; return; }
   const v = window.speechSynthesis; if (!v || !ligado) return fim?.(); const u = new SpeechSynthesisUtterance(texto); u.lang = 'pt-BR'; u.rate = .95; u.onend = u.onerror = () => { if (n === pedido) fim?.(); }; v.speak(u);
 }
