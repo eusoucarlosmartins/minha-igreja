@@ -243,6 +243,27 @@ export function fixos(id) { // púlpito, mesa e armário
 export const caixaDe = i => { const d = ITENS[i.t], g = i.r % 2; return { x: i.x, z: i.z, w: g ? d.d : d.w, d: g ? d.w : d.d }; };
 const bate = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - .01 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - .01;
 
+// caminho de quem chega até o lugar, contornando os móveis. Se não houver passagem, cruza o mínimo possível.
+export const frenteDe = (a, l = .45) => { const r = a.r * Math.PI / 2; return [a.x + Math.sin(r) * l, a.z - Math.cos(r) * l]; };
+export function mapaChegada(s) {
+  const P = planta(s.espaco), E = .1, W = Math.round(P.x * 2 / E) + 1, H = Math.round(P.z * 2 / E) + 1, L = [...fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)], GRADE = 40;
+  const px = k => (k % W) * E - P.x, pz = k => Math.floor(k / W) * E - P.z, celula = (x, z) => Math.max(0, Math.min(H - 1, Math.round((z + P.z) / E))) * W + Math.max(0, Math.min(W - 1, Math.round((x + P.x) / E)));
+  const ocupado = (x, z, r = .19) => Math.abs(x) > P.x - .25 || Math.abs(z) > P.z - .25 || L.some(f => Math.abs(x - f.x) < f.w / 2 + r && Math.abs(z - f.z) < f.d / 2 + r);
+  const livre = (a, b, r) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .05)); for (let i = 0; i <= n; i++) if (ocupado(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r)) return false; return true; };
+  const porta = [-.1, P.z - 1.6]; let de;
+  function calcular() { // menor caminho da porta a todos os pontos; baldes por custo, porque os custos são inteiros
+    const custo = new Float64Array(W * H).fill(Infinity), peso = new Uint16Array(W * H), baldes = [[celula(...porta)]]; de = new Int32Array(W * H).fill(-1); custo[baldes[0][0]] = 0;
+    for (let k = 0; k < W * H; k++) peso[k] = ocupado(px(k), pz(k)) ? GRADE : 1;
+    for (let c = 0; c < baldes.length; c++) for (const k of baldes[c] || []) { if (custo[k] < c) continue; const x = k % W, z = (k - x) / W;
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const X = x + a, Z = z + b; if ((!a && !b) || X < 0 || Z < 0 || X >= W || Z >= H) continue; const q = Z * W + X, n = c + (a && b ? 7 : 5) * peso[q]; if (n < custo[q]) { custo[q] = n; de[q] = k; (baldes[n] ??= []).push(q); } } } }
+  return lugar => {
+    const f = frenteDe(lugar), meio = [0, f[1]]; if (livre(porta, meio, .1) && livre(meio, f, .1)) return { rota: [porta, meio, f, [lugar.x, lugar.z]], desvio: false };
+    if (!de) calcular(); const pts = []; for (let k = celula(...f); k >= 0; k = de[k]) pts.push([px(k), pz(k)]); pts.reverse(); pts[0] = porta; pts.push(f);
+    const rota = [porta]; let i = 0; while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !livre(pts[i], pts[j])) j--; rota.push(pts[j]); i = j; } // tira as curvas desnecessárias
+    return { rota: [...rota, [lugar.x, lugar.z]], desvio: true };
+  };
+}
+
 export function cabe(s, item, ignora) {
   const P = planta(s.espaco), c = caixaDe(item), chao = ITENS[item.t].camada === 'chao';
   if (Math.abs(c.x) + c.w / 2 > P.x - .05 || Math.abs(c.z) + c.d / 2 > P.z - .05) return false;

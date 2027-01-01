@@ -23,11 +23,16 @@ function ramo() {
 function folhagem(L) {
   const P = [], N = [], U = [], C = [], I = [], c = new T.Color(), m = new T.Matrix4(), e = new T.Euler(), v = new T.Vector3(), n = new T.Vector3(); let k = 0;
   for (const [ax, az, giro, esc, f] of L) for (let i = 0; i < f.length; i += 4, k++) {
-    const co = Math.cos(giro), se = Math.sin(giro), fx = f[i] / 100, fz = f[i + 2] / 100, x = (fx * co + fz * se) * esc, y = f[i + 1] / 100 * esc, z = (-fx * se + fz * co) * esc, t = f[i + 3] / 200 * esc * 1.08, luz = .72 + Math.min(.4, Math.max(0, (y - 1.6) * .13)) + (k * 7 % 10) * .012;
+    const co = Math.cos(giro), se = Math.sin(giro), fx = f[i] / 100, fz = f[i + 2] / 100, x = (fx * co + fz * se) * esc, y = f[i + 1] / 100 * esc, z = (-fx * se + fz * co) * esc, t = f[i + 3] / 200 * esc * 1.08, luz = .72 + Math.min(.4, Math.max(0, (y - 3) * .13)) + (k * 7 % 10) * .012;
     for (let a = 0; a < 2; a++) { m.makeRotationFromEuler(e.set(Math.sin(k * 3.1) * .7, k * 1.9 + a * 1.57, Math.cos(k * 2.3) * .6)); const o = P.length / 3;
-      for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(u * t, w * t, 0).applyMatrix4(m); P.push(ax + x + v.x, y + v.y, az + z + v.z); n.set(x + v.x * .8, (y - 2.5) + v.y * .8 + .5, z + v.z * .8).normalize(); N.push(n.x, n.y, n.z); U.push((u + 1) / 2, (w + 1) / 2); c.setScalar(luz); C.push(c.r, c.g, c.b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
+      for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(u * t, w * t, 0).applyMatrix4(m); P.push(ax + x + v.x, y + v.y, az + z + v.z); n.set(x + v.x * .8, (y - 3.9) + v.y * .8 + .5, z + v.z * .8).normalize(); N.push(n.x, n.y, n.z); U.push((u + 1) / 2, (w + 1) / 2); c.setScalar(luz); C.push(c.r, c.g, c.b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
   const g = new T.BufferGeometry(); for (const [a, d, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(a, new T.Float32BufferAttribute(d, s)); g.setIndex(I);
-  const q = new T.Mesh(g, new T.MeshStandardMaterial({ map: ramo(), vertexColors: true, alphaTest: .42, side: T.DoubleSide, shadowSide: T.DoubleSide, roughness: .85 })); q.castShadow = q.receiveShadow = true; return q;
+  const q = new T.Mesh(g, new T.MeshStandardMaterial({ map: ramo(), vertexColors: true, alphaTest: .42, side: T.DoubleSide, shadowSide: T.DoubleSide, roughness: .85 })); q.castShadow = q.receiveShadow = true;
+  // folhas entre a câmera e quem joga somem em pontinhos; a sombra delas continua
+  q.alvo = { value: new T.Vector3(0, 1, 0) }; q.material.onBeforeCompile = h => { h.uniforms.alvo = q.alvo; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMundo = (modelMatrix * vec4(position, 1.)).xyz;');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; uniform vec3 alvo;').replace('#include <map_fragment>', `vec3 rumo = alvo - cameraPosition; float ao = clamp(dot(vMundo - cameraPosition, rumo) / dot(rumo, rumo), 0., 1.); float vao = distance(vMundo, cameraPosition + rumo * ao);
+      if (ao < .97 && vao < .75 + .5 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))))) discard;\n#include <map_fragment>`); };
+  return q;
 }
 // telhado de barro ondulado; a cor muda por telha
 function telhado(l, prof, alto, x, y, z, giro = 0) {
@@ -191,9 +196,9 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
     return [`Tarefas livres: ${s.acoes}. Convide quem passa, leve cestas, visite uma casa ou limpe a praça.`, null];
   }
   // a câmera para antes de entrar em um prédio
-  function camera(de, para) { let k = 1; for (const p of predios) { let a = 0, z = 1; for (const [e, m, t] of [['x', p.x, p.w / 2 + .3], ['z', p.z, p.d / 2 + .3]]) { const v = para[e] - de[e], o = de[e] - m; if (Math.abs(v) < 1e-5) { if (Math.abs(o) > t) { a = 2; break; } continue; } let t0 = (-t - o) / v, t1 = (t - o) / v; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); z = Math.min(z, t1); } if (a < z && a <= 1) k = Math.min(k, a); } if (k < 1) { para.lerpVectors(de, para, Math.max(.1, k)); para.y += (1 - k) * .55; }
+  function camera(de, para) { verde.alvo.value.copy(heroi.g.position).setY(heroi.g.position.y + 1); let k = 1; for (const p of predios) { let a = 0, z = 1; for (const [e, m, t] of [['x', p.x, p.w / 2 + .3], ['z', p.z, p.d / 2 + .3]]) { const v = para[e] - de[e], o = de[e] - m; if (Math.abs(v) < 1e-5) { if (Math.abs(o) > t) { a = 2; break; } continue; } let t0 = (-t - o) / v, t1 = (t - o) / v; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); z = Math.min(z, t1); } if (a < z && a <= 1) k = Math.min(k, a); } if (k < 1) { para.lerpVectors(de, para, Math.max(.1, k)); para.y += (1 - k) * .55; }
     // passa por baixo das copas em vez de entrar nelas
-    const vx = para.x - de.x, vz = para.z - de.z, q = vx * vx + vz * vz || 1; for (const [x, z] of arvores) { const k = Math.max(0, Math.min(1, ((x - de.x) * vx + (z - de.z) * vz) / q)); if (Math.hypot(de.x + vx * k - x, de.z + vz * k - z) < 2.2) para.y = Math.min(para.y, 1.6); }
+    const vx = para.x - de.x, vz = para.z - de.z, q = vx * vx + vz * vz || 1; for (const [x, z] of arvores) { const k = Math.max(0, Math.min(1, ((x - de.x) * vx + (z - de.z) * vz) / q)); if (Math.hypot(de.x + vx * k - x, de.z + vz * k - z) < 2.2) para.y = Math.min(para.y, 1.9); }
     if (Math.abs(para.x) > 9.15 && Math.abs(de.x) < 9.5 && para.z > 16 && de.z > 16) { para.x = Math.sign(para.x) * 9.15; para.y = Math.max(para.y, 2.9); } } // do lado de dentro do muro
   const planta = { x: 17, z: 99, palcoZ: -999, palcoY: 0, lim: [-17, 17, .5, 21.5], alt: z => (z > CALCADA + .05 && z < RUA - .05 ? -.13 : 0), sombra: 24, meio: 9 };
   const entrar = () => { M.montarFora(G, planta); arrumar(); };

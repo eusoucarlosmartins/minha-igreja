@@ -19,4 +19,17 @@ export function louvor(musica, tempos, tem) {
 }
 export function calar() { if (canal && ac) { canal.gain.linearRampToValueAtTime(0, ac.currentTime + .4); canal = null; saida.canal = null; } }
 const toca = (...ns) => { if (ac) ns.forEach(([n, d]) => nota(n, ac.currentTime + d, .35, .16)); };
-export const fx = { toque: () => toca([72, 0]), bom: () => toca([72, 0], [76, .08], [79, .16]), compra: () => toca([67, 0], [74, .07]), ruim: () => toca([55, 0], [52, .1]), festa: () => toca([67, 0], [71, .12], [74, .24], [79, .36], [83, .48]) };
+// passos, porta, moedas, caixa e passarinhos: receitas curtas de ruído e notas
+let chiado;
+function sopro(t, d, v, f, q = 1, tipo = 'bandpass') { if (!chiado) { chiado = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate); const c = chiado.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; }
+  const o = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); o.buffer = chiado; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(b).connect(g).connect(saida); o.start(t, Math.random() * .2); o.stop(t + d); }
+function pio(t, f0, f1, d, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + d); o.connect(g).connect(saida); o.start(t); o.stop(t + d); }
+const ja = f => (...a) => { if (ac?.state === 'running') f(ac.currentTime, ...a); };
+const cena = {
+  passo: ja((t, fora) => { const k = .9 + Math.random() * .2; sopro(t, .07, fora ? .28 : .34, (fora ? 620 : 420) * k, 1.1); if (!fora) sopro(t + .05, .04, .09, 1500 * k, 1.4); }),
+  porta: ja(t => { sopro(t, .05, .4, 1700, 2); sopro(t + .16, .2, .6, 170, .8, 'lowpass'); }),
+  moeda: ja(t => [88, 93, 91].forEach((n, i) => nota(n, t + i * .055, .22, .07, 'sine'))),
+  caixa: ja(t => { sopro(t, .12, .6, 190, .8, 'lowpass'); sopro(t, .05, .14, 900, 1); }),
+  passaro: ja(t => { const f = 2600 + Math.random() * 1100; for (let i = 0, n = 2 + Math.random() * 3; i < n; i++) pio(t + i * .13, f, f * (i % 2 ? .8 : 1.22), .09, .022); })
+};
+export const fx = { ...cena, toque: () => toca([72, 0]), bom: () => toca([72, 0], [76, .08], [79, .16]), compra: () => toca([67, 0], [74, .07]), ruim: () => toca([55, 0], [52, .1]), festa: () => toca([67, 0], [71, .12], [74, .24], [79, .36], [83, .48]) };

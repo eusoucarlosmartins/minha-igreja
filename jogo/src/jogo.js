@@ -148,14 +148,14 @@ $('nav').onclick = e => { const n = e.target.dataset.n; if (!n || presa()) retur
 function pracaNova(novo) { Som.fx.festa(); const mostra = () => setTimeout(() => (fase === 'rua' || fase === 'livre') && (folhaAtual ? mostra() : folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`)), 1200); mostra(); }
 function entrarRua(x = 0, yaw = 2.5) {
   fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) pracaNova(novo); placar(); salvar(); } });
-  rua.entrar(); heroi.modo = 'parado'; ir(x, 2.6); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .16; modo('rua'); filmar(0, 0, true);
+  Som.fx.porta(); rua.entrar(); heroi.modo = 'parado'; ir(x, 2.6); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .16; modo('rua'); filmar(0, 0, true);
   if (!s.viuRua) { s.viuRua = true; folha('guiaRua', topo('Este é o seu bairro', false) + `<p>Use as tarefas da semana para cuidar das pessoas:</p><p><b>Convidar:</b> converse com quem passa.<br><b>Cestas:</b> monte na mesa ao lado da porta e leve às casas com luz dourada.<br><b>Visitar:</b> bata nas outras casas com luz.<br><b>Mutirão:</b> recolha o lixo da praça.</p><p class="sub">A praça melhora conforme vocês ajudam.</p><div class="botoes"><button class="forte grande" data-f="fechar">Vamos lá</button></div>`); }
   salvar();
 }
 function sairRua() { fechar(); rua.some(); rua = null; fase = 'livre'; M.seta.visible = false; }
 function irPara(lugar) {
-  if (lugar === 'cantina') { if (!s.cantina) { const e = C.abrir(s); if (e) return aviso(e); Som.fx.festa(); } sairRua(); return entrarCantina(); }
-  sairRua(); M.montarSala(s); M.telas(s.igreja); const P = M.plantaAtual(); ir(0, P.z - 2.2); heroi.modo = 'parado'; heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar();
+  if (lugar === 'cantina') { if (!s.cantina) { const e = C.abrir(s); if (e) return aviso(e); Som.fx.festa(); } sairRua(); Som.fx.porta(); return entrarCantina(); }
+  Som.fx.porta(); sairRua(); M.montarSala(s); M.telas(s.igreja); const P = M.plantaAtual(); ir(0, P.z - 2.2); heroi.modo = 'parado'; heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar();
 }
 // conversa na casa de uma família: duas respostas, a que escuta vale mais
 let resposta = null;
@@ -164,7 +164,7 @@ const fimVisita = boa => { const r = BR.responder(s, boa); if (r.erro) return r.
 F.responder = k => { const r = resposta; resposta = null; fechar(); const m = r(k === '1'); if (m) aviso(m); };
 
 // ---------- cantina ----------
-const falaC = { toque: () => Som.fx.toque(), bom: () => Som.fx.bom(), ruim: () => Som.fx.ruim(), compra: () => Som.fx.compra() };
+const falaC = { toque: () => Som.fx.toque(), bom: () => Som.fx.bom(), ruim: () => Som.fx.ruim(), compra: () => Som.fx.compra(), moeda: () => Som.fx.moeda(), caixa: () => Som.fx.caixa() };
 function entrarCantina() {
   const nova = !s.cantina.turnos && !s.cantina.total; M.clima(); M.montarSala(s, true); heroi.modo = 'parado'; tirarGente(); ir(0, 1.7); heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42;
   turno = criarTurno(s, { criar, seguir, virar, balao, fx: falaC, heroi, mudou(r) { if (r) { aviso(r.chave ? (s.espaco === 'sala' ? 'A chave do salão é de vocês!' : 'Missão cumprida! Comunhão e confiança subiram.') : `${rs(r.v)} no cofre`); if (r.chave) { Som.fx.festa(); premio(); } } placar(); salvar(); }, acabou: fimTurno });
@@ -211,17 +211,17 @@ function ir(x, z) { heroi.g.position.set(x, M.altura(z), z); }
 function seguir(p, dt, vel = 1.9) { const a = p.rota?.[0]; if (!a) return true; const g = p.g.position, dx = a[0] - g.x, dz = a[1] - g.z, d = Math.hypot(dx, dz); p.modo = 'andar'; p.vel = vel; if (d < vel * dt + .02) { g.x = a[0]; g.z = a[1]; p.rota.shift(); return !p.rota.length; } g.x += dx / d * vel * dt; g.z += dz / d * vel * dt; g.y = M.altura(g.z); virar(p, Math.atan2(-dx, -dz), dt); return false; }
 function virar(p, a, dt) { let d = (a - p.g.rotation.y) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; p.g.rotation.y += d * Math.min(1, dt * 11); }
 // ---------- corpo: ninguém entra em ninguém ----------
-const CORPO = .48, frente = (a, l = .45) => { const r = a.r * Math.PI / 2; return [a.x + Math.sin(r) * l, a.z - Math.cos(r) * l]; };
+const CORPO = .48, frente = R.frenteDe;
 const sentadoEm = p => p.modo === 'sentado' || p.modo === 'orarSentado' || p.est === 'mesa';
 // quem chega espera quem vai à frente e contorna quem está parado
 function seguirGente(p, dt, vel) {
-  const a = p.rota?.[0], g = p.g.position; if (!a) return true; const fz = a[1] - g.z, corredor = p.rota.length > 2 && Math.abs(fz) > .6, dx = a[0] - g.x, dz = corredor ? Math.sign(fz) * .55 : fz, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; let lado = 0;
+  const a = p.rota?.[0], g = p.g.position; if (!a) return true; const fz = a[1] - g.z, corredor = !p.desvio && p.rota.length > 2 && Math.abs(fz) > .6, dx = a[0] - g.x, dz = corredor ? Math.sign(fz) * .55 : fz, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; let lado = 0;
   for (const q of [...gente, heroi]) { if (q === p || sentadoEm(q)) continue; const x = q.g.position.x - g.x, z = q.g.position.z - g.z, d = Math.hypot(x, z), f = x * ux + z * uz; if (d > 1.1 || f < .05) continue;
     if (q.chega && q.rota?.length && gente.indexOf(q) < gente.indexOf(p)) { if (d < .72) { p.modo = 'parado'; return false; } continue; }
     const c = ux * z - uz * x; if (Math.abs(c) < .6) lado += (c > 0 ? 1 : -1) * (1.1 - d) * 2.2; }
   if ((lado || corredor) && l > .5) { const m = Math.max(-1.6, Math.min(1.6, lado)), vx = ux + uz * m, vz = uz - ux * m, n = Math.hypot(vx, vz), k = vel * dt / n, P = M.plantaAtual(), nx = Math.max(-P.x + .3, Math.min(P.x - .3, g.x + vx * k)), nz = g.z + vz * k;
     if (moveis().some(f => Math.abs(nx - f.x) < f.w / 2 + .16 && Math.abs(nz - f.z) < f.d / 2 + .16)) return seguir(p, dt, vel); // sem espaço para desviar: pede passagem
-    p.modo = 'andar'; p.vel = vel; g.x = nx; g.z = nz; g.y = M.altura(g.z); virar(p, Math.atan2(-vx, -vz), dt); if (p.rota.length > 1 && Math.hypot(a[0] - g.x, a[1] - g.z) < .35) p.rota.shift(); return false; }
+    p.modo = 'andar'; p.vel = vel; g.x = nx; g.z = nz; g.y = M.altura(g.z); virar(p, Math.atan2(-vx, -vz), dt); if (p.rota.length > 1 && Math.hypot(a[0] - g.x, a[1] - g.z) < (p.desvio ? .12 : .35)) p.rota.shift(); return false; }
   return seguir(p, dt, vel);
 }
 // separa os corpos sem mexer no caminho de cada um, para ninguém travar: o corpo visível desliza em volta do outro
@@ -296,7 +296,7 @@ function comecarAcolhida() {
 const OLAS = ['Que alegria!', 'Que bom ter você aqui', 'A paz!', 'Fique à vontade', 'Como foi a semana?'];
 function passoAcolhida(dt) {
   const c = culto, P = M.plantaAtual(); c.t += dt;
-  if (c.fila.length && c.t > c.passo && !gente.some(p => p.chega && !p.sentou && p.g.position.z > P.z + .5)) { c.t = 0; const f = c.fila.shift(), a = f.lugar, p = criar(f.ap, (Math.random() - .5) * .8, P.z + 1.2); const r = a.r * Math.PI / 2; Object.assign(p, { vis: f.vis, quem: f.quem, chega: true, sentar: a, rota: [[-.1, P.z - 1.6], [0, frente(a)[1]], frente(a), [a.x, a.z]], giro: -r }); gente.push(p); }
+  if (c.fila.length && c.t > c.passo && !gente.some(p => p.chega && !p.sentou && p.g.position.z > P.z + .5)) { c.t = 0; const f = c.fila.shift(), a = f.lugar, p = criar(f.ap, (Math.random() - .5) * .8, P.z + 1.2); const r = a.r * Math.PI / 2; Object.assign(p, { vis: f.vis, quem: f.quem, chega: true, sentar: a, ...(c.mapa ??= R.mapaChegada(s))(a), giro: -r }); gente.push(p); }
   for (const p of gente) { if (p.cumpre > 0) { apertar(p, dt); continue; } if (p.chega && !p.sentou && seguirGente(p, dt, 1.75)) { p.sentou = true; p.modo = 'sentado'; p.g.rotation.y = p.giro; } if (p.recebe) p.modo = gente.some(q => q.chega && !q.sentou && q.g.position.distanceTo(p.g.position) < 1.9 && q.g.position.z > P.z - 2.2) ? 'acenar' : 'parado'; }
   if (!c.fila.length && gente.every(p => !p.chega || p.sentou)) { c.n.acolhida = c.saudados / Math.max(1, c.total); seguir_(); }
 }
@@ -306,7 +306,7 @@ function saudar(p) { p.ola = true; culto.saudados++; balao(p, OLAS[culto.saudado
 // a pessoa chega perto, os dois apertam as mãos e ela segue para o lugar
 function apertar(p, dt) {
   const g = p.g.position, h = heroi.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz) || 1; p.cumpre -= dt; if (d > 2.3) { p.cumpre = 0; return; } virar(p, Math.atan2(-dx, -dz), dt); if (p.longe) { p.modo = 'acenar'; return; } // já há alguém na frente: acena e segue
-  const eu = heroi.ap.escala || 1, ele = p.ap.escala || 1, junto = .84 - Math.min(.14, Math.abs(eu - ele) * .5); heroi.outro = ele; p.outro = eu;
+  const eu = heroi.ap.escala || 1, ele = p.ap.escala || 1, junto = .84 - Math.min(.14, Math.abs(eu - ele) * .5); heroi.outro = ele; p.outro = eu; heroi.dist = p.dist = Math.max(.6, Math.min(.95, d));
   if (d > junto + .02 && p.cumpre > .7) { const k = Math.min(d - junto, 1.7 * dt) / d, nx = g.x + dx * k, nz = g.z + dz * k; if (gente.some(q => q !== p && !sentadoEm(q) && Math.hypot(q.g.position.x - nx, q.g.position.z - nz) < .5)) { p.longe = true; p.cumpre = .8; return; } g.x += dx * k; g.z += dz * k; p.modo = 'andar'; p.vel = 1.5; return; }
   p.cumpre = Math.min(p.cumpre, .95); p.modo = 'apertar'; if (heroi.modo !== 'andar') { heroi.acena = .12; heroi.gesto = heroi.modo = 'apertar'; virar(heroi, Math.atan2(dx, dz), dt); }
 }
@@ -440,12 +440,14 @@ function alcances() {
   while (fila.length) { const [a, b] = fila.pop(), x = a * e, z = b * e; if (visto.has(k(a, b))) continue; visto.add(k(a, b)); if (chao.length && (Math.abs(x) > P.x - .3 || Math.abs(z) > P.z - .3 || L.some(f => Math.abs(x - f.x) < f.w / 2 + .2 && Math.abs(z - f.z) < f.d / 2 + .2))) continue; chao.push([x, z]); fila.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
   for (const p of gente) if (p.sentar) p.alcance = .2 + Math.min(...chao.map(([x, z]) => Math.hypot(x - p.g.position.x, z - p.g.position.z)));
 }
+let passada = .5, canto = 2;
 function andar(dt) {
   let x = vetor.x, y = vetor.y; const k = (...a) => a.some(t => teclas.has(t)); if (k('a', 'arrowleft')) x--; if (k('d', 'arrowright')) x++; if (k('w', 'arrowup')) y--; if (k('s', 'arrowdown')) y++;
   const m = Math.hypot(x, y); heroi.acena = Math.max(0, (heroi.acena || 0) - dt); if (m < .12 || (folhaAtual && solto())) { heroi.modo = heroi.acena ? heroi.gesto || 'acenar' : 'parado'; barrar(); return; }
   if (m > 1) { x /= m; y /= m; } const c = Math.cos(cam.yaw), n = Math.sin(cam.yaw), vx = x * c + y * n, vz = -x * n + y * c, vel = 3.1, g = heroi.g.position, P = M.plantaAtual();
   g.x += vx * vel * dt; g.z += vz * vel * dt; heroi.modo = 'andar'; heroi.vel = vel * Math.min(1, m) * .75; virar(heroi, Math.atan2(-vx, -vz), dt);
-  barrar(); g.y += (M.altura(g.z) - g.y) * Math.min(1, dt * 16);
+  const ax = g.x, az = g.z; barrar(); passada += Math.max(0, vel * m * dt - Math.hypot(g.x - ax, g.z - az)); if (passada > .74) { passada = 0; Som.fx.passo(!!rua); }
+  g.y += (M.altura(g.z) - g.y) * Math.min(1, dt * 16);
 }
 
 // ---------- câmera ----------
@@ -489,6 +491,7 @@ function quadro(agora) {
     const [, a] = objetivo(); M.seta.visible = !!a && solto() && !folhaAtual && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) > 1.7; if (a) { M.seta.position.set(a.x, (fase === 'cantina' ? 1.65 : 2.15) + (a.y || 0) + Math.sin(t * 4) * .08, a.z); M.seta.rotation.y = t * 1.5; }
   }
   if (heroi && fase === 'livre') passoEquipe(dt); if (heroi) etiqueta();
+  if (rua && (canto -= dt) < 0) { canto = 3 + Math.random() * 6; Som.fx.passaro(); }
   folgas(dt); heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); (rua || turno)?.pes.forEach(p => p.anima(t, folhaAtual ? 0 : dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
   filmar(dt, t); if (!window.__jogo?.cego) M.desenhar(dt, real);
 }

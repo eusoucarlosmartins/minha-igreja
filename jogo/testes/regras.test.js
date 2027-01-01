@@ -41,6 +41,14 @@ assert.equal(s0.acoes, 0); assert.ok(R.agir(s0, 'convidar'), 'sem tempo');
 }
 TEMAS.forEach(t => assert.equal(t.op.length, 3));
 Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined : r.preco >= 0));
+{ // quem chega contorna os móveis: com corredor, sem corredor e com cadeiras viradas
+  const atravessa = (s, rota) => { const L = [...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(R.caixaDe)]; let n = 0; for (let i = 1; i < rota.length - 1; i++) { const [a, b] = [rota[i - 1], rota[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(d / .03); for (let k = 0; k <= m; k++) { const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m; if (L.some(f => Math.abs(x - f.x) < f.w / 2 + .05 && Math.abs(z - f.z) < f.d / 2 + .05)) n += .03; } } return n; };
+  for (const espaco of ['sala', 'salao']) { const s = R.novoJogo(); s.espaco = espaco; s.itens = []; const P = R.planta(espaco);
+    // fileira que fecha o meio, com passagem só pelos lados
+    for (let x = -1.5; x <= 1.5; x += .75) { const i = { t: 'plastica', x, z: 0, r: 0 }; assert.ok(R.cabe(s, i)); s.itens.push(i); } const vira = { t: 'plastica', x: 0, z: P.palcoZ + .9, r: 2 }; assert.ok(R.cabe(s, vira)); s.itens.push(vira);
+    const v = R.mapaChegada(s); for (const i of s.itens) { const { rota } = v(i); assert.ok(rota.length >= 3); assert.ok(atravessa(s, rota) < .05, `${espaco} ${i.x},${i.z}: ${atravessa(s, rota)}`); assert.deepEqual(rota.at(-1), [i.x, i.z]); }
+    assert.ok(v(vira).desvio); }
+}
 { // a sala comporta gente suficiente para a meta, usando o lugar sugerido
   const s = R.novoJogo();
   for (let i = 0; i < 12; i++) { const v = R.acharVaga(s, 'plastica'); assert.ok(v && R.cabe(s, v), 'vaga ' + i); s.itens.push(v); }
