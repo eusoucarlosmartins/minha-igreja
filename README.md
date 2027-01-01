@@ -12,3 +12,9 @@ Jogo em terceira pessoa de gestão de uma igreja fictícia. Nome provisório: **
 - `reports/`, `research_notes/`: pesquisa sobre como funcionam as igrejas no Brasil
 
 Para rodar: `cd jogo && npm start` e abra http://localhost:8080. Para testar as regras: `npm test`.
+
+## Créditos
+- Bíblia: Bíblia Portuguesa Mundial, domínio público.
+- Canto e instrumentos das músicas: letras próprias, gerados com ACE-Step 1.5 (MIT).
+- Voz que lê a Bíblia: gerada com Kokoro-82M (Apache 2.0).
+- Árvores: EZ-Tree (MIT). Cena 3D: three.js (MIT).
