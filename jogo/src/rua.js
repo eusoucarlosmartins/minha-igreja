@@ -1,6 +1,7 @@
 // O bairro em 3D: a rua fechada para lazer, a igreja, a cantina, as casas, a praça e quem passa.
 import * as T from '../vendor/three.js';
 import { unir, B as BQ } from './modelos.js';
+import { ARVORES } from './arvores.js';
 import { materia, tex, reboco, gastar } from './visual.js';
 import { aparencia } from './gente.js';
 import * as BR from './bairro.js';
@@ -14,6 +15,20 @@ const duplo = materia({ side: T.DoubleSide });
 const fosco = [.9, 0, 0], vidro = [.08, .25, 0];
 // copa de árvore e arbusto: bola irregular
 const copa = (r, k = 1, d = 2) => { const g = new T.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, v = 1 + .13 * Math.sin(x * 7 + k) * Math.sin(y * 6 + k * 2) + .1 * Math.sin(z * 9 + k) * Math.cos(x * 8); p.setXYZ(i, x * r * v, y * r * v * .86, z * r * v); const n = [x + Math.cos(x * 7 + k) * .35, y + .15 + Math.cos(y * 6 + k) * .3, z + Math.cos(z * 9 + k) * .35], q = Math.hypot(...n) || 1; g.attributes.normal.setXYZ(i, n[0] / q, n[1] / q, n[2] / q); } return g; };
+// folhas: cartões cruzados com um ramo desenhado, todos numa malha só
+function ramo() {
+  return tex(256, 256, (g, w) => { g.clearRect(0, 0, w, w); const q = (i, k) => ((Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1 + 1) % 1;
+    for (let i = 0; i < 150; i++) { const a = q(i, 1) * 6.283, r = Math.sqrt(q(i, 2)) * w * .41, x = w / 2 + Math.cos(a) * r, y = w / 2 + Math.sin(a) * r, l = 13 + q(i, 3) * 9; g.save(); g.translate(x, y); g.rotate(a + (q(i, 4) - .5) * 1.8); g.fillStyle = `hsl(${88 + q(i, 5) * 26} ${34 + q(i, 6) * 16}% ${24 + i / 150 * 20 + q(i, 7) * 7}%)`; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * .62, l, 0); g.quadraticCurveTo(0, l * .62, -l, 0); g.fill(); g.strokeStyle = 'rgba(225,240,170,.28)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-l * .8, 0); g.lineTo(l * .8, 0); g.stroke(); g.restore(); } });
+}
+function folhagem(L) {
+  const P = [], N = [], U = [], C = [], I = [], c = new T.Color(), m = new T.Matrix4(), e = new T.Euler(), v = new T.Vector3(), n = new T.Vector3(); let k = 0;
+  for (const [ax, az, giro, esc, f] of L) for (let i = 0; i < f.length; i += 4, k++) {
+    const co = Math.cos(giro), se = Math.sin(giro), fx = f[i] / 100, fz = f[i + 2] / 100, x = (fx * co + fz * se) * esc, y = f[i + 1] / 100 * esc, z = (-fx * se + fz * co) * esc, t = f[i + 3] / 200 * esc * 1.08, luz = .72 + Math.min(.4, Math.max(0, (y - 1.6) * .13)) + (k * 7 % 10) * .012;
+    for (let a = 0; a < 2; a++) { m.makeRotationFromEuler(e.set(Math.sin(k * 3.1) * .7, k * 1.9 + a * 1.57, Math.cos(k * 2.3) * .6)); const o = P.length / 3;
+      for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(u * t, w * t, 0).applyMatrix4(m); P.push(ax + x + v.x, y + v.y, az + z + v.z); n.set(x + v.x * .8, (y - 2.5) + v.y * .8 + .5, z + v.z * .8).normalize(); N.push(n.x, n.y, n.z); U.push((u + 1) / 2, (w + 1) / 2); c.setScalar(luz); C.push(c.r, c.g, c.b); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
+  const g = new T.BufferGeometry(); for (const [a, d, s] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3]]) g.setAttribute(a, new T.Float32BufferAttribute(d, s)); g.setIndex(I);
+  const q = new T.Mesh(g, new T.MeshStandardMaterial({ map: ramo(), vertexColors: true, alphaTest: .42, side: T.DoubleSide, shadowSide: T.DoubleSide, roughness: .85 })); q.castShadow = q.receiveShadow = true; return q;
+}
 // telhado de barro ondulado; a cor muda por telha
 function telhado(l, prof, alto, x, y, z, giro = 0) {
   const nx = Math.round(l / .24), comp = Math.hypot(prof, alto), g = new T.PlaneGeometry(l, comp, nx * 2, 5), p = g.attributes.position;
@@ -92,7 +107,9 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
 
   // ---------- praça ----------
   const praca = new T.Group(); G.add(praca); const arvores = [[-7.2, 14.2], [7.2, 13.6], [-7.6, 20.8], [7.4, 21], [0, 21.8]];
-  for (const [x, z] of arvores) { const k = x + z; est.push([cil(.13, .22, 2.3, 10), '#6b4a32', x, 1.15, z, .03, 0, .04, [.9, 0, 1]], [cil(.06, .1, 1.2, 8), '#6b4a32', x + .35, 2.3, z, 0, 0, -.7, [.9, 0, 1]], ...[[0, 3.1, 0, 1.25], [.85, 2.75, .3, .9], [-.8, 2.8, -.2, .95], [.1, 2.7, -.8, .85], [0, 3.9, .1, .8]].map(([a, y, c, r], i) => [copa(r, k + i), i % 2 ? '#4f8a45' : '#3f7a3c', x + a, y, z + c, 0, 0, 0, [.9, 0, 7]])); fixo(x, z, .5, .5); }
+  const gTronco = ARVORES.map(a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a.p.map(v => v / 100), 3)); g.setIndex(a.i); g.computeVertexNormals(); return g; });
+  const verde = folhagem(arvores.map(([x, z], i) => [x, z, i * 2.1, 1 + (i % 3) * .06, ARVORES[i % 2].f])); G.add(verde);
+  arvores.forEach(([x, z], i) => { const e = 1 + (i % 3) * .06; est.push([gTronco[i % 2].clone().scale(e, e, e), '#6b4f38', x, 0, z, 0, i * 2.1, 0, [.9, 0, 1]]); fixo(x, z, .5, .5); });
   fixo(0, 16.4, 2.5, 2.5); fixo(CESTAS.x, .5, 1.3, .6); let pracaNivel = -1;
   // só para a câmera: troncos e muros laterais. Só para quem anda: as frestas entre as casas
   for (const [x, z] of arvores) predios.push({ x, z, w: .04, d: .04 }); for (const k of [-1, 1]) { fixo(k * 16.5, 11.9, 2.4, .7); }
@@ -180,6 +197,6 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
     if (Math.abs(para.x) > 9.15 && Math.abs(de.x) < 9.5 && para.z > 16 && de.z > 16) { para.x = Math.sign(para.x) * 9.15; para.y = Math.max(para.y, 2.9); } } // do lado de dentro do muro
   const planta = { x: 17, z: 99, palcoZ: -999, palcoY: 0, lim: [-17, 17, .5, 21.5], alt: z => (z > CALCADA + .05 && z < RUA - .05 ? -.13 : 0), sombra: 24, meio: 9 };
   const entrar = () => { M.montarFora(G, planta); arrumar(); };
-  const some = () => { pes.forEach(p => p.some()); larga(nasMaos); nasMaos.removeFromParent(); heroi.leva = false; gl.dispose(); praca.traverse(o => { if (o.material?.map) o.material.map.dispose(); }); };
+  const some = () => { pes.forEach(p => p.some()); larga(nasMaos); nasMaos.removeFromParent(); heroi.leva = false; gl.dispose(); verde.material.map.dispose(); verde.material.dispose(); gTronco.forEach(g => g.dispose()); praca.traverse(o => { if (o.material?.map) o.material.map.dispose(); }); };
   return { lugares: { ...PORTAS, lixo: LIXO, cestas: CESTAS, igreja: IGREJA, cantina: CANTINA }, b, pes, passo, contexto, guia, camera, entrar, arrumar, some, obstaculos: () => fixos };
 }

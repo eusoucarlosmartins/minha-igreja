@@ -128,9 +128,9 @@ F.comprarRoupa = id => { if (s.caixa < ROUPAS[id].preco) return; s.caixa -= ROUP
 
 // ---------- versão nova ----------
 // o site tem um arquivo com o número da versão no ar; se for outro, oferece atualizar num momento calmo
-const VERSAO = typeof __VERSAO__ === 'undefined' ? 'de teste' : __VERSAO__; let outraVersao = '', adiada = '';
+const VERSAO = typeof __VERSAO__ === 'undefined' ? 'de teste' : __VERSAO__; let outraVersao = ''; const jaAvisou = v => { try { const [a, t] = (localStorage.getItem('casa-cheia-aviso') || '').split('|'); return a === v && Date.now() - t < 864e5; } catch { return true; } };
 async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; outraVersao = /^\d+\.\d+\.\d+$/.test(v) && v !== VERSAO ? v : ''; } catch {} }
-setInterval(() => { if (!outraVersao || outraVersao === adiada || fase !== 'livre' || folhaAtual || document.hidden) return; adiada = outraVersao; folha('versao', topo('Saiu uma versão nova') + '<p>Atualize para ver as novidades. Seu progresso continua.</p><div class="botoes"><button class="leve" data-f="fechar">Depois</button><button class="forte" data-f="atualizar">Atualizar</button></div>'); }, 2000);
+setInterval(() => { if (!outraVersao || performance.now() < 2e4 || jaAvisou(outraVersao) || fase !== 'livre' || folhaAtual || document.hidden) return; try { localStorage.setItem('casa-cheia-aviso', outraVersao + '|' + Date.now()); } catch {} folha('versao', topo('Saiu uma versão nova') + '<p>Atualize para ver as novidades. Seu progresso continua.</p><div class="botoes"><button class="leve" data-f="fechar">Depois</button><button class="forte" data-f="atualizar">Atualizar</button></div>'); }, 2000);
 setInterval(verVersao, 9e5); addEventListener('visibilitychange', () => { if (!document.hidden) verVersao(); }); verVersao();
 F.atualizar = () => { salvar(); location.replace(location.pathname + '?v=' + outraVersao); };
 function menu(conf) {
@@ -224,6 +224,15 @@ function seguirGente(p, dt, vel) {
     p.modo = 'andar'; p.vel = vel; g.x = nx; g.z = nz; g.y = M.altura(g.z); virar(p, Math.atan2(-vx, -vz), dt); if (p.rota.length > 1 && Math.hypot(a[0] - g.x, a[1] - g.z) < .35) p.rota.shift(); return false; }
   return seguir(p, dt, vel);
 }
+// separa os corpos sem mexer no caminho de cada um, para ninguém travar: o corpo visível desliza em volta do outro
+function folgas(dt) {
+  const L = [...gente, ...((rua || turno)?.pes || [])].filter(p => { if (!sentadoEm(p)) return true; p.fx = p.fz = 0; return false; }), volta = Math.max(0, 1 - dt * 3.5), MAX = .55;
+  for (const p of L) { p.fx *= volta; p.fz *= volta; }
+  for (let n = 0; n < 4; n++) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const p = L[i], q = L[j], a = p.g.position, b = q.g.position; let x = a.x + p.fx - b.x - q.fx, z = a.z + p.fz - b.z - q.fz, d = Math.hypot(x, z); if (d >= CORPO) continue;
+    if (d < .02) { x = Math.cos(i * 2.4); z = Math.sin(i * 2.4); } else { x /= d; z /= d; } const m = (CORPO - d) / 2 + .002, tx = (x - z * .7) * m, tz = (z + x * .7) * m; // empurra para fora e um pouco para o lado
+    p.fx += tx; p.fz += tz; q.fx -= tx; q.fz -= tz; for (const o of [p, q]) { const l = Math.hypot(o.fx, o.fz); if (l > MAX) { o.fx *= MAX / l; o.fz *= MAX / l; } } }
+}
 const apDe = p => ({ ...aparencia(p.semente, p.mulher), cracha: p.area && AREAS[p.area].cor });
 
 function tirarGente() { gente.forEach(p => p.some()); gente = []; }
@@ -287,17 +296,18 @@ function comecarAcolhida() {
 const OLAS = ['Que alegria!', 'Que bom ter você aqui', 'A paz!', 'Fique à vontade', 'Como foi a semana?'];
 function passoAcolhida(dt) {
   const c = culto, P = M.plantaAtual(); c.t += dt;
-  if (c.fila.length && c.t > c.passo) { c.t = 0; const f = c.fila.shift(), a = f.lugar, p = criar(f.ap, (Math.random() - .5) * .8, P.z + 1.2); const r = a.r * Math.PI / 2; Object.assign(p, { vis: f.vis, quem: f.quem, chega: true, sentar: a, rota: [[-.1, P.z - 1.6], [0, frente(a)[1]], frente(a), [a.x, a.z]], giro: -r }); gente.push(p); }
+  if (c.fila.length && c.t > c.passo && !gente.some(p => p.chega && !p.sentou && p.g.position.z > P.z + .5)) { c.t = 0; const f = c.fila.shift(), a = f.lugar, p = criar(f.ap, (Math.random() - .5) * .8, P.z + 1.2); const r = a.r * Math.PI / 2; Object.assign(p, { vis: f.vis, quem: f.quem, chega: true, sentar: a, rota: [[-.1, P.z - 1.6], [0, frente(a)[1]], frente(a), [a.x, a.z]], giro: -r }); gente.push(p); }
   for (const p of gente) { if (p.cumpre > 0) { apertar(p, dt); continue; } if (p.chega && !p.sentou && seguirGente(p, dt, 1.75)) { p.sentou = true; p.modo = 'sentado'; p.g.rotation.y = p.giro; } if (p.recebe) p.modo = gente.some(q => q.chega && !q.sentou && q.g.position.distanceTo(p.g.position) < 1.9 && q.g.position.z > P.z - 2.2) ? 'acenar' : 'parado'; }
   if (!c.fila.length && gente.every(p => !p.chega || p.sentou)) { c.n.acolhida = c.saudados / Math.max(1, c.total); seguir_(); }
 }
 function pertoParaSaudar() { let m = null, d = 2; for (const p of gente) if (p.chega && !p.ola) { const q = p.g.position.distanceTo(heroi.g.position); if (q < d) { d = q; m = p; } } return m; }
-function saudar(p) { p.ola = true; culto.saudados++; balao(p, OLAS[culto.saudados % OLAS.length]); Som.fx.toque(); p.cumpre = 1.9; virar(heroi, Math.atan2(heroi.g.position.x - p.g.position.x, heroi.g.position.z - p.g.position.z), 1); if (navigator.vibrate) try { navigator.vibrate(12); } catch {} }
+function saudar(p) { p.ola = true; culto.saudados++; balao(p, OLAS[culto.saudados % OLAS.length]); Som.fx.toque(); p.longe = gente.some(q => q !== p && q.cumpre > 0); p.cumpre = p.longe ? .8 : 1.9; if (!p.longe) virar(heroi, Math.atan2(heroi.g.position.x - p.g.position.x, heroi.g.position.z - p.g.position.z), 1); if (navigator.vibrate) try { navigator.vibrate(12); } catch {} }
 
 // a pessoa chega perto, os dois apertam as mãos e ela segue para o lugar
 function apertar(p, dt) {
-  const g = p.g.position, h = heroi.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz) || 1; p.cumpre -= dt; if (d > 2.3) { p.cumpre = 0; return; } virar(p, Math.atan2(-dx, -dz), dt);
-  if (d > .86 && p.cumpre > .7) { const k = Math.min(d - .84, 1.7 * dt) / d; g.x += dx * k; g.z += dz * k; p.modo = 'andar'; p.vel = 1.5; return; }
+  const g = p.g.position, h = heroi.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz) || 1; p.cumpre -= dt; if (d > 2.3) { p.cumpre = 0; return; } virar(p, Math.atan2(-dx, -dz), dt); if (p.longe) { p.modo = 'acenar'; return; } // já há alguém na frente: acena e segue
+  const eu = heroi.ap.escala || 1, ele = p.ap.escala || 1, junto = .84 - Math.min(.14, Math.abs(eu - ele) * .5); heroi.outro = ele; p.outro = eu;
+  if (d > junto + .02 && p.cumpre > .7) { const k = Math.min(d - junto, 1.7 * dt) / d, nx = g.x + dx * k, nz = g.z + dz * k; if (gente.some(q => q !== p && !sentadoEm(q) && Math.hypot(q.g.position.x - nx, q.g.position.z - nz) < .5)) { p.longe = true; p.cumpre = .8; return; } g.x += dx * k; g.z += dz * k; p.modo = 'andar'; p.vel = 1.5; return; }
   p.cumpre = Math.min(p.cumpre, .95); p.modo = 'apertar'; if (heroi.modo !== 'andar') { heroi.acena = .12; heroi.gesto = heroi.modo = 'apertar'; virar(heroi, Math.atan2(dx, dz), dt); }
 }
 
@@ -419,7 +429,7 @@ const barreiras = () => (rua ? rua.obstaculos() : turno ? turno.obstaculos() : [
 function barrar() {
   const g = heroi.g.position, P = M.plantaAtual(), L = barreiras();
   for (let v = 0; v < 2; v++) {
-    for (const p of [...gente, ...((rua || turno)?.pes || [])]) { if (sentadoEm(p)) continue; const x = g.x - p.g.position.x, z = g.z - p.g.position.z, d = Math.hypot(x, z); if (d < CORPO) { if (d < .01) g.x += CORPO; else { g.x += x / d * (CORPO - d); g.z += z / d * (CORPO - d); } } }
+    for (const p of [...gente, ...((rua || turno)?.pes || [])]) { if (sentadoEm(p)) continue; const x = g.x - p.g.position.x - p.fx, z = g.z - p.g.position.z - p.fz, d = Math.hypot(x, z); if (d < CORPO) { if (d < .01) g.x += CORPO; else { g.x += x / d * (CORPO - d); g.z += z / d * (CORPO - d); } } }
     for (const f of L) { const px = (f.w / 2 + .2) - Math.abs(g.x - f.x), pz = (f.d / 2 + .2) - Math.abs(g.z - f.z); if (px > 0 && pz > 0) { if (px < pz) g.x += px * (g.x < f.x ? -1 : 1); else g.z += pz * (g.z < f.z ? -1 : 1); } }
     const [x0, x1, z0, z1] = P.lim || [-P.x + .3, P.x - .3, -P.z + .3, P.z - .3]; g.x = Math.max(x0, Math.min(x1, g.x)); g.z = Math.max(z0, Math.min(z1, g.z));
   }
@@ -479,7 +489,7 @@ function quadro(agora) {
     const [, a] = objetivo(); M.seta.visible = !!a && solto() && !folhaAtual && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) > 1.7; if (a) { M.seta.position.set(a.x, (fase === 'cantina' ? 1.65 : 2.15) + (a.y || 0) + Math.sin(t * 4) * .08, a.z); M.seta.rotation.y = t * 1.5; }
   }
   if (heroi && fase === 'livre') passoEquipe(dt); if (heroi) etiqueta();
-  heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); (rua || turno)?.pes.forEach(p => p.anima(t, folhaAtual ? 0 : dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
+  folgas(dt); heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); (rua || turno)?.pes.forEach(p => p.anima(t, folhaAtual ? 0 : dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
   filmar(dt, t); if (!window.__jogo?.cego) M.desenhar(dt, real);
 }
 

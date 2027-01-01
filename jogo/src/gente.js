@@ -116,7 +116,7 @@ export class Pessoa {
     this.g.add(o[CORPO]); liga(PEITO, CORPO, 0, 1.02); liga(CAB, PEITO, 0, 1.49); for (const [b, a, p, j, l] of [[BD, AD, PD, JD, 1], [BE, AE, PE, JE, -1]]) { liga(b, PEITO, l * .165, 1.4); liga(a, b, l * .186, 1.145); liga(p, CORPO, l * .092, .9); liga(j, p, l * .092, .47); }
     this.corpo = o[CORPO]; this.esq = new T.Skeleton(o); this.g.updateMatrixWorld(true); this.esq.calculateInverses(); this.base = this.g.matrixWorld.clone(); if (ap.crianca) o[CAB].scale.setScalar(1.3);
     this.sombra = new T.Mesh(sombraG, SOMBRA); this.sombra.position.y = .012; this.sombra.renderOrder = 1; this.g.add(this.sombra);
-    this.modo = 'parado'; this.fase = Math.random() * 9; this.montar(ap.roupa);
+    this.fx = this.fz = 0; this.modo = 'parado'; this.fase = Math.random() * 9; this.montar(ap.roupa);
   }
   montar(r) {
     this.malha?.geometry.dispose(); this.malha?.removeFromParent();
@@ -136,12 +136,14 @@ export class Pessoa {
     if (m === 'pregar') { const a = Math.sin(f * 2.1), b = Math.sin(f * 1.3 + 2); bD = .7 + a * .32; eD = 1.1 - a * .35; zD = .2 + b * .15; bE = .5 + b * .2; eE = 1.15 + b * .25; zE = -.12; cz = Math.sin(f * .8) * .3; py = Math.sin(f * .8) * .12; px = -.03 + a * .02; }
     if (m === 'tocar') { bD = .55 + Math.sin(t * 8.4) * .07; eD = 1.3 + Math.sin(t * 8.4) * .12; bE = .75; eE = 1.25; zD = -.22; zE = .05; cx = -.25; rz = Math.sin(t * 2.1) * .02; }
     if (m === 'acenar') { bD = .38; eD = 1.95; zD = .34 + Math.sin(t * 8) * .12; cx = .04; } // mão na altura do ombro
-    if (m === 'apertar') { const a = Math.sin(t * 9) * .05; bD = .6 + a; eD = .75 + a; zD = -.28; cx = -.06; px = -.05; } // aperto de mão
+    if (m === 'apertar') { const a = Math.sin(t * 9) * .05; const d = Math.max(-1, Math.min(1, ((this.outro || 1) - esc) / .28)); bD = (d < 0 ? .6 + d * .25 : .6 + d * .4) + a; eD = .75 - Math.abs(d) * .25 + a; zD = -.28; cx = -.06; px = -.05; } // aperto de mão
     if (this.leva) { bD = bE = .78; eD = eE = .95; zD = this.leva === 'copo' ? -.3 : .13; zE = -zD; } // mãos ocupadas
     const q = (i, e, v) => { const r = o[i].rotation; r[e] += (v - r[e]) * k; };
     q(PD, 'x', aD); q(PE, 'x', aE); q(JD, 'x', jD); q(JE, 'x', jE); q(BD, 'x', bD); q(BE, 'x', bE); q(AD, 'x', eD); q(AE, 'x', eE); q(BD, 'z', zD); q(BE, 'z', zE); q(PD, 'z', aD > 1.2 ? .07 : 0); q(PE, 'z', aE > 1.2 ? -.07 : 0);
     o[CORPO].position.y += (y - o[CORPO].position.y) * k; q(CORPO, 'z', rz); q(PEITO, 'x', px); q(PEITO, 'y', py); q(CAB, 'x', cx); q(CAB, 'y', cz);
     this.sombra.visible = aD < 1.2;
+    // folga: o corpo se afasta um pouco do caminho para não encostar em quem passa
+    const c = Math.cos(this.g.rotation.y), n = Math.sin(this.g.rotation.y), lx = (this.fx * c - this.fz * n) / esc, lz = (this.fx * n + this.fz * c) / esc; o[CORPO].position.x = this.sombra.position.x = lx; o[CORPO].position.z = this.sombra.position.z = lz;
   }
   some() { this.g.removeFromParent(); this.malha.geometry.dispose(); this.esq.dispose(); }
 }

@@ -67,10 +67,7 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou: a
     const a = p.rota?.[0], g = p.g.position; p.cede = Math.max(0, (p.cede || 0) - dt * .4);
     if (a && p.cede < 1.2) { const dx = a[0] - g.x, dz = a[1] - g.z, l = Math.hypot(dx, dz) || 1, n = pes.indexOf(p); let parado = true;
       if (pes.some((q, i) => { if (i >= n || q.est === 'mesa') return false; const x = q.g.position.x - g.x, z = q.g.position.z - g.z, d = Math.hypot(x, z); const r = d < .62 && d > .01 && (x * dx + z * dz) / (d * l) > .5; if (r) parado = q.modo !== 'andar'; return r; })) { if (parado) p.cede += dt * 1.4; p.modo = 'parado'; return false; } }
-    const fim = seguir(p, dt, v);
-    // dois corpos não ocupam o mesmo lugar: quem vem depois escorrega para o lado
-    if (!fim) for (const q of pes) { if (q === p || q.est === 'mesa') continue; const x = g.x - q.g.position.x, z = g.z - q.g.position.z, d = Math.hypot(x, z) || .01; if (d < .46) { const k = Math.min(.46 - d, dt * 1.6) / d; g.x += (x * .8 - z * .6) * k; g.z += (z * .8 + x * .6) * k; } }
-    return fim;
+    return seguir(p, dt, v);
   }
 
   // ---------- ajudantes da equipe ----------
