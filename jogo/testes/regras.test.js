@@ -52,6 +52,10 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   for (let i = 0; i < 22; i++) { const v = R.acharVaga(s, 'plastica'); assert.ok(v, 'salão vaga ' + i); s.itens.push(v); }
   s.caixa = 14000; assert.equal(R.ocupar(s, 'salao', 'comprar'), ''); assert.equal(s.proprio, true); assert.equal(s.caixa, 0);
 }
+{ // todos que servem têm um lugar para ficar, sem encostar em nada, na sala e no salão cheios
+  for (const esp of ['sala', 'salao']) { const s = R.novoJogo('x', 0, sorteio(5)); s.espaco = esp; if (esp === 'salao') s.itens = []; for (const t of [...Object.keys(ITENS), ...Array(esp === 'sala' ? 8 : 22).fill('plastica')]) { const v = R.acharVaga(s, t); if (v) s.itens.push(v); }
+    const u = []; for (const a of Object.keys(AREAS)) for (let k = 0; k < R.vagasArea({ espaco: esp }); k++) { const q = R.vagaEmPe(s, ...R.postoDe(s, a, k), u); assert.ok(q, esp + ' ' + a + k); u.push(q); } }
+}
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
   const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));
   const c = s.cantina; for (let i = 0; i < 4; i++) { s.caixa = 50; assert.equal(C.pedir(s, 'cafe'), ''); } assert.ok(C.pedir(s, 'cafe')); s.caixa = 0;

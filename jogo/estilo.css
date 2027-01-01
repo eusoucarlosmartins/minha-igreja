@@ -54,6 +54,7 @@ button:disabled{opacity:.5;cursor:default}
 .opcoes{display:grid;gap:8px;margin-top:10px}.opcoes button{min-height:54px;text-align:left}.opcoes .certo{background:#2f8a5b}.opcoes .errado{background:#7b3b33}
 .res{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:8px 0}.res b{text-align:right}.total{border-top:2px solid var(--fundo2);padding-top:6px}
 #baloes b{position:fixed;left:0;top:0;padding:4px 12px;border-radius:12px;background:#fff8e8;color:#173c39;white-space:nowrap;pointer-events:none;animation:sobe 1.5s forwards}
+#etiqueta{position:fixed;left:0;top:0;padding:3px 10px;border-radius:10px;background:var(--fundo);font-size:14px;white-space:nowrap;pointer-events:none}
 @keyframes sobe{0%{opacity:0;margin-top:10px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-34px}}
 #inicio{position:fixed;inset:0;overflow-y:auto;display:flex;align-items:flex-end;justify-content:center;padding-top:40vh}
 #comeco{width:100%;max-width:560px;background:var(--fundo);border-radius:26px 26px 0 0;padding:18px 20px calc(20px + var(--sb))}

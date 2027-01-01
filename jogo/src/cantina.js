@@ -51,7 +51,7 @@ export function melhorar(s, id) { const e = podeMelhorar(s, id); if (e) return e
 
 // expediente: gasta uma tarefa da semana. Conversas viram convites para o próximo culto
 export function podeComecar(s) { return s.acoes < 1 ? 'Sem tempo nesta semana. Faça o culto.' : s.cansaco >= 85 ? 'Cansaço alto demais. Descanse primeiro.' : ''; }
-export function comecar(s) { const e = podeComecar(s); if (e) return e; s.cantina.dia = dia(s); s.acoes--; s.cansaco = Math.round(lim(s.cansaco + 8, 0, 100)); s.cantina.turnos++; return ''; }
+export function comecar(s) { const e = podeComecar(s); if (e) return e; s.cantina.dia = dia(s); s.acoes--; s.cansaco = Math.round(lim(s.cansaco + 4, 0, 100)); s.cantina.turnos++; return ''; }
 export const MAX_CONVITES = 4;
 export function convidar(s) { s.convites += .25; }
 export const hora = k => { const m = Math.floor(14 * 60 + lim(k, 0, 1) * 240); return `${m / 60 | 0}:${String(Math.floor(m % 60 / 5) * 5).padStart(2, '0')}`; };

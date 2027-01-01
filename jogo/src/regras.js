@@ -67,12 +67,12 @@ export function totais(s) {
 
 // Trabalho da semana. Cada ação gasta uma das duas disponíveis.
 export const ACOES = {
-  preparar: { nome: 'Preparar a mensagem', efeito: 'Tira uma opção errada na hora de pregar', pode: s => !s.preparo, faz: s => { s.preparo = true; s.cansaco += 5; } },
-  convidar: { nome: 'Convidar o bairro', efeito: 'Traz mais visitantes ao próximo culto', faz: s => { s.convites++; s.cansaco += 8; } },
-  visitar:  { nome: 'Visitar famílias', efeito: 'Comunhão +8', faz: s => { s.comunhao += 8; s.cansaco += 7; } },
-  cestas:   { nome: 'Montar cestas básicas', efeito: 'Confiança +12, custa R$ 80', custo: 80, faz: s => { s.confianca += 12; s.comunhao += 2; s.cansaco += 6; } },
-  bazar:    { nome: 'Fazer um bazar', efeito: 'Arrecada R$ 140', faz: s => { s.caixa += 140; s.cansaco += 12; } },
-  descansar:{ nome: 'Descansar com a família', efeito: 'Cansaço −25', faz: s => { s.cansaco -= 25; } },
+  preparar: { nome: 'Preparar a mensagem', efeito: 'Tira uma opção errada na hora de pregar', pode: s => !s.preparo, faz: s => { s.preparo = true; s.cansaco += 2; } },
+  convidar: { nome: 'Convidar o bairro', efeito: 'Traz mais visitantes ao próximo culto', faz: s => { s.convites++; s.cansaco += 4; } },
+  visitar:  { nome: 'Visitar famílias', efeito: 'Comunhão +8', faz: s => { s.comunhao += 8; s.cansaco += 3; } },
+  cestas:   { nome: 'Montar cestas básicas', efeito: 'Confiança +12, custa R$ 80', custo: 80, faz: s => { s.confianca += 12; s.comunhao += 2; s.cansaco += 3; } },
+  bazar:    { nome: 'Fazer um bazar', efeito: 'Arrecada R$ 140', faz: s => { s.caixa += 140; s.cansaco += 7; } },
+  descansar:{ nome: 'Descansar com a família', efeito: 'Cansaço −40', faz: s => { s.cansaco -= 40; } },
 };
 
 export function podeAgir(s, id) {
@@ -154,7 +154,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
   const imp = n.imprevisto === undefined ? 0 : (n.imprevisto - .5) * 8;
   s.comunhao += (qualidade - .5) * 22 - povo.semLugar * 1.5 + (C.comunhao || 0) * (.4 + .6 * qualidade) + imp - (rotina ? 4 : 0);
   s.confianca += ((n.mensagem ?? qualidade) - .5) * 10 + (C.confianca || 0) + imp / 2 + (s.caixa < 0 ? -6 : 1) + forcaArea(s, 'social') * .5;
-  s.cansaco += 10 + (C.cansaco || 0) - Math.min(7, s.pessoas.filter(p => p.area).length * 1.2);
+  s.cansaco += 7 + (C.cansaco || 0) - Math.min(7, s.pessoas.filter(p => p.area).length * 1.2);
   normaliza(s);
   const sairam = s.membros > 3 && (s.comunhao < 35 || s.cansaco >= 85) ? 1 : 0;
   s.membros += ficaram - sairam;
@@ -213,6 +213,18 @@ export function ocupar(s, id, modo) {
   s.espaco = id; s.proprio = modo === 'comprar';
   return '';
 }
+
+// ---- onde fica quem está servindo ----
+// lugar em pé mais perto do ponto pedido, sem encostar em móvel, parede, púlpito, passagem ou outra pessoa
+export function vagaEmPe(s, x, z, usados = []) {
+  const P = planta(s.espaco), palco = z < P.palcoZ, blocos = [...fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)];
+  const ok = (a, b) => Math.abs(a) < P.x - .4 && Math.abs(b) < P.z - .4 && (palco ? b < P.palcoZ - .35 : b > P.palcoZ + .35) && Math.abs(a) > .75
+    && !blocos.some(f => Math.abs(a - f.x) < f.w / 2 + .27 && Math.abs(b - f.z) < f.d / 2 + .27) && !usados.some(u => Math.hypot(u[0] - a, u[1] - b) < .62);
+  for (let r = 0; r < 7; r += .25) for (let k = 0, n = r ? Math.ceil(r * 14) : 1; k < n; k++) { const a = x + Math.cos(k / n * 6.283) * r, b = z + Math.sin(k / n * 6.283) * r; if (ok(a, b)) return [a, b]; }
+  return null;
+}
+export function postoDe(s, area, k = 0) { const P = planta(s.espaco), l = k % 2 ? 1 : -1; return {
+  louvor: [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area]; }
 
 // ---- posição dos móveis ----
 export function planta(id) {

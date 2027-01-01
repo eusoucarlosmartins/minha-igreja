@@ -2,7 +2,7 @@
 
 Último número: correção. Do meio: novidade. 1.0.0: lançamento na loja.
 
-- **0.4.0** (aguardando o ok do Carlos): cantina, com caixas para carregar, estoque, pessoas comprando, bolso com limite, cofre, melhorias, ajuda da equipe e a missão de R$ 1.750 que dá a chave do salão.
+- **0.4.0** (aguardando o ok do Carlos): cantina, com caixas para carregar, estoque, pessoas comprando, bolso com limite, cofre, melhorias, ajuda da equipe e a missão de R$ 1.750 que dá a chave do salão. Quem serve aparece na igreja durante a semana e no culto, com nome e área. O cansaço sobe mais devagar e o descanso recupera mais.
 - **0.3.0** (aguardando o ok do Carlos): visual realista, com pessoas em proporção real, luz do sol pelas janelas, materiais, forro e luminárias.
 - **0.2.0** (no ar desde 1º de janeiro de 2027): seis tipos de culto, imprevistos e escolha de música.
 - **0.1.0**: primeiro protótipo.
