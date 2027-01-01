@@ -1,0 +1,51 @@
+// Regras do bairro: convites, cestas, visitas e mutirão. Sem tela, para poder testar.
+// Cada atividade gasta uma tarefa da semana quando começa; o resultado entra aos poucos, a cada pessoa ajudada.
+import { normaliza } from './regras.js';
+import { VISITAS } from './dados.js';
+
+export const CASAS = ['a', 'b', 'c', 'd', 'e'], CONVERSAS = 4, LIXO = 8, CESTAS = 3, CUSTO_CESTAS = 80;
+// a praça muda de verdade conforme o bairro é cuidado
+export const PRACA = [{ em: 6, nome: 'Grama e canteiros de flores' }, { em: 14, nome: 'Bancos e balanço' }, { em: 24, nome: 'Luzes e mural colorido' }];
+export const nivel = b => PRACA.filter(p => b.ajuda >= p.em).length;
+
+// começa a semana: quem pede cesta, quem gostaria de uma visita, o que há para limpar
+export function semanaDe(s, r = Math.random) {
+  const b = s.bairro; if (b?.semana === s.semana) return b;
+  const m = CASAS.map(c => [r(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  return s.bairro = { semana: s.semana, ajuda: b?.ajuda || 0, conversas: 0, cestas: 0, pegou: false, pedem: m.slice(0, CESTAS), visitas: m.slice(CESTAS), lixo: Array.from({ length: LIXO }, (_, i) => i), fala: Math.floor(r() * VISITAS.length) };
+}
+function gastar(s, cansaco, custo = 0) {
+  if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
+  if (s.cansaco >= 85) return 'Cansaço alto demais. Descanse primeiro.';
+  if (s.caixa < custo) return 'Falta dinheiro em caixa.';
+  s.acoes--; s.caixa -= custo; s.cansaco += cansaco; normaliza(s); return '';
+}
+// soma a ajuda e avisa quando a praça ganha uma melhoria
+function ajudou(s, n) { const b = s.bairro, antes = nivel(b); b.ajuda += n; const novo = nivel(b) > antes ? PRACA[nivel(b) - 1] : null; if (novo) { s.confianca += 5; s.comunhao += 5; } normaliza(s); return { novo }; }
+
+export function conversar(s) {
+  const b = semanaDe(s); if (b.conversas >= CONVERSAS) return { erro: 'Você já convidou bastante gente nesta semana.' };
+  if (!b.conversas) { const erro = gastar(s, 4); if (erro) return { erro }; }
+  b.conversas++; s.convites += 1 / CONVERSAS; return b.conversas === CONVERSAS ? { fim: true, ...ajudou(s, 2) } : {};
+}
+export function pegarCestas(s) {
+  const b = semanaDe(s); if (b.pegou) return { erro: 'As cestas desta semana já foram montadas.' };
+  const erro = gastar(s, 3, CUSTO_CESTAS); if (erro) return { erro }; b.pegou = true; b.cestas = CESTAS; return {};
+}
+export const querCesta = (b, casa) => b.cestas > 0 && b.pedem.includes(casa);
+export function entregar(s, casa) {
+  const b = semanaDe(s); if (!querCesta(b, casa)) return { erro: 'Esta família não precisa agora.' };
+  b.pedem = b.pedem.filter(c => c !== casa); b.cestas--; s.confianca += 4; s.comunhao += b.cestas ? 1 : 0; return { fim: !b.cestas, ...ajudou(s, 1) };
+}
+export function catar(s, i) {
+  const b = semanaDe(s); if (!b.lixo.includes(i)) return { erro: 'Já está limpo.' };
+  if (b.lixo.length === LIXO) { const erro = gastar(s, 4); if (erro) return { erro }; }
+  b.lixo = b.lixo.filter(x => x !== i); s.confianca += b.lixo.length % 2 ? 0 : 1; if (b.lixo.length) { normaliza(s); return {}; }
+  s.comunhao += 4; s.confianca += 2; return { fim: true, ...ajudou(s, 3) };
+}
+export const querVisita = (b, casa) => b.visitas.includes(casa);
+export function visitar(s, casa) {
+  const b = semanaDe(s); if (!querVisita(b, casa)) return { erro: 'Não há ninguém em casa agora.' };
+  const erro = gastar(s, 3); if (erro) return { erro }; b.visitas = b.visitas.filter(c => c !== casa); b.fala = (b.fala + 1) % VISITAS.length; return { conversa: VISITAS[b.fala] };
+}
+export function responder(s, boa) { s.comunhao += boa ? 10 : 5; return ajudou(s, 2); }

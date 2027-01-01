@@ -5,7 +5,7 @@ const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -92,7 +92,7 @@ export function agir(s, id) {
   return '';
 }
 
-function normaliza(s) { for (const k of ['comunhao', 'confianca', 'cansaco']) s[k] = Math.round(lim(s[k])); }
+export function normaliza(s) { for (const k of ['comunhao', 'confianca', 'cansaco']) s[k] = Math.round(lim(s[k])); }
 
 // ---- qual culto fazer ----
 export const paraBatizar = s => s.pessoas.filter(p => p.batizado === false);

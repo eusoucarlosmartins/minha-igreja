@@ -7,13 +7,15 @@ import * as Som from './som.js';
 import * as E from './etapas.js';
 import * as C from './cantina.js';
 import { criarTurno } from './turno.js';
+import * as BR from './bairro.js';
+import { criarRua } from './rua.js';
 const { T, camera, cena } = M;
 const $ = id => document.getElementById(id), rs = n => (n < 0 ? '−' : '') + 'R$ ' + Math.abs(n).toLocaleString('pt-BR');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const CHAVE = 'casa-cheia-1', calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let s, heroi, fase = 'inicio', gente = [], culto = null, folhaAtual = '', aoFechar = null, prova = null, turno = null; // turno: existe enquanto a pessoa está dentro da cantina
-const solto = () => fase === 'livre' || fase === 'cantina';
+let s, heroi, fase = 'inicio', gente = [], culto = null, folhaAtual = '', aoFechar = null, prova = null, turno = null, rua = null; // turno: existe enquanto a pessoa está dentro da cantina
+const solto = () => fase === 'livre' || fase === 'cantina' || fase === 'rua';
 M.iniciar($('tela'));
 
 // ---------- salvar ----------
@@ -38,9 +40,11 @@ function objetivo() {
     if (turno.E.aberto) return [a ? 'Limpe as mesas, recolha o dinheiro e guarde no cofre.' : turno.E.convites < C.MAX_CONVITES ? 'Converse com quem está na mesa e convide para o culto.' : 'Tudo em ordem. Fique de olho nas mesas.', a];
     return [c.bolso ? 'Guarde no cofre o que está no bolso.' : s.acoes ? 'Tudo pronto? Toque em Abrir para receber o bairro.' : 'Sem tempo nesta semana. Volte para a igreja e faça o culto.', a];
   }
+  if (fase === 'rua') return rua.guia();
   if (fase === 'visita') { const v = culto.visita; return [`${v.tipo === 'ceia' ? 'Sirva todos os que têm a luz dourada' : 'Ore com quem tem a luz dourada'}: ${v.feitos} de ${v.total}. Tempo: ${Math.max(0, Math.ceil(v.tempo))} s.`, null]; }
   if (fase !== 'livre') return ['', null];
   if (s.cantina?.aberto?.semana === s.semana) return ['A cantina ficou aberta. Vá até a porta e volte para lá.', { x: 0, z: P.z - .7 }];
+  if (s.bairro?.semana === s.semana && s.bairro.cestas) return ['Há cestas para entregar. Saia pela porta.', { x: 0, z: P.z - .7 }];
   const novo = ['casamento', 'batismo', 'ceia'].find(t => !R.podeCulto(s, t));
   const pronto = [novo && s.cultos ? { casamento: 'Há um casamento marcado.', batismo: 'Há gente esperando o batismo.', ceia: 'É tempo de Santa Ceia.' }[novo] + ' Suba ao púlpito.' : 'Suba ao púlpito e comece o culto.', P.pulpito];
   if (s.cultos === 0) {
@@ -49,7 +53,7 @@ function objetivo() {
     return s.acoes > 0 ? ['Vá até a mesa e prepare a mensagem.', P.mesa] : pronto;
   }
   if (R.metaCumprida(s)) return R.proximo(s) ? ['A igreja cresceu! Abra o Mapa e mude para o salão.', null] : ['Você concluiu este protótipo. Pode continuar jogando.', s.acoes ? null : P.pulpito];
-  if (!C.podeAbrir(s)) return ['Novo projeto: abra uma cantina. Vá até a porta.', { x: 0, z: P.z - .7 }];
+  if (!C.podeAbrir(s)) return ['Novo projeto: abra uma cantina. Saia pela porta.', { x: 0, z: P.z - .7 }];
   if (R.totais(s).lugares < s.membros + 2 && s.caixa >= 35) return ['Faltam lugares. Compre cadeiras na Loja.', null];
   if (s.acoes < 1) return pronto;
   const m = R.meta(s);
@@ -58,7 +62,8 @@ function objetivo() {
 function placar() {
   $('semana').textContent = 'Semana ' + s.semana; $('caixa').textContent = rs(s.caixa); $('membros').textContent = s.membros + ' membros';
   $('barras').innerHTML = [['Comunhão', s.comunhao, '#f6c650'], ['Confiança', s.confianca, '#7fd6a4'], ['Cansaço', s.cansaco, '#f0704c']].map(([n, v, c]) => `<div>${n} ${v}<i style="--v:${v}%;--c:${c}"></i></div>`).join('');
-  const naC = fase === 'cantina', c = s.cantina; $('mao').hidden = !naC; $('hud').classList.toggle('cantina', naC);
+  const naC = fase === 'cantina', naR = fase === 'rua', c = s.cantina; $('mao').hidden = !naC && !(naR && s.bairro.cestas); $('hud').classList.toggle('cantina', naC || naR);
+  if (naR) { const b = s.bairro, n = BR.nivel(b), p = BR.PRACA[n], de = n ? BR.PRACA[n - 1].em : 0; $('membros').textContent = s.espaco === 'sala' ? 'Rua das Flores' : 'Avenida Central'; $('barras').innerHTML += `<div class="missao">${p ? `Próxima melhoria da praça: ${b.ajuda - de} de ${p.em - de} ajudas` : 'A praça está completa!'}<i style="--v:${p ? (b.ajuda - de) / (p.em - de) * 100 : 100}%;--c:#7fd6a4"></i></div>`; $('mao').innerHTML = `<span><small>Mãos</small><b>${b.cestas} ${b.cestas > 1 ? 'cestas' : 'cesta'}</b></span>`; }
   if (naC) {
     $('semana').textContent = `${turno.E.t ? c.dia : C.dia(s)}, ${C.hora(turno.E.t / C.DURA)}`; $('membros').textContent = '';
     $('barras').innerHTML = Object.entries(C.PRODUTOS).map(([k, p]) => `<div>${p.nome} ${c.estoque[k]}<i style="--v:${c.estoque[k] / C.CABE * 100}%;--c:${c.estoque[k] < 4 ? '#f0704c' : '#f6c650'}"></i></div>`).join('') + `<div class="missao">${c.chave ? `Missão cumprida. Já entrou ${rs(c.total)} no cofre` : `${s.espaco === 'sala' ? 'Chave do salão' : 'Missão da cantina'}: ${rs(c.total)} de ${rs(C.MISSAO)}`}<i style="--v:${Math.min(100, c.total / C.MISSAO * 100)}%;--c:#7fd6a4"></i></div>`;
@@ -124,19 +129,29 @@ function menu(conf) {
   folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho.</p><div class="botoes"><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
 }
 F.menu = () => menu(); F.confirmar = () => menu(true); F.som = () => aviso(Som.alternar() ? 'Som ligado' : 'Som desligado');
-F.zerar = () => { try { localStorage.removeItem(CHAVE); } catch {} fechar(); turno?.some(); turno = null; heroi.some(); heroi = null; abrirInicio(); };
+F.zerar = () => { try { localStorage.removeItem(CHAVE); } catch {} fechar(); turno?.some(); turno = null; rua?.some(); rua = null; heroi.some(); heroi = null; abrirInicio(); };
 $('menu').onclick = () => { if (solto()) menu(); };
-const BOTOES = { livre: [['loja', 'Loja'], ['equipe', 'Equipe'], ['mapa', 'Mapa'], ['roupas', 'Roupas'], ['arrumar', 'Arrumar']], cantina: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['abrirC', 'Abrir'], ['sairC', 'Igreja']], turno: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['fecharC', 'Encerrar']] };
+const BOTOES = { livre: [['loja', 'Loja'], ['equipe', 'Equipe'], ['mapa', 'Mapa'], ['roupas', 'Roupas'], ['arrumar', 'Arrumar']], cantina: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['abrirC', 'Abrir'], ['sairC', 'Sair']], turno: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['fecharC', 'Encerrar']], rua: [['equipe', 'Equipe'], ['voltar', 'Voltar à igreja']] };
 function navegar() { const k = fase === 'cantina' && turno?.E.aberto ? 'turno' : fase; if (!BOTOES[k] || $('nav').dataset.k === k) return; $('nav').dataset.k = k; $('nav').innerHTML = BOTOES[k].map(([a, b]) => `<button data-n="${a}" class="${a === 'abrirC' ? 'forte' : ''}">${b}</button>`).join(''); }
-const TELAS = { loja, equipe, mapa, roupas: armario, arrumar: () => arrumar(), pedir: () => pedir(), melhorias: () => melhorias(), abrirC: () => abrirTurno(), fecharC: () => { turno.E.fechando = true; aviso('Fechando: só quem já está dentro termina.'); }, sairC: () => sairCantina() };
+const TELAS = { loja, equipe, mapa, roupas: armario, arrumar: () => arrumar(), pedir: () => pedir(), melhorias: () => melhorias(), abrirC: () => abrirTurno(), fecharC: () => { turno.E.fechando = true; aviso('Fechando: só quem já está dentro termina.'); }, sairC: () => sairCantina(), voltar: () => irPara('igreja') };
 $('nav').onclick = e => { const n = e.target.dataset.n; if (!n) return; Som.acordar(); if (folhaAtual) fechar(); TELAS[n](); };
 
-// ---------- cantina ----------
-function bairro() {
-  folhaAcoes('No bairro', ['convidar', 'visitar', 'cestas']); const e = C.podeAbrir(s);
-  $('folha').querySelector('.lista').insertAdjacentHTML('beforebegin', `<div class="item destaque"><span><b>Cantina</b><small>${s.cantina ? 'Ao lado da igreja. Receba o bairro com café e salgados' : e || 'Novo projeto: café, salgados e suco para o bairro'}</small></span><button class="forte" data-f="cantina" ${s.cantina || !e ? '' : 'disabled'}>${s.cantina ? 'Entrar' : 'Abrir por ' + rs(C.ABRIR)}</button></div>`);
+// ---------- bairro ----------
+function entrarRua(x = 0, yaw = 2.1) {
+  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) { Som.fx.festa(); setTimeout(() => fase === 'rua' && folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`), 1200); } placar(); salvar(); } });
+  rua.entrar(); heroi.modo = 'parado'; ir(x, 2.1); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .3; modo('rua'); filmar(0, 0, true); salvar();
 }
-F.cantina = () => { if (!s.cantina) { const e = C.abrir(s); if (e) return aviso(e); Som.fx.festa(); } fechar(); entrarCantina(); };
+function sairRua() { fechar(); rua.some(); rua = null; fase = 'livre'; M.seta.visible = false; }
+function irPara(lugar) {
+  if (lugar === 'cantina') { if (!s.cantina) { const e = C.abrir(s); if (e) return aviso(e); Som.fx.festa(); } sairRua(); return entrarCantina(); }
+  sairRua(); M.montarSala(s); M.telas(s.igreja); const P = M.plantaAtual(); ir(0, P.z - 2.2); heroi.modo = 'parado'; heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar();
+}
+// conversa na casa de uma família: duas respostas, a que escuta vale mais
+let resposta = null;
+function conversa(v, fim) { const l = [['1', v.boa], ['0', v.outra]]; if (Math.random() < .5) l.reverse(); resposta = fim; folha('conversa', topo(v.quem, false) + `<p>“${v.fala}”</p><div class="opcoes">${l.map(([k, t]) => `<button data-f="responder" data-v="${k}">${t}</button>`).join('')}</div>`, () => { if (resposta) { const r = resposta; resposta = null; aviso(r(false)); } }); }
+F.responder = k => { const r = resposta; resposta = null; fechar(); const m = r(k === '1'); if (m) aviso(m); };
+
+// ---------- cantina ----------
 const falaC = { toque: () => Som.fx.toque(), bom: () => Som.fx.bom(), ruim: () => Som.fx.ruim(), compra: () => Som.fx.compra() };
 function entrarCantina() {
   const nova = !s.cantina.turnos && !s.cantina.total; M.clima(); M.montarSala(s, true); heroi.modo = 'parado'; tirarGente(); ir(0, 1.7); heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42;
@@ -145,7 +160,7 @@ function entrarCantina() {
   if (turno.retomar()) { aviso('O expediente continua de onde parou.'); modo('cantina'); }
   if (nova) folha('guia', topo('A cantina é de vocês!', false) + `<p>As pessoas se servem no balcão, sentam e deixam o dinheiro na mesa.</p><p>1. Limpe a mesa e recolha o dinheiro.<br>2. Leve o dinheiro ao cofre verde.<br>3. Quando um produto acabar, peça uma caixa e leve até o balcão.</p><p class="sub">Junte ${rs(C.MISSAO)} no cofre para ganhar a chave do salão. Cada expediente usa uma tarefa da semana.</p><div class="botoes"><button class="forte grande" data-f="fechar">Entendi</button></div>`);
 }
-function sairCantina() { fechar(); turno.some(); turno = null; M.montarSala(s); M.telas(s.igreja); const P = M.plantaAtual(); ir(0, P.z - 2.2); heroi.g.rotation.y = 0; cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); }
+function sairCantina() { fechar(); turno.some(); turno = null; fase = 'livre'; entrarRua(6, 2.4); }
 function abrirTurno() { const e = C.comecar(s); if (e) return aviso(e); turno.comecar(); Som.fx.festa(); aviso('Portas abertas!'); modo('cantina'); salvar(); }
 function fimTurno(x) {
   modo('cantina'); salvar(); const mesa = s.cantina.lugares.reduce((n, l) => n + l.v, 0);
@@ -337,10 +352,11 @@ function contexto() {
   if (folhaAtual) return null; if (fase === 'acolhida') { const p = pertoParaSaudar(); return p && ['Cumprimentar', () => saudar(p)]; }
   if (fase === 'visita') { const v = culto.visita; return v.ocupado <= 0 && v.perto(heroi.g.position).length ? [v.tipo === 'ceia' ? 'Servir' : 'Orar junto', () => { if (v.agir(heroi, balao)) { Som.fx.toque(); placar(); } }] : null; }
   if (fase === 'cantina') { const a = turno.contexto(heroi.g.position); return a && [a[0], () => { const m = a[1](); if (m) aviso(m); placar(); }]; }
+  if (fase === 'rua') { const a = rua.contexto(heroi.g.position); return a && [a[0], () => { if (a[2]) return irPara(a[2]); const m = a[1](); if (m) aviso(m); placar(); }]; }
   if (fase !== 'livre') return null; const P = M.plantaAtual(), g = heroi.g.position, d = (a, r) => Math.hypot(a.x - g.x, a.z - g.z) < r;
   if (d(P.pulpito, 1.5)) return ['Começar o culto', escolherCulto];
   if (d(P.mesa, 1.6)) return ['Mesa de estudo', () => folhaAcoes('Mesa de estudo', ['preparar', 'bazar', 'descansar'])];
-  if (d({ x: 0, z: P.z }, 1.7)) return ['Sair pelo bairro', bairro];
+  if (d({ x: 0, z: P.z }, 1.7)) return ['Sair para a rua', () => entrarRua()];
   if (d(P.armario, 1.5)) return ['Trocar de roupa', armario];
   return null;
 }
@@ -369,8 +385,8 @@ function andar(dt) {
   const m = Math.hypot(x, y); heroi.acena = Math.max(0, (heroi.acena || 0) - dt); if (m < .12 || (folhaAtual && solto())) { heroi.modo = heroi.acena ? 'acenar' : 'parado'; return; }
   if (m > 1) { x /= m; y /= m; } const c = Math.cos(cam.yaw), n = Math.sin(cam.yaw), vx = x * c + y * n, vz = -x * n + y * c, vel = 3.1, g = heroi.g.position, P = M.plantaAtual();
   g.x += vx * vel * dt; g.z += vz * vel * dt; heroi.modo = 'andar'; heroi.vel = vel * Math.min(1, m) * .75; virar(heroi, Math.atan2(-vx, -vz), dt);
-  for (const f of turno ? turno.obstaculos() : [...(fase === 'livre' ? gente.map(p => ({ x: p.g.position.x, z: p.g.position.z, w: .12, d: .12 })) : []), ...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao' && !(fase === 'visita' && ITENS[i.t].lugar)).map(R.caixaDe)]) { const px = (f.w / 2 + .2) - Math.abs(g.x - f.x), pz = (f.d / 2 + .2) - Math.abs(g.z - f.z); if (px > 0 && pz > 0) { if (px < pz) g.x += px * (g.x < f.x ? -1 : 1); else g.z += pz * (g.z < f.z ? -1 : 1); } }
-  g.x = Math.max(-P.x + .3, Math.min(P.x - .3, g.x)); g.z = Math.max(-P.z + .3, Math.min(P.z - .3, g.z)); g.y += (M.altura(g.z) - g.y) * Math.min(1, dt * 16);
+  for (const f of rua ? rua.obstaculos() : turno ? turno.obstaculos() : [...(fase === 'livre' ? gente.map(p => ({ x: p.g.position.x, z: p.g.position.z, w: .12, d: .12 })) : []), ...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao' && !(fase === 'visita' && ITENS[i.t].lugar)).map(R.caixaDe)]) { const px = (f.w / 2 + .2) - Math.abs(g.x - f.x), pz = (f.d / 2 + .2) - Math.abs(g.z - f.z); if (px > 0 && pz > 0) { if (px < pz) g.x += px * (g.x < f.x ? -1 : 1); else g.z += pz * (g.z < f.z ? -1 : 1); } }
+  const [x0, x1, z0, z1] = P.lim || [-P.x + .3, P.x - .3, -P.z + .3, P.z - .3]; g.x = Math.max(x0, Math.min(x1, g.x)); g.z = Math.max(z0, Math.min(z1, g.z)); g.y += (M.altura(g.z) - g.y) * Math.min(1, dt * 16);
 }
 
 // ---------- câmera ----------
@@ -382,15 +398,15 @@ function filmar(dt, t, salto) {
   if (cam.fixa) { qp.set(...cam.fixa[0]); ql.set(...cam.fixa[1]); k = 1; }
   else if (fase === 'inicio') { const a = calmo ? .5 : Math.sin(t * .12) * .55 + .2; qp.set(Math.sin(a) * 3.2, 2.5, P.z - .7); ql.set(0, 1, -P.z + 2.4); }
   else if (fase === 'arrumar') { const d = Math.max((P.z * 2 + 1) * .95, (P.x * 2 + 1) / estreito * .98); qp.set(0, d * .93, d * .42); ql.set(0, 0, .2); }
-  else if (fase === 'louvor') { qp.set((calmo ? .6 : Math.sin(t * .25)) * 2.2, 2.9, P.palcoZ + (vertical ? 7.6 : 6)); ql.set(0, 1, P.palcoZ - .8); }
+  else if (fase === 'louvor') { qp.set((calmo ? .6 : Math.sin(t * .25)) * 2.2, vertical ? 2.35 : 2.9, P.palcoZ + (vertical ? 7.6 : 6)); ql.set(0, 1, P.palcoZ - .8); }
   else if (fase === 'batismo') { qp.set(.9, 3.5, P.palcoZ + 3.1); ql.set(-.05, .6, P.palcoZ + .5); }
   else if (fase === 'cerimonia') { const longe = culto?.cas?.k < 2; qp.set(longe ? .9 : 0, longe ? 3.4 : 2.9, P.palcoZ + (longe ? 6.4 : 3.9)); ql.set(0, .95, P.palcoZ + .3); }
   else if (fase === 'imprevisto') { qp.set(2.4, 3.2, -P.z + 1); ql.set(0, .7, P.palcoZ + 2.8); }
   else if (fase === 'mensagem') { qp.set(culto?.k ? -1.7 : 1.7, 2.5, P.pulpito.z + 3.9); ql.set(0, 1.15, P.pulpito.z); }
   else if (fase === 'fim') { qp.set(2.4, 3.1, -P.z + .6); ql.set(0, .7, P.palcoZ + 2.6); }
   else if (folhaAtual === 'roupas') { const a = heroi.g.rotation.y; qp.set(g.x - Math.sin(a + .35) * 3.3, g.y + 1.35, g.z - Math.cos(a + .35) * 3.3); ql.set(g.x, g.y + .98, g.z); dentro(P); }
-  else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; dentro(P); }
-  if (fase !== 'arrumar') qp.y = Math.min(qp.y, 3.05); // abaixo das vigas
+  else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; rua ? rua.camera(ql, qp) : dentro(P); }
+  if (fase !== 'arrumar' && !rua) qp.y = Math.min(qp.y, 3.05); // abaixo das vigas
   k = salto ? 1 : Math.min(1, k); cam.pos.lerp(qp, k); cam.olha.lerp(ql, k); camera.position.copy(cam.pos); camera.lookAt(cam.olha);
   // a cena sobe ou vai para o lado para não ficar atrás da folha
   const f = $('folha'), lateral = innerWidth >= 900, ab = !f.hidden && fase !== 'livre' || folhaAtual === 'roupas' || fase === 'inicio', el = fase === 'inicio' ? $('comeco') : f;
@@ -407,11 +423,12 @@ function quadro(agora) {
   if (heroi && fase !== 'inicio') {
     if (solto() || fase === 'acolhida' || (fase === 'visita' && culto.visita.ocupado <= 0)) andar(dt); if (fase === 'visita') passoVisita(dt, t); if (culto?.bat) { culto.bat.passo(dt, t); const b = $('nivel'); if (b) b.style.width = culto.bat.nivel * 100 + '%'; } if (culto?.cas) passoCerimonia(dt, t); if (fase === 'acolhida') passoAcolhida(dt); if (fase === 'louvor') passoLouvor();
     if (fase === 'cantina' && !folhaAtual) { turno.passo(dt * (window.__jogo?.pressa || 1)); const k = Math.floor(turno.E.t); if (turno.E.aberto && k !== turno.seg) { turno.seg = k; placar(); } }
+    if (rua) rua.passo(folhaAtual ? 0 : dt, t);
     const c = contexto(); if (c?.[0] !== ctx?.[0] || !c !== $('acao').hidden) { $('acao').hidden = !c; if (c) $('acao').textContent = c[0]; } ctx = c;
     const [, a] = objetivo(); M.seta.visible = !!a && solto() && !folhaAtual && Math.hypot(a.x - camera.position.x, a.z - camera.position.z) > 1.7; if (a) { M.seta.position.set(a.x, (fase === 'cantina' ? 1.65 : 2.15) + (a.y || 0) + Math.sin(t * 4) * .08, a.z); M.seta.rotation.y = t * 1.5; }
   }
   if (heroi && fase === 'livre') passoEquipe(dt); if (heroi) etiqueta();
-  heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); turno?.pes.forEach(p => p.anima(t, folhaAtual ? 0 : dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
+  heroi?.anima(t, dt); gente.forEach(p => p.anima(t, dt)); (rua || turno)?.pes.forEach(p => p.anima(t, folhaAtual ? 0 : dt)); if (culto?.bat) { culto.bat.quem?.anima(t, dt); culto.bat.pose(); } if (culto?.cas) { culto.cas.noiva.anima(t, dt); culto.cas.noivo.anima(t, dt); } M.malhas.forEach(m => { if (m.userData.gira && !calmo) m.userData.gira.rotation.z += dt * 14; });
   filmar(dt, t); if (!window.__jogo?.cego) M.desenhar(dt, real);
 }
 
@@ -431,8 +448,8 @@ function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M
 medir();
 const guardado = carregar(); abrirInicio(); if (guardado) { s = guardado; entrar(); }
 $('jogar').disabled = false; $('jogar').textContent = 'Abrir as portas'; requestAnimationFrame(quadro);
-document.fonts?.load('800 40px "Baloo 2"').then(f => { if (f.length) { M.montarSala(s, !!turno); M.telas(s.igreja); } }).catch(() => {});
+document.fonts?.load('800 40px "Baloo 2"').then(f => { if (f.length && !rua) { M.montarSala(s, !!turno); M.telas(s.igreja); } }).catch(() => {});
 window.__jogo = { perto() { fase = 'foto'; camera.position.set(0, 0, 0); heroi.modo = 'parado'; gente.slice(0, 5).forEach((p, i) => { p.modo = 'parado'; p.sentar = null; p.g.position.set(-1 + i * .5, 0, 1 + (i % 2) * .15); p.g.rotation.y = Math.PI + (i - 2) * .12; }); ir(0, 2.2); heroi.g.position.x = 5; cam.fixa = [[0, 1.5, 3.1], [0, 1.12, 1]]; }, rostos() { this.perto(); gente.slice(0, 5).forEach((p, i) => p.g.position.set(-.5 + i * .5, 0, 1)); cam.fixa = [[0, 1.62, 2.15], [0, 1.56, 1]]; },
   nivel: n => M.fixarNivel(n), cena(k) { // quadros prontos para conferir a imagem
   s.itens.filter(i => ITENS[i.t].lugar).forEach((i, n) => gente.push(Object.assign(criar(aparencia(n * 91 + 7), i.x, i.z), { sentar: i, modo: 'sentado' }))); M.clima({ noite: 'noite', jovem: 'jovem' }[k] || 'dia'); ir(0, M.plantaAtual().prega.z); heroi.g.rotation.y = Math.PI; heroi.modo = k === 'mensagem' ? 'pregar' : 'louvar'; if (k !== 'mensagem') gente.forEach(p => { p.modo = 'louvar'; p.g.position.z -= .36; }); const z = M.plantaAtual().palcoZ; fase = 'foto'; cam.fixa = k === 'mensagem' ? [[1.7, 2.5, z + 3.1], [0, 1.15, z - .8]] : [[1.2, 2.7, z + 6.4], [0, 1, z - .8]]; },
-  get s() { return s; }, get fase() { return fase; }, get heroi() { return heroi; }, get culto() { return culto; }, get gente() { return gente; }, cam, ir, info: () => M.render.info.render, mem: () => M.render.info.memory, placar, montar: () => M.montarSala(s), bater, get turno() { return turno; }, entrarCantina, abrirTurno, agir: () => ctx?.[1](), get ctx() { return ctx?.[0]; } };
+  get s() { return s; }, get fase() { return fase; }, get heroi() { return heroi; }, get culto() { return culto; }, get gente() { return gente; }, cam, ir, info: () => M.render.info.render, mem: () => M.render.info.memory, placar, montar: () => M.montarSala(s), bater, get turno() { return turno; }, get rua() { return rua; }, entrarRua, irPara, entrarCantina, abrirTurno, agir: () => ctx?.[1](), get ctx() { return ctx?.[0]; } };

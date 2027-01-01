@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../src/regras.js';
 import * as C from '../src/cantina.js';
+import * as BR from '../src/bairro.js';
 import { ITENS, TEMAS, ROUPAS, ESPACOS, AREAS, CULTOS, MUSICAS, IMPREVISTOS } from '../src/dados.js';
 
 const sorteio = semente => () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -59,6 +60,14 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
 { // quem serve em pé não tira cadeira de ninguém; quem serve no seu dom aguenta muitas semanas
   const s = R.novoJogo('x', 0, sorteio(5)); s.membros = 30; while (s.pessoas.length < 6) R.chegaPessoa(s); const a = R.chamarPovo(s, () => .5); s.pessoas.forEach((p, i) => { p.serve = true; p.area = ['louvor', 'recepcao', 'midia'][i % 3]; }); const b = R.chamarPovo(s, () => .5);
   assert.equal(b.regulares + b.visitantes - b.emPe, a.regulares + a.visitantes - a.emPe); assert.equal(b.emPe, 6);
+}
+{ // bairro: cada atividade gasta uma tarefa ao começar, rende o combinado e não se repete na semana
+  const s = R.novoJogo('x', 0, sorteio(7)); s.acoes = 4; s.comunhao = 20; s.confianca = 20; const b = BR.semanaDe(s, sorteio(3)); assert.equal(BR.semanaDe(s), b);
+  for (let i = 0; i < 4; i++) assert.ok(!BR.conversar(s).erro); assert.equal(s.acoes, 3); assert.equal(s.convites, 1); assert.ok(BR.conversar(s).erro); assert.equal(b.ajuda, 2);
+  const cx = s.caixa; assert.ok(!BR.pegarCestas(s).erro); assert.equal(s.caixa, cx - 80); assert.ok(BR.entregar(s, b.visitas[0]).erro); for (const c of [...b.pedem]) assert.ok(!BR.entregar(s, c).erro); assert.equal(s.confianca, 32); assert.equal(s.acoes, 2); assert.ok(BR.pegarCestas(s).erro); assert.equal(b.ajuda, 5);
+  const c0 = s.confianca; let r; for (let i = 0; i < BR.LIXO; i++) { r = BR.catar(s, i); assert.ok(!r.erro); } assert.equal(r.novo, BR.PRACA[0]); assert.equal(s.confianca, c0 + 11); assert.equal(BR.nivel(b), 1); assert.equal(s.acoes, 1); assert.ok(BR.catar(s, 0).erro);
+  const casa = b.visitas[0], k = s.comunhao; assert.ok(BR.visitar(s, casa).conversa); BR.responder(s, true); assert.equal(s.comunhao, k + 10); assert.ok(BR.visitar(s, casa).erro); assert.ok(BR.visitar(s, b.visitas[0]).erro, 'sem tarefas');
+  s.semana++; assert.equal(BR.semanaDe(s).ajuda, 10); assert.equal(s.bairro.lixo.length, 8); s.caixa = 10; s.acoes = 2; assert.ok(BR.pegarCestas(s).erro); assert.equal(s.acoes, 2);
 }
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
   const s = R.novoJogo('x', 0, sorteio(3)); assert.ok(C.abrir(s)); s.cultos = 1; assert.equal(C.abrir(s), ''); assert.equal(s.caixa, 170); assert.ok(C.abrir(s));

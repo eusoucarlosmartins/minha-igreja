@@ -131,3 +131,13 @@ export const IMPREVISTOS = [
 ];
 export const PEDIDOS = ['Pela saúde da minha mãe', 'Por um emprego', 'Pelo meu casamento', 'Pelo meu filho que se afastou', 'Estou com medo', 'Quero agradecer', 'Pela prova de amanhã', 'Pela minha vizinha doente', 'Por paz em casa', 'Por quem perdeu alguém'];
 export const CERIMONIA = ['Entrada da noiva', 'Palavras de boas-vindas', 'Votos do casal', 'Troca das alianças', 'Bênção final'];
+
+// ---- visitas às famílias do bairro: ouvir vale mais do que dar conselho pronto ----
+export const VISITAS = [
+  { quem: 'Seu Anselmo', fala: 'Desde que me aposentei, a casa ficou quieta demais.', boa: 'Sentar e ouvir as histórias', outra: 'Sugerir um passatempo' },
+  { quem: 'Dona Zilda', fala: 'Meu neto começou em um emprego novo. Estou tão ansiosa!', boa: 'Agradecer com ela e orar pelo neto', outra: 'Dizer que não se preocupe' },
+  { quem: 'Família Moura', fala: 'O bebê nasceu e ninguém dorme aqui há dias.', boa: 'Oferecer ajuda com o almoço', outra: 'Contar como era no seu tempo' },
+  { quem: 'Renato', fala: 'Mudei faz um mês e ainda não conheço ninguém.', boa: 'Apresentar os vizinhos', outra: 'Entregar um folheto e seguir' },
+  { quem: 'Dona Iracema', fala: 'A cirurgia foi bem, mas ainda ando devagar.', boa: 'Combinar quem faz as compras dela', outra: 'Desejar melhoras na porta' },
+  { quem: 'Cláudia', fala: 'Este ano perdi minha mãe. Tem dia que pesa.', boa: 'Ficar junto, em silêncio, e orar', outra: 'Dizer que o tempo cura' },
+];

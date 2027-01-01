@@ -63,7 +63,7 @@ function pintura(largura, barra = '#3f6a5d') {
     s(0, 0, .9 * m, 0, .32); s(w, 0, w - .9 * m, 0, .32); s(0, 0, 0, h * .2, .3); s(0, h, 0, h * .82, .35); });
 }
 // placa com o nome da igreja em letras de metal, com espessura
-function letreiro(nome, largura) {
+export function letreiro(nome, largura) {
   const h = .62, t = tex(1024, Math.round(1024 * h / largura), (g, w, hh) => { let s = hh * .74; do { g.font = `800 ${s}px "Baloo 2", sans-serif`; s -= 2; } while (g.measureText(nome).width > w * .96 && s > 10); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(nome, w / 2, hh * .54); }), G = new T.Group();
   for (let i = 0; i < 7; i++) { const m = new T.Mesh(new T.PlaneGeometry(largura, h), new T.MeshStandardMaterial({ map: t, alphaTest: .35, alphaToCoverage: true, color: i === 6 ? '#d9b36a' : '#7c5a28', metalness: .9, roughness: i === 6 ? .32 : .5 })); m.position.z = .02 + i * .006; m.castShadow = i === 6; m.receiveShadow = true; G.add(m); } return G;
 }
@@ -75,11 +75,12 @@ const CLIMA = {
   jovem: { alto: '#140c2c', baixo: '#3a2358', sol: '#8f7be0', k: .8, teto: .7, ct: '#ffc2a0', amb: .16, env: .3, janela: '#5a3a92', lamp: 3, cor: [13, 11], luzes: ['#a04bff', '#ff7a2e'], expo: 1.12, feixe: .03, luz: [1.06, .98, 1], som: [.98, .93, 1.15], sat: 1.2 },
 };
 const rb = reboco.clone(); rb.repeat.set(5, 2.5); rb.needsUpdate = true; // relevo das paredes, usado por todas as salas
+CLIMA.rua = { ...CLIMA.dia, alto: '#4f8fca', baixo: '#e9dcc4', sol: '#ffe6bd', k: 4.6, teto: 0, amb: 1.15, env: .75, expo: 1.02, feixe: 0, luz: [1.04, 1, .96] };
 const reflexo = {}; let climaAtual = 'dia';
 export function clima(n = 'dia') {
   climaAtual = n; const c = CLIMA[n], u = ceu.material.uniforms; u.alto.value.set(c.alto); u.baixo.value.set(c.baixo); u.corSol.value.set(c.sol); cena.fog.color.set(c.baixo).lerp(new T.Color(c.alto), .3);
   sol.color.set(c.sol); sol.intensity = c.k * (nivel ? 1 : .28); teto.color.set(c.ct); teto.intensity = c.teto; amb.intensity = c.amb; coloridas.forEach((l, i) => { l.intensity = c.cor[i]; if (c.luzes) l.color.set(c.luzes[i]); });
-  cena.environment = reflexo[n] ||= reflexos(render, { janela: c.janela, lampada: c.ct, parede: n === 'dia' ? '#d9c6a2' : '#6b5948', chao: n === 'dia' ? '#a08a6c' : '#40352c' }); cena.environmentIntensity = c.env; render.toneMappingExposure = c.expo;
+  cena.environment = reflexo[n] ||= reflexos(render, { janela: c.janela, lampada: c.ct, parede: n === 'dia' || n === 'rua' ? '#d9c6a2' : '#6b5948', chao: n === 'dia' || n === 'rua' ? '#a08a6c' : '#40352c' }); cena.environmentIntensity = c.env; render.toneMappingExposure = c.expo;
   lampMat.color.set(c.ct).multiplyScalar(c.lamp); feixeMat.opacity = c.feixe; feixeMat.color.set(c.sol); pos.u.luz.value.set(...c.luz); pos.u.som.value.set(...c.som); pos.u.sat.value = c.sat;
 }
 const lampMat = new T.MeshBasicMaterial(), feixeMat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false });
@@ -89,7 +90,7 @@ let linhaTela = '', sala, P, porta, forro, grupoItens = new T.Group(); cena.add(
 export const portaVisivel = () => { porta.visible = camera.position.z < P.z; };
 export const plantaAtual = () => P;
 export const malhas = new Map(); // item -> malha
-export const altura = z => (z < P.palcoZ ? P.palcoY : 0);
+export const altura = z => P.alt ? P.alt(z) : (z < P.palcoZ ? P.palcoY : 0);
 
 // janelas ao longo das paredes laterais: [centro z, meia largura, base, topo, em arco]
 function janelas(s) { const arco = s.espaco !== 'sala', n = arco ? 4 : 3, l = []; for (let i = 0; i < n; i++) l.push([-P.z + 2.1 + i * (P.z * 2 - 4.6) / (n - 1), arco ? .5 : .62, 1.25, arco ? 2.35 : 2.65, arco]); return l; }
@@ -97,8 +98,15 @@ function contorno([z, m, y0, y1, arco], d = 0) { const p = []; p.push([z - m - d
 
 const CANTINA = { x: 4, z: 5, palcoZ: -99, palcoY: 0 };
 export const refazerSombra = teto_;
+function tirarSala() { if (sala) { const fixas = new Set([piso, pisoR, reboco, rb, lampMat, feixeMat]); sala.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m && !fixas.has(m) && m.map) { for (const t of [m.map, m.bumpMap]) if (t && !fixas.has(t)) t.dispose(); m.dispose(); } }); cena.remove(sala); } }
+function rumoDoSol(x, y, z) { SOL.set(x, y, z).normalize(); ceu.material.uniforms.sol.value.copy(SOL); }
+// troca a sala por um lugar ao ar livre: G é a cena pronta, planta diz os limites e a altura do chão
+export function montarFora(G, planta_) {
+  tirarSala(); P = planta_; sala = G; cena.add(G); forro = null; porta = new T.Object3D(); malhas.forEach(limpar); malhas.clear(); grupoItens.clear(); rumoDoSol(.5, .62, .6);
+  cena.fog.near = 24; cena.fog.far = 85; const R = P.sombra; Object.assign(sol.shadow.camera, { left: -R, right: R, top: R * .8, bottom: -R * .8, near: 1, far: 80 }); sol.shadow.camera.updateProjectionMatrix(); sol.target.position.set(0, 0, P.meio); sol.position.copy(SOL).multiplyScalar(40); sol.position.z += P.meio; clima('rua'); teto_();
+}
 export function montarSala(s, cantina = false) {
-  if (sala) { const fixas = new Set([piso, pisoR, reboco, rb, lampMat, feixeMat]); sala.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m && !fixas.has(m) && m.map) { for (const t of [m.map, m.bumpMap]) if (t && !fixas.has(t)) t.dispose(); m.dispose(); } }); cena.remove(sala); }
+  tirarSala(); rumoDoSol(.83, .52, .2); cena.fog.near = 14; cena.fog.far = 60; if (climaAtual === 'rua') climaAtual = 'dia';
   P = cantina ? CANTINA : planta(s.espaco); sala = new T.Group(); cena.add(sala); forro = new T.Group(); sala.add(forro);
   const L = P.x * 2, D = P.z * 2, std = o => new T.MeshStandardMaterial(o), poe = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0) => { const p = new T.Mesh(g, m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.receiveShadow = true; sala.add(p); return p; };
   // chão
