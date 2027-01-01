@@ -4,5 +4,5 @@
   "private": true,
   "type": "module",
   "description": "Protótipo da fase 1. vendor/three.js é o three 0.188.0 empacotado.",
-  "scripts": { "start": "python3 -m http.server 8080", "test": "node testes/regras.test.js" }
+  "scripts": { "start": "python3 -m http.server 8080", "empacotar": "node empacotar.mjs", "test": "node testes/regras.test.js" }
 }

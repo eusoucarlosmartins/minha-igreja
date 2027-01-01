@@ -74,7 +74,7 @@ function equipe() {
     ${p.serve ? `<div class="chips">${Object.entries(AREAS).map(([a, d]) => `<button data-f="escalar" data-v="${p.id}:${a}" class="${p.area === a ? 'on' : ''} ${R.notaNa(p, a) >= NOTA_BOA ? 'dom' : ''}">${d.nome}</button>`).join('')}<button data-f="escalar" data-v="${p.id}:" class="${p.area ? '' : 'on'}">Descanso</button></div>` : ''}</div>`; }).join('') + '</div>');
 }
 F.convidar = id => { const e = R.convidarParaServir(s, +id); if (e) return aviso(e); Som.fx.bom(); aviso(s.pessoas.find(p => p.id === +id).nome + ' aceitou servir! Agora escolha a área.'); equipe(); salvar(); };
-F.escalar = v => { const [id, a] = v.split(':'), e = R.escalar(s, +id, a); if (e) return aviso(e); Som.fx.toque(); equipe(); salvar(); };
+F.escalar = v => { setTimeout(placar); const [id, a] = v.split(':'), e = R.escalar(s, +id, a); if (e) return aviso(e); Som.fx.toque(); equipe(); salvar(); };
 
 let cidade = 'vila';
 function mapa() {
@@ -278,7 +278,10 @@ function trocarQuem(i) { quem = i; [...$('quem').children].forEach((b, k) => b.s
 function abrirInicio() { s = R.novoJogo($('nome').value.trim() || 'Casa Cheia'); modo('inicio'); M.seta.visible = false; $('acao').hidden = true; M.montarSala(s); plateia(); trocarQuem(quem); filmar(0, 0, true); }
 $('quem').innerHTML = PERSONAGENS.map((p, i) => `<button type="button" data-q="${i}">${p.nome}</button>`).join('');
 $('quem').onclick = e => { if (e.target.dataset.q) trocarQuem(+e.target.dataset.q); };
-$('comeco').onsubmit = e => { e.preventDefault(); Som.acordar(); document.activeElement?.blur(); s = R.novoJogo($('nome').value.trim() || 'Casa Cheia', quem); entrar(); aviso('Esta é a Salinha da Rua das Flores!'); };
+// sem envio de formulário: quadros isolados bloqueiam
+$('comeco').onsubmit = e => e.preventDefault();
+$('nome').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('jogar').click(); } };
+$('jogar').onclick = () => { Som.acordar(); document.activeElement?.blur(); s = R.novoJogo($('nome').value.trim() || 'Casa Cheia', quem); entrar(); aviso('Esta é a Salinha da Rua das Flores!'); };
 function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); }
 
 medir();
