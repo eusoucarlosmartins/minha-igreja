@@ -92,6 +92,8 @@ export function agir(s, id) {
   return '';
 }
 
+// quanto mais alta a barra, menos ela sobe num culto e mais cuidado pede para não cair
+export const cuidado = (v, d) => (d > 0 ? d * Math.min(1, (115 - v) / 55) : d) - Math.max(0, v - 60) * .2;
 export function normaliza(s) { for (const k of ['comunhao', 'confianca', 'cansaco']) s[k] = Math.round(lim(s[k])); }
 
 // ---- qual culto fazer ----
@@ -155,6 +157,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
   const imp = n.imprevisto === undefined ? 0 : (n.imprevisto - .5) * 8;
   s.comunhao += (qualidade - .5) * 22 - povo.semLugar * 1.5 + (C.comunhao || 0) * (.4 + .6 * qualidade) + imp - (rotina ? 4 : 0);
   s.confianca += ((n.mensagem ?? qualidade) - .5) * 10 + (C.confianca || 0) + imp / 2 + (s.caixa < 0 ? -6 : 1) + forcaArea(s, 'social') * .5;
+  for (const k of ['comunhao', 'confianca']) s[k] = antes[k] + cuidado(antes[k], s[k] - antes[k]);
   s.cansaco += 7 + (C.cansaco || 0) - Math.min(7, s.pessoas.filter(p => p.area).length * 1.2);
   normaliza(s);
   const sairam = s.membros > 3 && (s.comunhao < 35 || s.cansaco >= 85) ? 1 : 0;

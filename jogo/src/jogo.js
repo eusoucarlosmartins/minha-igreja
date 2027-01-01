@@ -126,8 +126,15 @@ function armario() {
 F.provar = id => { if (s.roupas.includes(id)) { s.roupa = id; prova = null; salvar(); } else prova = id; heroi.montar(ROUPAS[id]); Som.fx.toque(); armario(); };
 F.comprarRoupa = id => { if (s.caixa < ROUPAS[id].preco) return; s.caixa -= ROUPAS[id].preco; s.roupas.push(id); s.roupa = id; prova = null; heroi.montar(ROUPAS[id]); Som.fx.compra(); armario(); placar(); salvar(); };
 
+// ---------- versão nova ----------
+// o site tem um arquivo com o número da versão no ar; se for outro, oferece atualizar num momento calmo
+const VERSAO = typeof __VERSAO__ === 'undefined' ? 'de teste' : __VERSAO__; let outraVersao = '', adiada = '';
+async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; outraVersao = /^\d+\.\d+\.\d+$/.test(v) && v !== VERSAO ? v : ''; } catch {} }
+setInterval(() => { if (!outraVersao || outraVersao === adiada || fase !== 'livre' || folhaAtual || document.hidden) return; adiada = outraVersao; folha('versao', topo('Saiu uma versão nova') + '<p>Atualize para ver as novidades. Seu progresso continua.</p><div class="botoes"><button class="leve" data-f="fechar">Depois</button><button class="forte" data-f="atualizar">Atualizar</button></div>'); }, 2000);
+setInterval(verVersao, 9e5); addEventListener('visibilitychange', () => { if (!document.hidden) verVersao(); }); verVersao();
+F.atualizar = () => { salvar(); location.replace(location.pathname + '?v=' + outraVersao); };
 function menu(conf) {
-  folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho.</p><div class="botoes"><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
+  folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho. Versão ${VERSAO}.</p><div class="botoes"><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
 }
 F.menu = () => menu(); F.confirmar = () => menu(true); F.som = () => aviso(Som.alternar() ? 'Som ligado' : 'Som desligado');
 F.zerar = () => { try { localStorage.removeItem(CHAVE); } catch {} fechar(); turno?.some(); turno = null; rua?.some(); rua = null; heroi.some(); heroi = null; abrirInicio(); };
@@ -138,8 +145,9 @@ const TELAS = { loja, equipe, mapa, roupas: armario, arrumar: () => arrumar(), p
 $('nav').onclick = e => { const n = e.target.dataset.n; if (!n || presa()) return; Som.acordar(); if (folhaAtual) fechar(); TELAS[n](); };
 
 // ---------- bairro ----------
+function pracaNova(novo) { Som.fx.festa(); const mostra = () => setTimeout(() => (fase === 'rua' || fase === 'livre') && (folhaAtual ? mostra() : folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`)), 1200); mostra(); }
 function entrarRua(x = 0, yaw = 2.5) {
-  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) { Som.fx.festa(); const mostra = () => setTimeout(() => fase === 'rua' && (folhaAtual ? mostra() : folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`)), 1200); mostra(); } placar(); salvar(); } });
+  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) pracaNova(novo); placar(); salvar(); } });
   rua.entrar(); heroi.modo = 'parado'; ir(x, 2.6); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .16; modo('rua'); filmar(0, 0, true);
   if (!s.viuRua) { s.viuRua = true; folha('guiaRua', topo('Este é o seu bairro', false) + `<p>Use as tarefas da semana para cuidar das pessoas:</p><p><b>Convidar:</b> converse com quem passa.<br><b>Cestas:</b> monte na mesa ao lado da porta e leve às casas com luz dourada.<br><b>Visitar:</b> bata nas outras casas com luz.<br><b>Mutirão:</b> recolha o lixo da praça.</p><p class="sub">A praça melhora conforme vocês ajudam.</p><div class="botoes"><button class="forte grande" data-f="fechar">Vamos lá</button></div>`); }
   salvar();
@@ -152,7 +160,7 @@ function irPara(lugar) {
 // conversa na casa de uma família: duas respostas, a que escuta vale mais
 let resposta = null;
 function conversa(v, fim) { const l = [['1', v.boa], ['0', v.outra]]; if (Math.random() < .5) l.reverse(); resposta = fim; folha('conversa', topo(v.quem, false) + `<p>“${v.fala}”</p><div class="opcoes">${l.map(([k, t]) => `<button data-f="responder" data-v="${k}">${t}</button>`).join('')}</div>`, null); }
-const fimVisita = boa => { const r = BR.responder(s, boa); if (r.erro) return r.erro; Som.fx.bom(); placar(); salvar(); return boa ? 'A visita fez muito bem. Comunhão +10' : 'A família agradeceu. Comunhão +5'; };
+const fimVisita = boa => { const r = BR.responder(s, boa); if (r.erro) return r.erro; Som.fx.bom(); if (r.novo) pracaNova(r.novo); placar(); salvar(); return boa ? 'A visita fez muito bem. Comunhão +10' : 'A família agradeceu. Comunhão +5'; };
 F.responder = k => { const r = resposta; resposta = null; fechar(); const m = r(k === '1'); if (m) aviso(m); };
 
 // ---------- cantina ----------
@@ -202,6 +210,20 @@ function criar(ap, x, z, ry = 0) { const p = new Pessoa(ap); p.g.position.set(x,
 function ir(x, z) { heroi.g.position.set(x, M.altura(z), z); }
 function seguir(p, dt, vel = 1.9) { const a = p.rota?.[0]; if (!a) return true; const g = p.g.position, dx = a[0] - g.x, dz = a[1] - g.z, d = Math.hypot(dx, dz); p.modo = 'andar'; p.vel = vel; if (d < vel * dt + .02) { g.x = a[0]; g.z = a[1]; p.rota.shift(); return !p.rota.length; } g.x += dx / d * vel * dt; g.z += dz / d * vel * dt; g.y = M.altura(g.z); virar(p, Math.atan2(-dx, -dz), dt); return false; }
 function virar(p, a, dt) { let d = (a - p.g.rotation.y) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; p.g.rotation.y += d * Math.min(1, dt * 11); }
+// ---------- corpo: ninguém entra em ninguém ----------
+const CORPO = .48, frente = (a, l = .45) => { const r = a.r * Math.PI / 2; return [a.x + Math.sin(r) * l, a.z - Math.cos(r) * l]; };
+const sentadoEm = p => p.modo === 'sentado' || p.modo === 'orarSentado' || p.est === 'mesa';
+// quem chega espera quem vai à frente e contorna quem está parado
+function seguirGente(p, dt, vel) {
+  const a = p.rota?.[0], g = p.g.position; if (!a) return true; const fz = a[1] - g.z, corredor = p.rota.length > 2 && Math.abs(fz) > .6, dx = a[0] - g.x, dz = corredor ? Math.sign(fz) * .55 : fz, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; let lado = 0;
+  for (const q of [...gente, heroi]) { if (q === p || sentadoEm(q)) continue; const x = q.g.position.x - g.x, z = q.g.position.z - g.z, d = Math.hypot(x, z), f = x * ux + z * uz; if (d > 1.1 || f < .05) continue;
+    if (q.chega && q.rota?.length && gente.indexOf(q) < gente.indexOf(p)) { if (d < .72) { p.modo = 'parado'; return false; } continue; }
+    const c = ux * z - uz * x; if (Math.abs(c) < .6) lado += (c > 0 ? 1 : -1) * (1.1 - d) * 2.2; }
+  if ((lado || corredor) && l > .5) { const m = Math.max(-1.6, Math.min(1.6, lado)), vx = ux + uz * m, vz = uz - ux * m, n = Math.hypot(vx, vz), k = vel * dt / n, P = M.plantaAtual(), nx = Math.max(-P.x + .3, Math.min(P.x - .3, g.x + vx * k)), nz = g.z + vz * k;
+    if (moveis().some(f => Math.abs(nx - f.x) < f.w / 2 + .16 && Math.abs(nz - f.z) < f.d / 2 + .16)) return seguir(p, dt, vel); // sem espaço para desviar: pede passagem
+    p.modo = 'andar'; p.vel = vel; g.x = nx; g.z = nz; g.y = M.altura(g.z); virar(p, Math.atan2(-vx, -vz), dt); if (p.rota.length > 1 && Math.hypot(a[0] - g.x, a[1] - g.z) < .35) p.rota.shift(); return false; }
+  return seguir(p, dt, vel);
+}
 const apDe = p => ({ ...aparencia(p.semente, p.mulher), cracha: p.area && AREAS[p.area].cor });
 
 function tirarGente() { gente.forEach(p => p.some()); gente = []; }
@@ -252,7 +274,7 @@ function comecarCulto(tipo) {
   const rec = R.naArea(s, 'recepcao'); rec.forEach((p, k) => { gente.push(Object.assign(criar(apDe(p), k % 2 ? 1.5 : -1.5, P.z - 1.3 - (k >> 1) * .8, k % 2 ? 2.2 : -2.2), { recebe: true, quem: p })); usados.push([gente.at(-1).g.position.x, gente.at(-1).g.position.z]); });
   const outros = s.pessoas.filter(p => p.serve && p.area !== 'louvor' && p.area !== 'recepcao' && p.area !== 'midia'); R.naArea(s, 'midia').forEach((p, k) => fica(p, k)); const nReg = Math.max(0, povo.regulares - povo.emPe); outros.splice(nReg).forEach((p, k) => fica(p, k)); // ninguém que serve fica de fora
   for (let k = 0; k < nReg + povo.visitantes; k++) { const vis = k >= nReg; culto.fila.push({ ap: !vis && outros[k] ? apDe(outros[k]) : aparencia(), quem: vis ? null : outros[k], vis, lugar: lugares[k] }); }
-  culto.fila.sort(() => Math.random() - .5); culto.total = culto.fila.length; culto.passo = Math.min(2, 30 / Math.max(1, culto.total));
+  culto.fila.sort((a, b) => Math.round((a.lugar.z - b.lugar.z) / .4) || Math.abs(b.lugar.x) - Math.abs(a.lugar.x)); culto.total = culto.fila.length; culto.passo = Math.min(2, 30 / Math.max(1, culto.total));
   if (C.etapas[0] !== 'acolhida') { // vigília: todos já estão no lugar
     for (const f of culto.fila) { const a = f.lugar, p = criar(f.ap, a.x, a.z, -a.r * Math.PI / 2); Object.assign(p, { vis: f.vis, quem: f.quem, sentar: a, giro: p.g.rotation.y, modo: 'sentado' }); gente.push(p); } culto.fila = [];
     gente.forEach(p => { if (p.toca || p.posto) p.modo = 'orar'; }); }
@@ -260,17 +282,24 @@ function comecarCulto(tipo) {
 }
 function comecarAcolhida() {
   const P = M.plantaAtual();
-  ir(0, P.z - 2.6); heroi.g.rotation.y = Math.PI; cam.yaw = Math.PI; cam.pitch = .42; M.telas('Bem-vindos'); modo('acolhida'); Som.fx.festa();
+  ir(.9, P.z - 2.1); heroi.g.rotation.y = Math.PI; cam.yaw = Math.PI; cam.pitch = .42; M.telas('Bem-vindos'); modo('acolhida'); Som.fx.festa();
 }
 const OLAS = ['Que alegria!', 'Que bom ter você aqui', 'A paz!', 'Fique à vontade', 'Como foi a semana?'];
 function passoAcolhida(dt) {
   const c = culto, P = M.plantaAtual(); c.t += dt;
-  if (c.fila.length && c.t > c.passo) { c.t = 0; const f = c.fila.shift(), a = f.lugar, p = criar(f.ap, (Math.random() - .5) * .8, P.z + 1.2); const r = a.r * Math.PI / 2; Object.assign(p, { vis: f.vis, quem: f.quem, chega: true, sentar: a, rota: [[0, P.z - 1.6], [0, a.z + .65], [a.x, a.z + .65], [a.x - Math.sin(r) * .02, a.z]], giro: -r }); gente.push(p); }
-  for (const p of gente) { if (p.chega && !p.sentou && seguir(p, dt, 1.75)) { p.sentou = true; p.modo = 'sentado'; p.g.rotation.y = p.giro; } if (p.recebe) p.modo = gente.some(q => q.chega && !q.sentou && q.g.position.z > P.z - 3) ? 'acenar' : 'parado'; }
+  if (c.fila.length && c.t > c.passo) { c.t = 0; const f = c.fila.shift(), a = f.lugar, p = criar(f.ap, (Math.random() - .5) * .8, P.z + 1.2); const r = a.r * Math.PI / 2; Object.assign(p, { vis: f.vis, quem: f.quem, chega: true, sentar: a, rota: [[-.1, P.z - 1.6], [0, frente(a)[1]], frente(a), [a.x, a.z]], giro: -r }); gente.push(p); }
+  for (const p of gente) { if (p.cumpre > 0) { apertar(p, dt); continue; } if (p.chega && !p.sentou && seguirGente(p, dt, 1.75)) { p.sentou = true; p.modo = 'sentado'; p.g.rotation.y = p.giro; } if (p.recebe) p.modo = gente.some(q => q.chega && !q.sentou && q.g.position.distanceTo(p.g.position) < 1.9 && q.g.position.z > P.z - 2.2) ? 'acenar' : 'parado'; }
   if (!c.fila.length && gente.every(p => !p.chega || p.sentou)) { c.n.acolhida = c.saudados / Math.max(1, c.total); seguir_(); }
 }
 function pertoParaSaudar() { let m = null, d = 2; for (const p of gente) if (p.chega && !p.ola) { const q = p.g.position.distanceTo(heroi.g.position); if (q < d) { d = q; m = p; } } return m; }
-function saudar(p) { p.ola = true; culto.saudados++; balao(p, OLAS[culto.saudados % OLAS.length]); Som.fx.toque(); heroi.acena = .6; virar(heroi, Math.atan2(heroi.g.position.x - p.g.position.x, heroi.g.position.z - p.g.position.z), 1); if (navigator.vibrate) try { navigator.vibrate(12); } catch {} }
+function saudar(p) { p.ola = true; culto.saudados++; balao(p, OLAS[culto.saudados % OLAS.length]); Som.fx.toque(); p.cumpre = 1.9; virar(heroi, Math.atan2(heroi.g.position.x - p.g.position.x, heroi.g.position.z - p.g.position.z), 1); if (navigator.vibrate) try { navigator.vibrate(12); } catch {} }
+
+// a pessoa chega perto, os dois apertam as mãos e ela segue para o lugar
+function apertar(p, dt) {
+  const g = p.g.position, h = heroi.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz) || 1; p.cumpre -= dt; if (d > 2.3) { p.cumpre = 0; return; } virar(p, Math.atan2(-dx, -dz), dt);
+  if (d > .86 && p.cumpre > .7) { const k = Math.min(d - .84, 1.7 * dt) / d; g.x += dx * k; g.z += dz * k; p.modo = 'andar'; p.vel = 1.5; return; }
+  p.cumpre = Math.min(p.cumpre, .95); p.modo = 'apertar'; if (heroi.modo !== 'andar') { heroi.acena = .12; heroi.gesto = heroi.modo = 'apertar'; virar(heroi, Math.atan2(dx, dz), dt); }
+}
 
 function comecarLouvor() {
   modo('louvor'); const P = M.plantaAtual(); ir(.9, P.pulpito.z + .1); heroi.g.rotation.y = Math.PI; heroi.modo = 'parado'; M.telas('Louvor');
@@ -296,7 +325,7 @@ function sentar() { gente.forEach(p => { p.modo = p.toca || p.recebe || p.posto 
 // ---------- vigília e ceia ----------
 function comecarVisita(tipo) {
   const P = M.plantaAtual(); sentar(); fechar(); M.telas(tipo === 'ceia' ? 'Santa Ceia' : 'Vigília de oração'); ir(0, P.palcoZ + .5); heroi.g.rotation.y = Math.PI; cam.yaw = Math.PI + .42; cam.pitch = .42;
-  culto.visita = E.visita(tipo, gente, R.forcaArea(s, 'social') * 2, n => { culto.n.especial = n; culto.visita = null; heroi.modo = 'parado'; seguir_(); }); culto.seg = -1; modo('visita'); aviso(tipo === 'ceia' ? 'Passe perto das fileiras e sirva.' : 'Vá até as pessoas e ore junto.');
+  culto.visita = E.visita(tipo, gente, R.forcaArea(s, 'social') * 2, n => { culto.n.especial = n; culto.visita = null; heroi.modo = 'parado'; seguir_(); }); culto.seg = -1; alcances(); modo('visita'); aviso(tipo === 'ceia' ? 'Passe perto das fileiras e sirva.' : 'Vá até as pessoas e ore junto.');
 }
 function passoVisita(dt, t) { const v = culto.visita; v.passo(dt, t); if (culto?.visita && Math.ceil(v.tempo) !== culto.seg) { culto.seg = Math.ceil(v.tempo); placar(); } }
 
@@ -384,13 +413,29 @@ const solta = e => { const d = dedos.get(e.pointerId); dedos.delete(e.pointerId)
 tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel', solta);
 tela.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(2.6, Math.min(8, cam.dist + e.deltaY * .004)); }, { passive: false });
 
+// móveis e paredes que seguram quem joga
+const moveis = () => [...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(R.caixaDe)];
+const barreiras = () => (rua ? rua.obstaculos() : turno ? turno.obstaculos() : [...moveis(), ...gente.filter(p => p.sentar && sentadoEm(p)).map(p => { const [x, z] = frente(p.sentar, .28), g = p.sentar.r % 2; return { x, z, w: g ? .56 : .36, d: g ? .36 : .56 }; })]);
+function barrar() {
+  const g = heroi.g.position, P = M.plantaAtual(), L = barreiras();
+  for (let v = 0; v < 2; v++) {
+    for (const p of [...gente, ...((rua || turno)?.pes || [])]) { if (sentadoEm(p)) continue; const x = g.x - p.g.position.x, z = g.z - p.g.position.z, d = Math.hypot(x, z); if (d < CORPO) { if (d < .01) g.x += CORPO; else { g.x += x / d * (CORPO - d); g.z += z / d * (CORPO - d); } } }
+    for (const f of L) { const px = (f.w / 2 + .2) - Math.abs(g.x - f.x), pz = (f.d / 2 + .2) - Math.abs(g.z - f.z); if (px > 0 && pz > 0) { if (px < pz) g.x += px * (g.x < f.x ? -1 : 1); else g.z += pz * (g.z < f.z ? -1 : 1); } }
+    const [x0, x1, z0, z1] = P.lim || [-P.x + .3, P.x - .3, -P.z + .3, P.z - .3]; g.x = Math.max(x0, Math.min(x1, g.x)); g.z = Math.max(z0, Math.min(z1, g.z));
+  }
+}
+// até onde dá para andar na vigília e na ceia: quem ficou no meio da fileira é alcançado de mais longe
+function alcances() {
+  const P = M.plantaAtual(), L = [...barreiras(), ...gente.filter(p => !sentadoEm(p)).map(p => ({ x: p.g.position.x, z: p.g.position.z, w: .5, d: .5 }))], e = .2, h = heroi.g.position, k = (a, b) => a + ',' + b, visto = new Set(), fila = [[Math.round(h.x / e), Math.round(h.z / e)]], chao = [];
+  while (fila.length) { const [a, b] = fila.pop(), x = a * e, z = b * e; if (visto.has(k(a, b))) continue; visto.add(k(a, b)); if (chao.length && (Math.abs(x) > P.x - .3 || Math.abs(z) > P.z - .3 || L.some(f => Math.abs(x - f.x) < f.w / 2 + .2 && Math.abs(z - f.z) < f.d / 2 + .2))) continue; chao.push([x, z]); fila.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
+  for (const p of gente) if (p.sentar) p.alcance = .2 + Math.min(...chao.map(([x, z]) => Math.hypot(x - p.g.position.x, z - p.g.position.z)));
+}
 function andar(dt) {
   let x = vetor.x, y = vetor.y; const k = (...a) => a.some(t => teclas.has(t)); if (k('a', 'arrowleft')) x--; if (k('d', 'arrowright')) x++; if (k('w', 'arrowup')) y--; if (k('s', 'arrowdown')) y++;
-  const m = Math.hypot(x, y); heroi.acena = Math.max(0, (heroi.acena || 0) - dt); if (m < .12 || (folhaAtual && solto())) { heroi.modo = heroi.acena ? 'acenar' : 'parado'; return; }
+  const m = Math.hypot(x, y); heroi.acena = Math.max(0, (heroi.acena || 0) - dt); if (m < .12 || (folhaAtual && solto())) { heroi.modo = heroi.acena ? heroi.gesto || 'acenar' : 'parado'; barrar(); return; }
   if (m > 1) { x /= m; y /= m; } const c = Math.cos(cam.yaw), n = Math.sin(cam.yaw), vx = x * c + y * n, vz = -x * n + y * c, vel = 3.1, g = heroi.g.position, P = M.plantaAtual();
   g.x += vx * vel * dt; g.z += vz * vel * dt; heroi.modo = 'andar'; heroi.vel = vel * Math.min(1, m) * .75; virar(heroi, Math.atan2(-vx, -vz), dt);
-  for (const f of rua ? rua.obstaculos() : turno ? turno.obstaculos() : [...(fase === 'livre' ? gente.map(p => ({ x: p.g.position.x, z: p.g.position.z, w: .12, d: .12 })) : []), ...R.fixos(s.espaco), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao' && !(fase === 'visita' && ITENS[i.t].lugar)).map(R.caixaDe)]) { const px = (f.w / 2 + .2) - Math.abs(g.x - f.x), pz = (f.d / 2 + .2) - Math.abs(g.z - f.z); if (px > 0 && pz > 0) { if (px < pz) g.x += px * (g.x < f.x ? -1 : 1); else g.z += pz * (g.z < f.z ? -1 : 1); } }
-  const [x0, x1, z0, z1] = P.lim || [-P.x + .3, P.x - .3, -P.z + .3, P.z - .3]; g.x = Math.max(x0, Math.min(x1, g.x)); g.z = Math.max(z0, Math.min(z1, g.z)); g.y += (M.altura(g.z) - g.y) * Math.min(1, dt * 16);
+  barrar(); g.y += (M.altura(g.z) - g.y) * Math.min(1, dt * 16);
 }
 
 // ---------- câmera ----------
@@ -398,7 +443,7 @@ const qp = new T.Vector3(), ql = new T.Vector3();
 // a câmera encosta na parede em vez de atravessar; muito perto, sobe para não tapar a visão
 function dentro(P) { let k = 1; for (const [e, m] of [['x', P.x - .22], ['z', P.z - .22]]) { const d = qp[e] - ql[e]; if (Math.abs(qp[e]) > m && Math.abs(d) > .01) k = Math.min(k, Math.max(0, (Math.sign(d) * m - ql[e]) / d)); } if (k < 1) { const y = qp.y; qp.lerpVectors(ql, qp, Math.max(k, .12)); qp.y = Math.min(3.3, Math.max(qp.y, y - .2) + (1 - k) * .5); } }
 function filmar(dt, t, salto) {
-  const P = M.plantaAtual(), g = heroi?.g.position, vertical = innerHeight > innerWidth, estreito = Math.min(1, innerWidth / innerHeight); let k = dt * 5;
+  const P = M.plantaAtual(), g = heroi?.g.position, vertical = innerHeight > innerWidth, estreito = Math.min(1, innerWidth / innerHeight); let k = dt * 5, perto = 0;
   if (cam.fixa) { qp.set(...cam.fixa[0]); ql.set(...cam.fixa[1]); k = 1; }
   else if (fase === 'inicio') { const a = calmo ? .5 : Math.sin(t * .12) * .55 + .2; qp.set(Math.sin(a) * 3.2, 2.5, P.z - .7); ql.set(0, 1, -P.z + 2.4); }
   else if (fase === 'arrumar') { const d = Math.max((P.z * 2 + 1) * .95, (P.x * 2 + 1) / estreito * .98); qp.set(0, d * .93, d * .42); ql.set(0, 0, .2); }
@@ -409,9 +454,11 @@ function filmar(dt, t, salto) {
   else if (fase === 'mensagem') { qp.set(culto?.k ? -1.7 : 1.7, 2.5, P.pulpito.z + 3.9); ql.set(0, 1.15, P.pulpito.z); }
   else if (fase === 'fim') { qp.set(2.4, 3.1, -P.z + .6); ql.set(0, .7, P.palcoZ + 2.6); }
   else if (folhaAtual === 'roupas') { const a = heroi.g.rotation.y; qp.set(g.x - Math.sin(a + .35) * 3.3, g.y + 1.35, g.z - Math.cos(a + .35) * 3.3); ql.set(g.x, g.y + .98, g.z); dentro(P); }
-  else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; rua ? rua.camera(ql, qp) : dentro(P); }
+  else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; if (fase === 'acolhida') { const l = vertical ? .42 : .6, x = Math.cos(cam.yaw) * l, z = -Math.sin(cam.yaw) * l; ql.x += x; qp.x += x; ql.z += z; qp.z += z; } rua ? rua.camera(ql, qp) : dentro(P); perto = .95; } // na recepção a câmera olha por cima do ombro
   if (fase !== 'arrumar' && !rua) qp.y = Math.min(qp.y, 3.05); // abaixo das vigas
   k = salto ? 1 : Math.min(1, k); cam.pos.lerp(qp, k); cam.olha.lerp(ql, k); camera.position.copy(cam.pos); camera.lookAt(cam.olha);
+  // ninguém fica colado na lente: quem está perto demais some até se afastar
+  for (const p of [...gente, ...((rua || turno)?.pes || [])]) { const q = p.g.position; p.g.visible = !(perto && Math.hypot(q.x - cam.pos.x, q.z - cam.pos.z) < perto && cam.pos.y < 2.5 + q.y); } if (g) heroi.g.visible = !(perto && Math.hypot(g.x - cam.pos.x, g.z - cam.pos.z) < .5);
   // a cena sobe ou vai para o lado para não ficar atrás da folha
   const f = $('folha'), lateral = innerWidth >= 900, ab = !f.hidden && fase !== 'livre' || folhaAtual === 'roupas' || fase === 'inicio', el = fase === 'inicio' ? $('comeco') : f;
   const ay = ab && !lateral ? el.offsetHeight / 2 : 0, ax = ab && lateral ? el.offsetWidth / 2 : 0; cam.desloca += (ay - cam.desloca) * k; cam.lado = (cam.lado || 0) + (ax - (cam.lado || 0)) * k;

@@ -1,7 +1,8 @@
 // Junta tudo em um único arquivo: dist/index.html. Uso: npm run empacotar. O site (docs/) só muda com: npm run site
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-const js = execFileSync('npx', ['--yes', 'esbuild@0.28.2', 'src/jogo.js', '--bundle', '--format=iife', '--target=safari15', '--minify-whitespace', '--charset=utf8'], { maxBuffer: 1 << 26 }).toString().replace(/<\/script/gi, '<\\/script');
+const versao = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const js = execFileSync('npx', ['--yes', 'esbuild@0.28.2', 'src/jogo.js', '--bundle', `--define:__VERSAO__="${versao}"`, '--format=iife', '--target=safari15', '--minify-whitespace', '--charset=utf8'], { maxBuffer: 1 << 26 }).toString().replace(/<\/script/gi, '<\\/script');
 const css = readFileSync('estilo.css', 'utf8');
 const html = readFileSync('index.html', 'utf8')
   .replace('<link rel="stylesheet" href="estilo.css">', () => `<style>\n${css}</style>`)
@@ -10,5 +11,5 @@ const html = readFileSync('index.html', 'utf8')
 const site = html.replace('<link rel="stylesheet" href="https://fonts', () => `<link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa Cheia"><meta name="theme-color" content="#0e3f3b">
 <link rel="stylesheet" href="https://fonts`);
-if (process.argv.includes('--site')) { writeFileSync('../docs/index.html', site); console.log('site atualizado: só com o ok do Carlos'); }
+if (process.argv.includes('--site')) { writeFileSync('../docs/index.html', site); writeFileSync('../docs/versao.json', JSON.stringify({ versao }) + '\n'); console.log('site atualizado: só com o ok do Carlos'); }
 mkdirSync('dist', { recursive: true }); writeFileSync('dist/index.html', html); console.log('dist/index.html', Math.round(html.length / 1024), 'KB');

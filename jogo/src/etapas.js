@@ -13,7 +13,7 @@ export function visita(tipo, gente, extra, fim) {
   const alvos = ceia ? sentados : mistura(sentados).slice(0, Math.max(1, Math.min(7, Math.ceil(sentados.length * .6))));
   const ped = mistura(PEDIDOS), e = { tipo, alvos: new Set(alvos), total: Math.max(1, alvos.length), feitos: 0, tempo: (ceia ? 14 : 18) + alvos.length * (ceia ? 1.5 : 4) + extra, ocupado: 0 };
   alvos.forEach((p, i) => { p.luz = luzinha(); p.pedido = ped[i % ped.length]; });
-  e.perto = g => { const r = ceia ? 1.25 : 1.5; return [...e.alvos].map(p => [p.g.position.distanceTo(g), p]).filter(x => x[0] < r).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
+  e.perto = g => { const r = ceia ? 1.25 : 1.5; return [...e.alvos].map(p => [p.g.position.distanceTo(g), p]).filter(x => x[0] < Math.max(r, x[1].alcance || 0)).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
   e.agir = (heroi, balao) => {
     const ps = e.perto(heroi.g.position); if (!ps.length || e.ocupado > 0) return false;
     const quem = ceia ? ps.slice(0, 4) : ps.slice(0, 1); e.ocupado = ceia ? .45 : 1.5; heroi.modo = ceia ? 'servir' : 'orar'; e.juntos = quem;

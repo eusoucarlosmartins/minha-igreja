@@ -80,7 +80,7 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   [[-20, 5.8, '#d0b9a0', 1], [-26.2, 6, '#b9c4a2', 2], [20.6, 5.8, '#d9c3cf', 2], [26.8, 6, '#c7a98a', 0]].forEach(([x, l, c, t]) => { emp(casa(l, c, '#6d4223', t), x, 0, 0, longe); predio(x, -2.5, l, 5); }); [[-19.8, 6.2, '#dcc48f', 0], [-26.2, 6, '#c9958a', 2], [19.8, 6.2, '#9fb9b4', 2], [26.2, 6, '#d8cdb5', 1]].forEach(([x, l, c, t]) => { emp(casa(l, c, '#35594f', t), x, ZP, Math.PI, longe); predio(x, ZP + 2.5, l, 5); });
   // colunas das varandas e muros que fecham o fundo da praça
   for (const [l, z, g] of [[FRENTES, .95, 1], [FUNDO, ZP - .95, -1]]) for (const [, x, w, , , t] of l) if (t === 1) for (const k of [-1, 1]) fixo(x + g * desloca(w, t) + k * .85, z, .12, .12);
-  for (const k of [-1, 1]) { est.push([B(.16, 1.2, 6.6), '#d9c7a6', k * 9.5, .6, 19.6, 0, 0, 0, fosco], [B(.26, .07, 6.7), '#b3674a', k * 9.5, 1.23, 19.6, 0, 0, 0, fosco]); fixo(k * 9.5, 19.6, .16, 6.6); } predios.push({ x: 0, z: 30, w: 90, d: 11 });
+  for (const k of [-1, 1]) { est.push([B(.16, 1.2, 6.6), '#d9c7a6', k * 9.5, .6, 19.6, 0, 0, 0, fosco], [B(.26, .07, 6.7), '#b3674a', k * 9.5, 1.23, 19.6, 0, 0, 0, fosco]); fixo(k * 9.5, 19.6, 1.5, 6.6); } predios.push({ x: 0, z: 30, w: 90, d: 11 });
   // cavaletes que fecham a rua para os carros, e carros parados depois deles
   for (const k of [-1, 1]) { for (const z of [4.3, 7.3]) emp([...[-.9, .9].flatMap(x => [-.22, .22].map(d => [B(.06, 1.05, .05), '#efe6d4', x, .38, d * .9, d * 1.5])), ...[.62, .85].flatMap(y => Array.from({ length: 6 }, (_, i) => [B(.34, .16, .035), i % 2 ? '#fbf3e2' : '#d9543a', -.85 + i * .34, y, .03])) ], k * 17.6, z, Math.PI / 2); }
   emp(carro('#6f8fa8'), 21.5, 7.6, 0, longe); emp(carro('#a34a3c'), -22.5, 4, 0, longe); emp(carro('#d8d4c8'), -27.5, 7.6, Math.PI, longe);
@@ -94,6 +94,8 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   const praca = new T.Group(); G.add(praca); const arvores = [[-7.2, 14.2], [7.2, 13.6], [-7.6, 20.8], [7.4, 21], [0, 21.8]];
   for (const [x, z] of arvores) { const k = x + z; est.push([cil(.13, .22, 2.3, 10), '#6b4a32', x, 1.15, z, .03, 0, .04, [.9, 0, 1]], [cil(.06, .1, 1.2, 8), '#6b4a32', x + .35, 2.3, z, 0, 0, -.7, [.9, 0, 1]], ...[[0, 3.1, 0, 1.25], [.85, 2.75, .3, .9], [-.8, 2.8, -.2, .95], [.1, 2.7, -.8, .85], [0, 3.9, .1, .8]].map(([a, y, c, r], i) => [copa(r, k + i), i % 2 ? '#4f8a45' : '#3f7a3c', x + a, y, z + c, 0, 0, 0, [.9, 0, 7]])); fixo(x, z, .5, .5); }
   fixo(0, 16.4, 2.5, 2.5); fixo(CESTAS.x, .5, 1.3, .6); let pracaNivel = -1;
+  // só para a câmera: troncos e muros laterais. Só para quem anda: as frestas entre as casas
+  for (const [x, z] of arvores) predios.push({ x, z, w: .04, d: .04 }); for (const k of [-1, 1]) { fixo(k * 16.5, 11.9, 2.4, .7); }
   const BANCOS = [[-3.3, 14.6, .9], [3.3, 14.6, -.9], [-3.3, 18.3, 2.3], [3.3, 18.3, -2.3]];
   function montarPraca() {
     const n = BR.nivel(b); if (n === pracaNivel) return; pracaNivel = n; praca.traverse(o => { o.geometry?.dispose(); if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); praca.clear(); fixos.splice(nFixos); predios.splice(nPredios);
@@ -125,7 +127,7 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   const gl = new T.OctahedronGeometry(.13), ml = new T.MeshBasicMaterial({ color: '#ffd45e' }), larga = o => { o.traverse(x => x.geometry?.dispose()); o.clear(); };
   function arrumar() {
     larga(sujeira); for (const i of b.lixo) { const m = lixo(i); m.position.set(LIXO[i][0], .01, LIXO[i][1]); m.rotation.y = i; m.scale.setScalar(1.35); m.userData.i = i; sujeira.add(m); }
-    larga(pilha); if (!b.pegou) for (let i = 0; i < BR.CESTAS; i++) { const m = cesta(); m.position.set(CESTAS.x + (i - 1) * .42, .745, .5); m.scale.setScalar(.85); m.rotation.y = 1.5; pilha.add(m); }
+    larga(pilha); for (let i = 0; i < BR.faltam(b); i++) { const m = cesta(); m.position.set(CESTAS.x + (i - 1) * .42, .745, .5); m.scale.setScalar(.85); m.rotation.y = 1.5; pilha.add(m); }
     larga(nasMaos); for (let i = 0; i < b.cestas; i++) { const m = cesta(); m.scale.setScalar(.68); m.position.set(0, .98 + i * .2, -.4); nasMaos.add(m); } heroi.leva = b.cestas ? 'caixa' : false;
     luzes.clear(); for (const c of BR.CASAS) if (BR.querCesta(b, c) || (!b.cestas && BR.querVisita(b, c))) { const m = new T.Mesh(gl, ml), p = PORTAS[c]; m.position.set(p.x, p.y, p.z + (p.z < 5 ? -.25 : .25)); luzes.add(m); }
     montarPraca();
@@ -138,7 +140,7 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   for (const k of [-1, 1]) { const p = criar(aparencia(900 + k), 2.1 + k * .5, 12.9, k > 0 ? Math.PI / 2 : -Math.PI / 2); Object.assign(p, { fica: true, giro: p.g.rotation.y, para: 0 }); pes.push(p); }
   function passo(dt, t) {
     const h = heroi.g.position; for (const p of pes) { const g = p.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz);
-      if (p.para > 0) { p.para -= dt; p.modo = p.para > 1.2 ? 'acenar' : 'parado'; virar(p, Math.atan2(-dx, -dz), dt); continue; }
+      if (p.para > 0) { p.para -= dt; p.modo = p.para > 1 ? (d < 1.05 ? 'apertar' : 'acenar') : 'parado'; virar(p, Math.atan2(-dx, -dz), dt); continue; }
       if (p.fica) { p.modo = 'parado'; virar(p, p.giro, dt); continue; }
       if (pes.some(q => q !== p && q.z === p.z && !q.fica && (q.g.position.x - g.x) * p.l > 0 && (q.g.position.x - g.x) * p.l < .85)) { p.modo = 'parado'; continue; }
       if (d < .75 && dx * p.l > -.1) { p.modo = 'parado'; continue; } // espera quem está na frente
@@ -153,10 +155,10 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   function contexto(g) {
     const d = (o, r) => Math.hypot(o.x - g.x, o.z - g.z) < r;
     if (d(IGREJA, 1.5)) return ['Entrar na igreja', null, 'igreja']; if (d(CANTINA, 1.6)) return [s.cantina ? 'Entrar na cantina' : `Abrir a cantina (R$ ${C.ABRIR})`, null, 'cantina'];
-    if (!b.pegou && d(CESTAS, 1.6)) return [`Montar cestas (R$ ${BR.CUSTO_CESTAS})`, () => pronto(BR.pegarCestas(s), 'Leve uma cesta a cada casa com luz dourada.')];
+    if (BR.faltam(b) > 0 && d(CESTAS, 1.6)) return [`Montar cestas (R$ ${BR.custoCestas(b)})`, () => pronto(BR.pegarCestas(s), 'Leve uma cesta a cada casa com luz dourada.')];
     for (const c of BR.CASAS) if (d(PORTAS[c], 1.7)) { if (BR.querCesta(b, c)) return ['Entregar cesta', () => pronto(BR.entregar(s, c), b.cestas > 1 ? '“Chegou na hora certa. Obrigado!”' : 'Todas as cestas foram entregues!')]; if (!b.cestas && BR.querVisita(b, c)) return ['Visitar a família', () => { const r = BR.visitar(s, c); if (r.erro) return r.erro; fx.toque(); arrumar(); mudou(); conversa(r.conversa, boa => pronto(BR.responder(s, boa), boa ? 'A visita fez muito bem. Comunhão +10' : 'A família agradeceu. Comunhão +5')); }]; }
     const l = b.lixo.map(i => [Math.hypot(LIXO[i][0] - g.x, LIXO[i][1] - g.z), i]).sort((x, y) => x[0] - y[0])[0]; if (l && l[0] < 1.2) return b.cestas ? ['Mãos ocupadas', () => 'Entregue as cestas antes de limpar a praça.'] : [b.lixo.length === BR.LIXO ? 'Começar o mutirão' : 'Recolher', () => { const r = BR.catar(s, l[1]); return pronto(r, r.fim ? 'A praça ficou limpa! Comunhão e confiança subiram.' : ''); }];
-    const p = b.conversas < BR.CONVERSAS && pes.filter(p => !p.ola && p.para <= 0).map(p => [p.g.position.distanceTo(g), p]).sort((x, y) => x[0] - y[0])[0]; if (p && p[0] < 1.6) return ['Convidar para o culto', () => { const r = BR.conversar(s); if (r.erro) return r.erro; p[1].ola = true; p[1].para = 2.6; heroi.acena = 1.2; balao(p[1], CONVITES[b.conversas - 1]); return pronto(r, r.fim ? 'Você convidou bastante gente nesta semana!' : ''); }];
+    const p = b.conversas < BR.CONVERSAS && pes.filter(p => !p.ola && p.para <= 0).map(p => [p.g.position.distanceTo(g), p]).sort((x, y) => x[0] - y[0])[0]; if (p && p[0] < 1.6) return ['Convidar para o culto', () => { const r = BR.conversar(s); if (r.erro) return r.erro; p[1].ola = true; p[1].para = 2.6; heroi.acena = 1.6; heroi.gesto = p[0] < 1.05 ? 'apertar' : 'acenar'; virar(heroi, Math.atan2(g.x - p[1].g.position.x, g.z - p[1].g.position.z), 1); balao(p[1], CONVITES[b.conversas - 1]); return pronto(r, r.fim ? 'Você convidou bastante gente nesta semana!' : ''); }];
     return null;
   }
   const perto = l => { const g = heroi.g.position; return l.sort((x, y) => Math.hypot(x.x - g.x, x.z - g.z) - Math.hypot(y.x - g.x, y.z - g.z))[0] || null; };
@@ -174,9 +176,10 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   // a câmera para antes de entrar em um prédio
   function camera(de, para) { let k = 1; for (const p of predios) { let a = 0, z = 1; for (const [e, m, t] of [['x', p.x, p.w / 2 + .3], ['z', p.z, p.d / 2 + .3]]) { const v = para[e] - de[e], o = de[e] - m; if (Math.abs(v) < 1e-5) { if (Math.abs(o) > t) { a = 2; break; } continue; } let t0 = (-t - o) / v, t1 = (t - o) / v; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); z = Math.min(z, t1); } if (a < z && a <= 1) k = Math.min(k, a); } if (k < 1) { para.lerpVectors(de, para, Math.max(.1, k)); para.y += (1 - k) * .55; }
     // passa por baixo das copas em vez de entrar nelas
-    const vx = para.x - de.x, vz = para.z - de.z, q = vx * vx + vz * vz || 1; for (const [x, z] of arvores) { const k = Math.max(0, Math.min(1, ((x - de.x) * vx + (z - de.z) * vz) / q)); if (Math.hypot(de.x + vx * k - x, de.z + vz * k - z) < 2.2) para.y = Math.min(para.y, 1.6); } }
-  const planta = { x: 17, z: 99, palcoZ: -999, palcoY: 0, lim: [-17, 17, .5, 22.3], alt: z => (z > CALCADA + .05 && z < RUA - .05 ? -.13 : 0), sombra: 24, meio: 9 };
+    const vx = para.x - de.x, vz = para.z - de.z, q = vx * vx + vz * vz || 1; for (const [x, z] of arvores) { const k = Math.max(0, Math.min(1, ((x - de.x) * vx + (z - de.z) * vz) / q)); if (Math.hypot(de.x + vx * k - x, de.z + vz * k - z) < 2.2) para.y = Math.min(para.y, 1.6); }
+    if (Math.abs(para.x) > 9.15 && Math.abs(de.x) < 9.5 && para.z > 16 && de.z > 16) { para.x = Math.sign(para.x) * 9.15; para.y = Math.max(para.y, 2.9); } } // do lado de dentro do muro
+  const planta = { x: 17, z: 99, palcoZ: -999, palcoY: 0, lim: [-17, 17, .5, 21.5], alt: z => (z > CALCADA + .05 && z < RUA - .05 ? -.13 : 0), sombra: 24, meio: 9 };
   const entrar = () => { M.montarFora(G, planta); arrumar(); };
   const some = () => { pes.forEach(p => p.some()); larga(nasMaos); nasMaos.removeFromParent(); heroi.leva = false; gl.dispose(); praca.traverse(o => { if (o.material?.map) o.material.map.dispose(); }); };
-  return { lugares: { ...PORTAS, lixo: LIXO, cestas: CESTAS, igreja: IGREJA, cantina: CANTINA }, b, pes, passo, contexto, guia, camera, entrar, arrumar, some, obstaculos: () => [...fixos, ...pes.map(p => ({ x: p.g.position.x, z: p.g.position.z, w: .12, d: .12 }))] };
+  return { lugares: { ...PORTAS, lixo: LIXO, cestas: CESTAS, igreja: IGREJA, cantina: CANTINA }, b, pes, passo, contexto, guia, camera, entrar, arrumar, some, obstaculos: () => fixos };
 }

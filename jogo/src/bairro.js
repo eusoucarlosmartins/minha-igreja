@@ -13,7 +13,7 @@ export function semanaDe(s, r = Math.random) {
   const b = s.bairro; if (b?.semana === s.semana) return b;
   const leva = b?.cestas || 0; // cesta que sobrou continua com quem ia entregar
   const m = leva ? [...b.pedem, ...CASAS.filter(c => !b.pedem.includes(c))] : CASAS.map(c => [r(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-  return s.bairro = { semana: s.semana, ajuda: b?.ajuda || 0, conversas: 0, cestas: leva, pegou: leva > 0, aberta: b?.aberta ?? null, pedem: m.slice(0, leva || CESTAS), visitas: m.slice(CESTAS), lixo: Array.from({ length: LIXO }, (_, i) => i), fala: Math.floor(r() * VISITAS.length) };
+  return s.bairro = { semana: s.semana, ajuda: b?.ajuda || 0, conversas: 0, cestas: leva, pegou: false, aberta: b?.aberta ?? null, pedem: m.slice(0, CESTAS), visitas: m.slice(CESTAS), lixo: Array.from({ length: LIXO }, (_, i) => i), fala: Math.floor(r() * VISITAS.length) };
 }
 function gastar(s, cansaco, custo = 0) {
   if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
@@ -29,9 +29,11 @@ export function conversar(s) {
   if (!b.conversas) { const erro = gastar(s, 4); if (erro) return { erro }; }
   b.conversas++; s.convites += 1 / CONVERSAS; return b.conversas === CONVERSAS ? { fim: true, ...ajudou(s, 2) } : {};
 }
+// sobrou cesta da outra semana? monta e paga só o que falta
+export const faltam = b => (b.pegou ? 0 : b.pedem.length - b.cestas), custoCestas = b => Math.round(CUSTO_CESTAS * faltam(b) / CESTAS);
 export function pegarCestas(s) {
-  const b = semanaDe(s); if (b.pegou) return { erro: 'As cestas desta semana já foram montadas.' };
-  const erro = gastar(s, 3, CUSTO_CESTAS); if (erro) return { erro }; b.pegou = true; b.cestas = CESTAS; return {};
+  const b = semanaDe(s); if (faltam(b) < 1) return { erro: 'As cestas desta semana já foram montadas.' };
+  const erro = gastar(s, 3, custoCestas(b)); if (erro) return { erro }; b.pegou = true; b.cestas = b.pedem.length; return {};
 }
 export const querCesta = (b, casa) => b.cestas > 0 && b.pedem.includes(casa);
 export function entregar(s, casa) {

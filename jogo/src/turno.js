@@ -59,7 +59,7 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou: a
     if (mesasG.children.length !== C.mesas(c)) { mesasG.traverse(o => o.geometry?.dispose()); mesasG.clear(); for (let m = 0; m < C.mesas(c); m++) { const g = new T.Group(); g.add(mesinha()); g.position.set(MESAS[m][0], 0, MESAS[m][1]); for (const i of [m * 2, m * 2 + 1]) { const q = cadeira(i), a = MOVEIS.plastica(); a.position.set(q.x - MESAS[m][0], 0, 0); a.rotation.y = q.giro; g.add(a); } mesasG.add(g); } M.refazerSombra(); }
     sobre.clear(); c.lugares.forEach((l, i) => { if (i >= C.mesas(c) * 2) return; const q = cadeira(i), d = i % 2 ? .2 : -.2, x = MESAS[i >> 1][0] + d; if (l.suja) { const m = copia('s' + l.suja, false); m.position.set(x, .757, q.z + .02); sobre.add(m); } if (l.v) { const m = copia('$', false); m.position.set(x, .757, q.z + .17); m.scale.setScalar(1 + Math.min(.5, l.v / 60)); sobre.add(m); } });
   }
-  const obstaculos = () => [...fixos, ...MESAS.slice(0, C.mesas(c)).flatMap(([x, z]) => [{ x, z, w: 1.76, d: .62 }]), ...c.caixas.map((t, k) => ({ x: ENTREGA[k][0], z: ENTREGA[k][1], w: .5, d: .42 })), ...pes.filter(p => p.est !== 'mesa' && !p.ajuda).map(p => ({ x: p.g.position.x, z: p.g.position.z, w: .1, d: .1 }))];
+  const obstaculos = () => [...fixos, ...MESAS.slice(0, C.mesas(c)).flatMap(([x, z]) => [{ x, z, w: 1.76, d: .62 }]), ...c.caixas.map((t, k) => ({ x: ENTREGA[k][0], z: ENTREGA[k][1], w: .5, d: .42 }))];
 
   // quem encontra alguém pela frente espera um instante; só um dos dois cede, e nunca por muito tempo
   const FILA = [[.6, 2.9], [1.3, 2.3], [1.3, 3.1], [1.4, 3.9], [.6, 2.2], [2, 2.5]];
@@ -67,7 +67,10 @@ export function criarTurno(s, { criar, seguir, virar, balao, fx, heroi, mudou: a
     const a = p.rota?.[0], g = p.g.position; p.cede = Math.max(0, (p.cede || 0) - dt * .4);
     if (a && p.cede < 1.2) { const dx = a[0] - g.x, dz = a[1] - g.z, l = Math.hypot(dx, dz) || 1, n = pes.indexOf(p); let parado = true;
       if (pes.some((q, i) => { if (i >= n || q.est === 'mesa') return false; const x = q.g.position.x - g.x, z = q.g.position.z - g.z, d = Math.hypot(x, z); const r = d < .62 && d > .01 && (x * dx + z * dz) / (d * l) > .5; if (r) parado = q.modo !== 'andar'; return r; })) { if (parado) p.cede += dt * 1.4; p.modo = 'parado'; return false; } }
-    return seguir(p, dt, v);
+    const fim = seguir(p, dt, v);
+    // dois corpos não ocupam o mesmo lugar: quem vem depois escorrega para o lado
+    if (!fim) for (const q of pes) { if (q === p || q.est === 'mesa') continue; const x = g.x - q.g.position.x, z = g.z - q.g.position.z, d = Math.hypot(x, z) || .01; if (d < .46) { const k = Math.min(.46 - d, dt * 1.6) / d; g.x += (x * .8 - z * .6) * k; g.z += (z * .8 + x * .6) * k; } }
+    return fim;
   }
 
   // ---------- ajudantes da equipe ----------

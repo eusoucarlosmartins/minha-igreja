@@ -68,7 +68,7 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const c0 = s.confianca; let r; for (let i = 0; i < BR.LIXO; i++) { r = BR.catar(s, i); assert.ok(!r.erro); } assert.equal(r.novo, BR.PRACA[0]); assert.equal(s.confianca, c0 + 11); assert.equal(BR.nivel(b), 1); assert.equal(s.acoes, 1); assert.ok(BR.catar(s, 0).erro);
   const casa = b.visitas[0], k = s.comunhao; assert.ok(BR.visitar(s, casa).conversa); BR.responder(s, true); assert.equal(s.comunhao, k + 10); assert.ok(BR.visitar(s, casa).erro); assert.ok(BR.visitar(s, b.visitas[0]).erro, 'sem tarefas');
   s.acoes = 1; BR.visitar(s, b.visitas[0]); assert.ok(BR.conversaAberta(JSON.parse(JSON.stringify(s)))); BR.responder(s, false); assert.equal(BR.conversaAberta(s), null); assert.ok(BR.responder(s, true).erro); b.ajuda = 10;
-  { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem, falta); assert.ok(!n.visitas.some(c => falta.includes(c))); }
+  { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem.slice(0, 2), falta); q.acoes = 1; const cx = q.caixa; assert.ok(!BR.pegarCestas(q).erro); assert.equal(q.caixa, cx - 27); assert.equal(n.cestas, 3); assert.ok(BR.pegarCestas(q).erro); assert.ok(!n.visitas.some(c => falta.includes(c))); }
   s.semana++; assert.equal(BR.semanaDe(s).ajuda, 10); assert.equal(s.bairro.lixo.length, 8); s.caixa = 10; s.acoes = 2; assert.ok(BR.pegarCestas(s).erro); assert.equal(s.acoes, 2);
 }
 { // cantina: abrir, caixas, bolso com limite, cofre e chave
@@ -117,6 +117,7 @@ function partida(semente, notas, esperto, cant) {
     const tipo = esperto ? ['casamento', 'batismo', 'ceia', 'oracao', 'jovens', 'celebracao'].find(t => !R.podeCulto(s, t) && (t !== 'jovens' || s.cansaco < 50)) : 'celebracao';
     conta[tipo] = (conta[tipo] || 0) + 1;
     R.fecharCulto(s, R.chamarPovo(s, r, tipo), { ...notas, especial: (notas.acolhida + notas.mensagem) / 2, batizados: R.paraBatizar(s).slice(0, 3).map(p => p.id) }, r);
+    if (w === 11) s.m11 = [s.comunhao, s.confianca]; s.cheio = (s.cheio || 0) + (s.comunhao >= 98 && s.confianca >= 98); s.sem = w;
     assert.ok(Number.isFinite(s.caixa) && s.membros >= 3);
     if (R.metaCumprida(s)) { if (s.espaco === 'sala') { s.w1 = w; assert.equal(R.ocupar(s, 'salao', 'alugar'), ''); } else return { w, s }; }
   }
@@ -125,9 +126,13 @@ function partida(semente, notas, esperto, cant) {
 for (const [nome, n, e] of [['bom', { acolhida: .9, louvor: .85, mensagem: 1 }, 1], ['mediano', { acolhida: .6, louvor: .5, mensagem: .5 }, 1], ['distraído', { acolhida: .2, louvor: .2, mensagem: .3 }, 0]]) {
   const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, n, e));
   const med = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
-  console.log(nome.padEnd(10), 'semana da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)));
+  console.log(nome.padEnd(10), 'semana da mudança:', med(x => x.s.w1 ?? Infinity), '| fim do protótipo:', med(x => x.w), '| comunhão e confiança na semana 11:', med(x => x.s.m11?.[0] ?? 0), med(x => x.s.m11?.[1] ?? 0), '| menor caixa final', Math.min(...p.map(x => x.s.caixa)));
 }
 for (const cuid of [.95, .6]) { const p = Array.from({ length: 200 }, (_, i) => partida(i * 77 + 5, { acolhida: .7, louvor: .65, mensagem: .7 }, 1, cuid)), m = f => { const a = p.map(f).sort((a, b) => a - b); return `${a[100]} (${a[10]}-${a[190]})`; };
   console.log('cantina', cuid, 'mudança na semana:', m(x => x.s.w1 ?? Infinity), '| chave:', m(x => x.s.wc ?? Infinity), '| fim:', m(x => x.w), '| arrecadou:', m(x => x.s.cantina.total), '| por expediente:', m(x => Math.round(x.s.cantina.total / x.s.cantina.turnos)), '| menor caixa', Math.min(...p.map(x => x.s.caixa))); assert.ok(p.every(x => Number.isFinite(x.s.caixa))); }
+{ // jogador caprichado que também cuida do bairro: as barras ficam altas, mas não grudam em 100
+  const p = Array.from({ length: 200 }, (_, i) => { const r = sorteio(i * 91 + 3), s = R.novoJogo('x', 0, r); let cheio = 0, soma = 0; for (let w = 1; w <= 25; w++) { const b = BR.semanaDe(s, r); if (s.cansaco > 60) R.agir(s, 'descansar'); else if (w % 2) { BR.visitar(s, b.visitas[0]); BR.responder(s, true); } else for (let k = 0; k < 8; k++) BR.catar(s, k); if (!BR.pegarCestas(s).erro) for (const c of [...b.pedem]) BR.entregar(s, c); R.fecharCulto(s, R.chamarPovo(s, r), { acolhida: .9, louvor: .8, mensagem: .9 }, r); if (w > 8) { soma += s.comunhao + s.confianca; cheio += s.comunhao >= 98 && s.confianca >= 98; } } return { cheio, media: soma / 34 }; });
+  const c = p.reduce((a, x) => a + x.cheio, 0) / p.length / 17, m = p.reduce((a, x) => a + x.media, 0) / p.length; console.log('capricho no bairro: semanas com as duas barras cheias', Math.round(c * 100) + '%', '| média', Math.round(m)); if (!process.env.ANTES) assert.ok(c < .1 && m > 65);
+}
 console.log('cultos jogados', conta);
 console.log('regras ok');
