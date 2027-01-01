@@ -15,6 +15,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const CHAVE = 'casa-cheia-1', calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let s, heroi, fase = 'inicio', gente = [], culto = null, folhaAtual = '', aoFechar = null, prova = null, turno = null, rua = null; // turno: existe enquanto a pessoa está dentro da cantina
+const presa = () => folhaAtual === 'conversa'; // só fecha com uma resposta
 const solto = () => fase === 'livre' || fase === 'cantina' || fase === 'rua';
 M.iniciar($('tela'));
 
@@ -57,7 +58,7 @@ function objetivo() {
   if (R.totais(s).lugares < s.membros + 2 && s.caixa >= 35) return ['Faltam lugares. Compre cadeiras na Loja.', null];
   if (s.acoes < 1) return pronto;
   const m = R.meta(s);
-  return [`Meta: ${m.membros} membros, comunhão ${m.comunhao} e ${rs(m.caixa)}. Tarefas livres: ${s.acoes}.`, null];
+  return [`Meta: ${m.membros} membros, comunhão ${m.comunhao} e ${rs(m.caixa)}. Tarefas livres: ${s.acoes}. Use na mesa ou na rua.`, null];
 }
 function placar() {
   $('semana').textContent = 'Semana ' + s.semana; $('caixa').textContent = rs(s.caixa); $('membros').textContent = s.membros + ' membros';
@@ -130,16 +131,18 @@ function menu(conf) {
 }
 F.menu = () => menu(); F.confirmar = () => menu(true); F.som = () => aviso(Som.alternar() ? 'Som ligado' : 'Som desligado');
 F.zerar = () => { try { localStorage.removeItem(CHAVE); } catch {} fechar(); turno?.some(); turno = null; rua?.some(); rua = null; heroi.some(); heroi = null; abrirInicio(); };
-$('menu').onclick = () => { if (solto()) menu(); };
+$('menu').onclick = () => { if (solto() && !presa()) menu(); };
 const BOTOES = { livre: [['loja', 'Loja'], ['equipe', 'Equipe'], ['mapa', 'Mapa'], ['roupas', 'Roupas'], ['arrumar', 'Arrumar']], cantina: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['abrirC', 'Abrir'], ['sairC', 'Sair']], turno: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['fecharC', 'Encerrar']], rua: [['equipe', 'Equipe'], ['voltar', 'Voltar à igreja']] };
 function navegar() { const k = fase === 'cantina' && turno?.E.aberto ? 'turno' : fase; if (!BOTOES[k] || $('nav').dataset.k === k) return; $('nav').dataset.k = k; $('nav').innerHTML = BOTOES[k].map(([a, b]) => `<button data-n="${a}" class="${a === 'abrirC' ? 'forte' : ''}">${b}</button>`).join(''); }
 const TELAS = { loja, equipe, mapa, roupas: armario, arrumar: () => arrumar(), pedir: () => pedir(), melhorias: () => melhorias(), abrirC: () => abrirTurno(), fecharC: () => { turno.E.fechando = true; aviso('Fechando: só quem já está dentro termina.'); }, sairC: () => sairCantina(), voltar: () => irPara('igreja') };
-$('nav').onclick = e => { const n = e.target.dataset.n; if (!n) return; Som.acordar(); if (folhaAtual) fechar(); TELAS[n](); };
+$('nav').onclick = e => { const n = e.target.dataset.n; if (!n || presa()) return; Som.acordar(); if (folhaAtual) fechar(); TELAS[n](); };
 
 // ---------- bairro ----------
-function entrarRua(x = 0, yaw = 2.1) {
-  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) { Som.fx.festa(); setTimeout(() => fase === 'rua' && folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`), 1200); } placar(); salvar(); } });
-  rua.entrar(); heroi.modo = 'parado'; ir(x, 2.1); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .3; modo('rua'); filmar(0, 0, true); salvar();
+function entrarRua(x = 0, yaw = 2.5) {
+  fechar(); tirarGente(); rua?.some(); M.seta.visible = false; rua = criarRua(s, { criar, seguir, virar, balao, fx: falaC, heroi, conversa, mudou(novo) { if (novo) { Som.fx.festa(); const mostra = () => setTimeout(() => fase === 'rua' && (folhaAtual ? mostra() : folha('praca', topo('A praça mudou!', false) + `<p>${novo.nome}. O cuidado de vocês está aparecendo no bairro.</p><p class="sub">Comunhão +5. Confiança +5.</p><div class="botoes"><button class="forte grande" data-f="fechar">Que bom!</button></div>`)), 1200); mostra(); } placar(); salvar(); } });
+  rua.entrar(); heroi.modo = 'parado'; ir(x, 2.6); heroi.g.rotation.y = yaw; cam.yaw = yaw; cam.pitch = .16; modo('rua'); filmar(0, 0, true);
+  if (!s.viuRua) { s.viuRua = true; folha('guiaRua', topo('Este é o seu bairro', false) + `<p>Use as tarefas da semana para cuidar das pessoas:</p><p><b>Convidar:</b> converse com quem passa.<br><b>Cestas:</b> monte na mesa ao lado da porta e leve às casas com luz dourada.<br><b>Visitar:</b> bata nas outras casas com luz.<br><b>Mutirão:</b> recolha o lixo da praça.</p><p class="sub">A praça melhora conforme vocês ajudam.</p><div class="botoes"><button class="forte grande" data-f="fechar">Vamos lá</button></div>`); }
+  salvar();
 }
 function sairRua() { fechar(); rua.some(); rua = null; fase = 'livre'; M.seta.visible = false; }
 function irPara(lugar) {
@@ -148,7 +151,8 @@ function irPara(lugar) {
 }
 // conversa na casa de uma família: duas respostas, a que escuta vale mais
 let resposta = null;
-function conversa(v, fim) { const l = [['1', v.boa], ['0', v.outra]]; if (Math.random() < .5) l.reverse(); resposta = fim; folha('conversa', topo(v.quem, false) + `<p>“${v.fala}”</p><div class="opcoes">${l.map(([k, t]) => `<button data-f="responder" data-v="${k}">${t}</button>`).join('')}</div>`, () => { if (resposta) { const r = resposta; resposta = null; aviso(r(false)); } }); }
+function conversa(v, fim) { const l = [['1', v.boa], ['0', v.outra]]; if (Math.random() < .5) l.reverse(); resposta = fim; folha('conversa', topo(v.quem, false) + `<p>“${v.fala}”</p><div class="opcoes">${l.map(([k, t]) => `<button data-f="responder" data-v="${k}">${t}</button>`).join('')}</div>`, null); }
+const fimVisita = boa => { const r = BR.responder(s, boa); if (r.erro) return r.erro; Som.fx.bom(); placar(); salvar(); return boa ? 'A visita fez muito bem. Comunhão +10' : 'A família agradeceu. Comunhão +5'; };
 F.responder = k => { const r = resposta; resposta = null; fechar(); const m = r(k === '1'); if (m) aviso(m); };
 
 // ---------- cantina ----------
@@ -365,14 +369,14 @@ $('acao').onpointerdown = e => { e.preventDefault(); Som.acordar(); ctx?.[1](); 
 
 // ---------- entrada ----------
 const teclas = new Set(), dedos = new Map(), vetor = { x: 0, y: 0 }, cam = { yaw: 0, pitch: .42, dist: 5, pos: new T.Vector3(0, 4, 9), olha: new T.Vector3(0, 1, 0), desloca: 0 };
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && e.target.tagName !== 'BUTTON') e.preventDefault(); if (e.repeat) return; teclas.add(k); if (k === 'e' || (k === ' ' && fase === 'louvor')) { Som.acordar(); if (fase === 'louvor') { e.preventDefault(); bater(); } else ctx?.[1](); } if (k === 'escape' && folhaAtual && solto()) fechar(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && e.target.tagName !== 'BUTTON') e.preventDefault(); if (e.repeat) return; teclas.add(k); if (k === 'e' || (k === ' ' && fase === 'louvor')) { Som.acordar(); if (fase === 'louvor') { e.preventDefault(); bater(); } else ctx?.[1](); } if (k === 'escape' && folhaAtual && solto() && !presa()) fechar(); });
 addEventListener('keyup', e => teclas.delete(e.key.toLowerCase())); addEventListener('blur', () => teclas.clear());
 const tela = $('tela');
 tela.addEventListener('contextmenu', e => e.preventDefault());
 tela.addEventListener('pointerdown', e => { Som.acordar(); document.activeElement?.blur?.(); tela.setPointerCapture(e.pointerId); const d = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
   if (fase === 'arrumar') { d.tipo = 'obra'; if (obra) arrastarObra(e.clientX, e.clientY); else { const i = M.itemEm(e.clientX, e.clientY); if (i) { Som.fx.toque(); posicionar(i, false); } } }
-  else if (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 && ![...dedos.values()].some(q => q.tipo === 'anda')) { d.tipo = 'anda'; if (folhaAtual && solto()) fechar(); $('manche').hidden = false; $('manche').style.left = d.x0 + 'px'; $('manche').style.top = d.y0 + 'px'; $('manche').firstChild.style.transform = ''; }
-  else { d.tipo = 'gira'; if (folhaAtual && solto() && folhaAtual !== 'roupas') fechar(); } dedos.set(e.pointerId, d); });
+  else if (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 && ![...dedos.values()].some(q => q.tipo === 'anda')) { d.tipo = 'anda'; if (folhaAtual && solto() && !presa()) fechar(); $('manche').hidden = false; $('manche').style.left = d.x0 + 'px'; $('manche').style.top = d.y0 + 'px'; $('manche').firstChild.style.transform = ''; }
+  else { d.tipo = 'gira'; if (folhaAtual && solto() && !presa() && folhaAtual !== 'roupas') fechar(); } dedos.set(e.pointerId, d); });
 tela.addEventListener('pointermove', e => { const d = dedos.get(e.pointerId); if (!d) return; if (d.tipo === 'obra') { if (obra && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 6) arrastarObra(e.clientX, e.clientY); return; }
   if (d.tipo === 'anda') { let x = (e.clientX - d.x0) / 46, y = (e.clientY - d.y0) / 46; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } vetor.x = x; vetor.y = y; $('manche').firstChild.style.transform = `translate(${x * 40}px,${y * 40}px)`; }
   else { cam.yaw -= (e.clientX - d.x) * .007; cam.pitch = Math.max(.12, Math.min(1.15, cam.pitch + (e.clientY - d.y) * .005)); } d.x = e.clientX; d.y = e.clientY; });
@@ -443,7 +447,7 @@ $('quem').onclick = e => { if (e.target.dataset.q) trocarQuem(+e.target.dataset.
 $('comeco').onsubmit = e => e.preventDefault();
 $('nome').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('jogar').click(); } };
 $('jogar').onclick = () => { Som.acordar(); document.activeElement?.blur(); s = R.novoJogo($('nome').value.trim() || 'Casa Cheia', quem); entrar(); aviso('Esta é a Salinha da Rua das Flores!'); };
-function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], fino: true, mulher: s.personagem % 2 > 0, roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); }
+function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], fino: true, mulher: s.personagem % 2 > 0, roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); const v = BR.conversaAberta(s); if (v) conversa(v, fimVisita); }
 
 medir();
 const guardado = carregar(); abrirInicio(); if (guardado) { s = guardado; entrar(); }

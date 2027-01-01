@@ -1,12 +1,13 @@
 // O bairro em 3D: a rua fechada para lazer, a igreja, a cantina, as casas, a praça e quem passa.
 import * as T from '../vendor/three.js';
-import { unir, B } from './modelos.js';
+import { unir, B as BQ } from './modelos.js';
 import { materia, tex, reboco, gastar } from './visual.js';
 import { aparencia } from './gente.js';
 import * as BR from './bairro.js';
 import * as C from './cantina.js';
 import * as M from './mundo.js';
 
+const B = (w, h, d) => new T.BoxGeometry(w, h, d); // caixa simples: a rua tem muitas peças
 const cil = (a, b, h, n = 14) => new T.CylinderGeometry(a, b, h, n), MAD = '#9a6236', ESC = '#6d4223', FERRO = '#2c2f36';
 const CALCADA = 2.8, RUA = 8.8; // z: calçada da igreja até 2,8; rua até 8,8; depois a outra calçada e a praça
 const duplo = materia({ side: T.DoubleSide });
@@ -15,8 +16,8 @@ const fosco = [.9, 0, 0], vidro = [.08, .25, 0];
 const copa = (r, k = 1, d = 2) => { const g = new T.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, v = 1 + .13 * Math.sin(x * 7 + k) * Math.sin(y * 6 + k * 2) + .1 * Math.sin(z * 9 + k) * Math.cos(x * 8); p.setXYZ(i, x * r * v, y * r * v * .86, z * r * v); const n = [x + Math.cos(x * 7 + k) * .35, y + .15 + Math.cos(y * 6 + k) * .3, z + Math.cos(z * 9 + k) * .35], q = Math.hypot(...n) || 1; g.attributes.normal.setXYZ(i, n[0] / q, n[1] / q, n[2] / q); } return g; };
 // telhado de barro ondulado; a cor muda por telha
 function telhado(l, prof, alto, x, y, z, giro = 0) {
-  const nx = Math.round(l / .24), comp = Math.hypot(prof, alto), g = new T.PlaneGeometry(l, comp, nx * 4, 6), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(Math.sin((p.getX(i) / l + .5) * nx * Math.PI)) * .07 + ((i / (nx * 4 + 1) | 0) % 2) * .012);
+  const nx = Math.round(l / .24), comp = Math.hypot(prof, alto), g = new T.PlaneGeometry(l, comp, nx * 2, 5), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(Math.sin((p.getX(i) / l + .5) * nx * Math.PI)) * .07 + ((i / (nx * 2 + 1) | 0) % 2) * .012);
   g.computeVertexNormals(); g.rotateX(-Math.PI / 2 + Math.atan2(alto, prof)); const cores = ['#b5603c', '#a85535', '#c06a44', '#9c4d30'];
   return [g, (a, b, c) => cores[Math.abs(Math.floor((a + 50) / .24) * 7 + Math.floor((c + 50) * 2.2) * 3) % 4], x, y, z, 0, giro, 0, [.85, 0, 0]];
 }
@@ -54,7 +55,7 @@ export const PORTAS = Object.fromEntries([...FRENTES.map(([id, x, l, , , t]) => 
 const IGREJA = { x: 0, z: .8 }, CANTINA = { x: 7.3 - 1.3, z: .8 }, CESTAS = { x: 2.9, z: .75 };
 const LIXO = [[-5.5, 13.4], [-2.2, 15.6], [3.1, 13.2], [6.3, 15.2], [-6.6, 18.2], [1.3, 19.3], [5.4, 19.1], [-3.4, 20.6]];
 const lixo = i => unir([[[cil(.045, .045, .15), '#c8472f', 0, .05, 0, 1.57, 0, .4, [.3, .6, 0]], [B(.2, .01, .15), '#f1ecdf', .14, .01, .1, .1, .5, .1]], [[copa(.15, 3), '#3a4046', 0, .11, 0, 0, 0, 0, [.35, 0, 5]], [cil(.02, .05, .07, 7), '#3a4046', 0, .25, 0]], [[cil(.04, .035, .2), '#7fb5c4', 0, .045, 0, 1.57, 0, 1, [.12, 0, 5]], [cil(.018, .018, .03), '#2f5f9a', .11, .045, .065, 1.57, 0, 1], [B(.13, .012, .1), '#dcc390', -.1, .01, -.12, 0, .8, .1]]][i % 3]);
-const cesta = () => unir([[B(.44, .24, .32), '#c98d58', 0, .13, 0, 0, 0, 0, [.8, 0, 1]], [B(.47, .05, .35), '#9a6236', 0, .25, 0], ...[[-.13, '#e0a72e', .16], [0, '#c8472f', .2], [.12, '#f1ecdf', .18]].map(([x, c, h]) => [cil(.055, .055, h), c, x, .25 + h / 2, -.04]), [copa(.09, 2), '#3f8f4c', .06, .34, .09], [copa(.07, 4), '#d9913f', -.08, .31, .09]]);
+const cesta = () => unir([[BQ(.44, .24, .32), '#c98d58', 0, .13, 0, 0, 0, 0, [.8, 0, 1]], [B(.47, .05, .35), '#9a6236', 0, .25, 0], ...[[-.13, '#e0a72e', .16], [0, '#c8472f', .2], [.12, '#f1ecdf', .18]].map(([x, c, h]) => [cil(.055, .055, h), c, x, .25 + h / 2, -.04]), [copa(.09, 2), '#3f8f4c', .06, .34, .09], [copa(.07, 4), '#d9913f', -.08, .31, .09]]);
 const texto = (linhas, w, h, fundo, cor = '#fff') => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ roughness: .7, map: tex(512, Math.round(512 * h / w), (g, a, b) => { g.fillStyle = fundo; g.fillRect(0, 0, a, b); g.fillStyle = cor; g.textAlign = 'center'; g.textBaseline = 'middle'; const s = b / (linhas.length + .5); let f = s * .8; do g.font = `700 ${f -= 2}px "Baloo 2", sans-serif`; while (linhas.some(l => g.measureText(l).width > a * .9) && f > 10); linhas.forEach((l, i) => g.fillText(l, a / 2, s * (i + .8))); }) })); m.receiveShadow = true; return m; };
 
 // calçada de pedra portuguesa em ondas
@@ -62,13 +63,13 @@ const pedra = tex(512, 512, (g, w) => { g.fillStyle = '#8b8477'; g.fillRect(0, 0
 pedra.wrapS = pedra.wrapT = T.RepeatWrapping;
 
 export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, conversa }) {
-  const G = new T.Group(), b = BR.semanaDe(s), pes = [], fixos = [], predios = [], std = o => new T.MeshStandardMaterial(o);
+  const G = new T.Group(), b = BR.semanaDe(s), pes = [], fixos = [], predios = [], longe = [], std = o => new T.MeshStandardMaterial(o);
   const fixo = (x, z, w, d) => fixos.push({ x, z, w, d }), predio = (x, z, w, d) => { fixo(x, z, w, d); predios.push({ x, z, w, d }); };
   const plano = (w, d, x, y, z, m, rep) => { const g = new T.PlaneGeometry(w, d); if (rep) g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? d : w) / rep; }); const p = new T.Mesh(g, m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); p.receiveShadow = true; G.add(p); return p; };
   // chão: terra ao fundo, calçadas, rua e meio-fio
   plano(160, 120, 0, -.16, 10, std({ color: '#8d8468', roughness: 1, bumpMap: reboco })); const mp = std({ map: pedra, roughness: .8, bumpMap: reboco }); plano(66, 3.4, 0, 0, CALCADA - 1.7, mp, 2.4); plano(66, ZP - RUA, 0, 0, (RUA + ZP) / 2, mp, 2.4);
   plano(66, RUA - CALCADA, 0, -.13, (RUA + CALCADA) / 2, std({ color: '#4b4a4a', roughness: .95, bumpMap: reboco, bumpScale: 3 }), 3);
-  const est = [], emp = (l, x, z, giro = 0) => { const c = Math.cos(giro), n = Math.sin(giro); for (const [g, k, a = 0, y = 0, d = 0, rx = 0, ry = 0, rz = 0, sp] of l) { const q = g.clone().applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz))); est.push([q, k, x + a * c + d * n, y, z - a * n + d * c, 0, giro, 0, sp]); } };
+  const est = [], emp = (l, x, z, giro = 0, lista = est) => { const c = Math.cos(giro), n = Math.sin(giro); for (const [g, k, a = 0, y = 0, d = 0, rx = 0, ry = 0, rz = 0, sp] of l) { const q = g.clone().applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz))); lista.push([q, k, x + a * c + d * n, y, z - a * n + d * c, 0, giro, 0, sp]); } };
   for (const z of [CALCADA, RUA]) est.push([B(66, .16, .14), '#c9c2b2', 0, -.07, z, 0, 0, 0, fosco]);
   for (let i = 0; i < 7; i++) est.push([B(.45, .012, 4.6), '#e9e4d6', -1.9 + i * .64, -.125, (RUA + CALCADA) / 2, 0, 0, 0, fosco]);
   // igreja, cantina e casas
@@ -76,15 +77,18 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   emp(loja(!!s.cantina), 7.3, 0); predio(7.3, -2.5, 6.2, 5); if (s.cantina) { const c = M.letreiro('Cantina', 2.4); c.position.set(7.3, 3.2, .02); G.add(c); fixo(9.9, .75, .7, .4); } else { const p = texto(['ALUGA-SE', 'ponto para cantina'], 1.5, .62, '#fbf3e2', '#a8402a'); p.position.set(8.45, 1.75, .17); G.add(p); }
   for (const [, x, l, c, p, t] of FRENTES) { emp(casa(l, c, p, t), x, 0); predio(x, -2.5, l, 5); } for (const [, x, l, c, p, t] of FUNDO) { emp(casa(l, c, p, t), x, ZP, Math.PI); predio(x, ZP + 2.5, l, 5); }
   // quarteirões que continuam além da rua de lazer
-  [[-20, 5.8, '#d0b9a0', 1], [-26.2, 6, '#b9c4a2', 2], [20.6, 5.8, '#d9c3cf', 2], [26.8, 6, '#c7a98a', 0]].forEach(([x, l, c, t]) => emp(casa(l, c, '#6d4223', t), x, 0)); [[-19.8, 6.2, '#dcc48f', 0], [-26.2, 6, '#c9958a', 2], [19.8, 6.2, '#9fb9b4', 2], [26.2, 6, '#d8cdb5', 1]].forEach(([x, l, c, t]) => emp(casa(l, c, '#35594f', t), x, ZP, Math.PI));
+  [[-20, 5.8, '#d0b9a0', 1], [-26.2, 6, '#b9c4a2', 2], [20.6, 5.8, '#d9c3cf', 2], [26.8, 6, '#c7a98a', 0]].forEach(([x, l, c, t]) => { emp(casa(l, c, '#6d4223', t), x, 0, 0, longe); predio(x, -2.5, l, 5); }); [[-19.8, 6.2, '#dcc48f', 0], [-26.2, 6, '#c9958a', 2], [19.8, 6.2, '#9fb9b4', 2], [26.2, 6, '#d8cdb5', 1]].forEach(([x, l, c, t]) => { emp(casa(l, c, '#35594f', t), x, ZP, Math.PI, longe); predio(x, ZP + 2.5, l, 5); });
+  // colunas das varandas e muros que fecham o fundo da praça
+  for (const [l, z, g] of [[FRENTES, .95, 1], [FUNDO, ZP - .95, -1]]) for (const [, x, w, , , t] of l) if (t === 1) for (const k of [-1, 1]) fixo(x + g * desloca(w, t) + k * .85, z, .12, .12);
+  for (const k of [-1, 1]) { est.push([B(.16, 1.2, 6.6), '#d9c7a6', k * 9.5, .6, 19.6, 0, 0, 0, fosco], [B(.26, .07, 6.7), '#b3674a', k * 9.5, 1.23, 19.6, 0, 0, 0, fosco]); fixo(k * 9.5, 19.6, .16, 6.6); } predios.push({ x: 0, z: 30, w: 90, d: 11 });
   // cavaletes que fecham a rua para os carros, e carros parados depois deles
   for (const k of [-1, 1]) { for (const z of [4.3, 7.3]) emp([...[-.9, .9].flatMap(x => [-.22, .22].map(d => [B(.06, 1.05, .05), '#efe6d4', x, .38, d * .9, d * 1.5])), ...[.62, .85].flatMap(y => Array.from({ length: 6 }, (_, i) => [B(.34, .16, .035), i % 2 ? '#fbf3e2' : '#d9543a', -.85 + i * .34, y, .03])) ], k * 17.6, z, Math.PI / 2); }
-  emp(carro('#6f8fa8'), 21.5, 7.6); emp(carro('#a34a3c'), -22.5, 4); emp(carro('#d8d4c8'), -27.5, 7.6, Math.PI);
+  emp(carro('#6f8fa8'), 21.5, 7.6, 0, longe); emp(carro('#a34a3c'), -22.5, 4, 0, longe); emp(carro('#d8d4c8'), -27.5, 7.6, Math.PI, longe);
   const faixa = texto(['RUA DE LAZER'], 1.9, .34, '#2f5f7a'); faixa.position.set(-17.5, 1.25, 5.8); faixa.rotation.y = Math.PI / 2; const f2 = texto(['RUA DE LAZER'], 1.9, .34, '#2f5f7a'); f2.position.set(17.5, 1.25, 5.8); f2.rotation.y = -Math.PI / 2; G.add(faixa, f2); for (const x of [-17.55, 17.55]) for (const z of [4.9, 6.7]) est.push([cil(.03, .03, 1.5), FERRO, x, .62, z]);
   // postes com fio
   for (const x of [-17.2, -4.4, 11.1, 23]) { est.push([cil(.09, .13, 6.2), '#a39d92', x, 3.1, 2.5, 0, 0, 0, fosco], [B(1.3, .1, .1), ESC, x, 5.8, 2.5], [cil(.03, .03, 1.2), FERRO, x, 5.1, 3, 1.2], [B(.26, .1, .45), '#8e96a3', x, 5.3, 3.6]); fixo(x, 2.5, .24, .24); } for (const d of [-.5, 0, .5]) for (const [a, c] of [[-17.2, -4.4], [-4.4, 11.1], [11.1, 23]]) { const q = new T.QuadraticBezierCurve3(new T.Vector3(a + d * .1, 5.9, 2.5 + d * .6), new T.Vector3((a + c) / 2, 5.1, 2.5 + d * .6), new T.Vector3(c, 5.9, 2.5 + d * .6)); est.push([new T.TubeGeometry(q, 14, .012, 4), '#1b1c1f']); }
   // fundo verde e prédios ao longe
-  for (let i = 0; i < 16; i++) { est.push([copa(1.9 + (i % 3) * .6, i, 1), i % 2 ? '#4d7a44' : '#5f8a4c', -30 + i * 4, 1.2, 26 + (i % 3) * 1.4, 0, 0, 0, [.95, 0, 7]]); if (i % 2) est.push([new T.BoxGeometry(5, 7 + (i * 7 % 5), 4), ['#cbbfae', '#b7b3ad', '#d3c3a8'][i % 3], -34 + i * 4.6, 3, 40 + (i % 3) * 5, 0, 0, 0, fosco], [new T.BoxGeometry(5, 6 + (i * 5 % 4), 4), '#c6b8a4', -32 + i * 4.4, 3, -16 - (i % 3) * 4, 0, 0, 0, fosco]); }
+  for (let i = 0; i < 16; i++) { longe.push([copa(1.9 + (i % 3) * .6, i, 1), i % 2 ? '#4d7a44' : '#5f8a4c', -30 + i * 4, 1.2, 28.5 + (i % 3) * 1.4, 0, 0, 0, [.95, 0, 7]]); if (i % 2) longe.push([new T.BoxGeometry(5, 7 + (i * 7 % 5), 4), ['#cbbfae', '#b7b3ad', '#d3c3a8'][i % 3], -34 + i * 4.6, 3, 40 + (i % 3) * 5, 0, 0, 0, fosco], [new T.BoxGeometry(5, 6 + (i * 5 % 4), 4), '#c6b8a4', -32 + i * 4.4, 3, -16 - (i % 3) * 4, 0, 0, 0, fosco]); }
 
   // ---------- praça ----------
   const praca = new T.Group(); G.add(praca); const arvores = [[-7.2, 14.2], [7.2, 13.6], [-7.6, 20.8], [7.4, 21], [0, 21.8]];
@@ -92,7 +96,7 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   fixo(0, 16.4, 2.5, 2.5); fixo(CESTAS.x, .5, 1.3, .6); let pracaNivel = -1;
   const BANCOS = [[-3.3, 14.6, .9], [3.3, 14.6, -.9], [-3.3, 18.3, 2.3], [3.3, 18.3, -2.3]];
   function montarPraca() {
-    const n = BR.nivel(b); if (n === pracaNivel) return; pracaNivel = n; praca.traverse(o => { o.geometry?.dispose(); if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); praca.clear(); fixos.splice(nFixos);
+    const n = BR.nivel(b); if (n === pracaNivel) return; pracaNivel = n; praca.traverse(o => { o.geometry?.dispose(); if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); praca.clear(); fixos.splice(nFixos); predios.splice(nPredios);
     const L = [];
     // gramado: seco e com falhas no começo, verde depois
     const chao = new T.Mesh(new T.PlaneGeometry(18.4, 12), std({ roughness: .96, bumpMap: reboco, bumpScale: 2, map: tex(1024, 668, (g, w, h) => { const e = w / 18.4, X = x => (x + 9.2) * e, Y = z => (z - ZP) * e, q = (i, k) => ((Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1 + 1) % 1; g.fillStyle = n ? '#6f9a4a' : '#a09a66'; g.fillRect(0, 0, w, h);
@@ -110,10 +114,10 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
       for (const k of [-1, 1]) for (const d of [-.45, .45]) L.push([cil(.04, .04, 2.4), '#d9543a', 6 + k * 1.3, 1.1, 17.4 + d, d * .75]); L.push([cil(.04, .04, 2.7), '#d9543a', 6, 2.22, 17.4, 0, 0, 1.57]); for (const x of [5.4, 6.6]) { L.push([B(.45, .04, .22), '#2f5f7a', x, .5, 17.4]); for (const d of [-.2, .2]) L.push([cil(.008, .008, 1.7, 5), FERRO, x + d, 1.36, 17.4]); } fixos.push({ x: 6, z: 17.4, w: 2.9, d: 1.2 }); }
     if (n > 2) { const P4 = [[-4.6, 13.4], [4.6, 13.4], [4.6, 19.6], [-4.6, 19.6]], lam = []; for (const [i, [x, z]] of P4.entries()) { L.push([cil(.035, .05, 3.3), FERRO, x, 1.65, z]); fixos.push({ x, z, w: .15, d: .15 }); const [u, v] = P4[(i + 1) % 4], cv = new T.QuadraticBezierCurve3(new T.Vector3(x, 3.25, z), new T.Vector3((x + u) / 2, 2.7, (z + v) / 2), new T.Vector3(u, 3.25, v)); L.push([new T.TubeGeometry(cv, 12, .01, 4), '#1b1c1f']); for (let k = 1; k < 9; k++) { const q = cv.getPoint(k / 9); lam.push([new T.SphereGeometry(.06, 8, 6), '#fff', q.x, q.y - .07, q.z]); } }
       const m = unir(lam, new T.MeshBasicMaterial({ color: new T.Color('#ffd98f').multiplyScalar(2.2) })); m.castShadow = false; praca.add(m);
-      L.push([B(5.2, 2.2, .18), '#efe6d4', -4.6, 1.1, 22.7, 0, 0, 0, fosco]); const mural = new T.Mesh(new T.PlaneGeometry(5, 2), std({ roughness: .8, map: tex(1024, 410, (g, w, h) => { const c = g.createLinearGradient(0, 0, 0, h); c.addColorStop(0, '#f6c650'); c.addColorStop(.6, '#f0935a'); c.addColorStop(1, '#3f8f7c'); g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = '#fff1c9'; g.beginPath(); g.arc(w * .76, h * .42, 62, 0, 7); g.fill(); g.fillStyle = '#2f7a66'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(i * 130, h + 40, 120, 0, 7); g.fill(); } ['#e9c8a6', '#a8683f', '#5f3a25', '#c98d63', '#7c4d31'].forEach((p, i) => { const x = 130 + i * 92; g.fillStyle = ['#c8472f', '#2f5f9a', '#f4efe2', '#77527f', '#e0a72e'][i]; g.beginPath(); g.ellipse(x, h - 52, 40, 74, 0, 0, 7); g.fill(); g.fillStyle = p; g.beginPath(); g.arc(x, h - 148, 27, 0, 7); g.fill(); }); g.fillStyle = '#fff'; g.font = '800 76px "Baloo 2", sans-serif'; g.fillText('Nossa praça', 60, 108); gastar(g, w, h, .1); }) })); mural.position.set(-4.6, 1.15, 22.6); mural.rotation.y = Math.PI; mural.receiveShadow = true; praca.add(mural); }
+      L.push([B(5.2, 2.2, .18), '#efe6d4', -4.6, 1.1, 22.7, 0, 0, 0, fosco]); const mural = new T.Mesh(new T.PlaneGeometry(5, 2), std({ roughness: .8, map: tex(1024, 410, (g, w, h) => { const c = g.createLinearGradient(0, 0, 0, h); c.addColorStop(0, '#f6c650'); c.addColorStop(.6, '#f0935a'); c.addColorStop(1, '#3f8f7c'); g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = '#fff1c9'; g.beginPath(); g.arc(w * .76, h * .42, 62, 0, 7); g.fill(); g.fillStyle = '#2f7a66'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(i * 130, h + 40, 120, 0, 7); g.fill(); } ['#e9c8a6', '#a8683f', '#5f3a25', '#c98d63', '#7c4d31'].forEach((p, i) => { const x = 130 + i * 92; g.fillStyle = ['#c8472f', '#2f5f9a', '#f4efe2', '#77527f', '#e0a72e'][i]; g.beginPath(); g.ellipse(x, h - 52, 40, 74, 0, 0, 7); g.fill(); g.fillStyle = p; g.beginPath(); g.arc(x, h - 148, 27, 0, 7); g.fill(); }); g.fillStyle = '#fff'; g.font = '800 76px "Baloo 2", sans-serif'; g.fillText('Nossa praça', 60, 108); gastar(g, w, h, .1); }) })); mural.position.set(-4.6, 1.15, 22.6); mural.rotation.y = Math.PI; mural.receiveShadow = true; praca.add(mural); predios.push({ x: -4.6, z: 22.9, w: 5.4, d: .3 }); }
     praca.add(unir(L)); M.refazerSombra();
   }
-  const nFixos = fixos.length, corpo = unir(est, duplo); G.add(corpo);
+  const nFixos = fixos.length, nPredios = predios.length, corpo = unir(est, duplo), fundo = unir(longe, duplo); fundo.castShadow = false; G.add(corpo, fundo); for (const g of [...est, ...longe]) g[0].dispose();
 
   // ---------- o que muda na semana ----------
   const sujeira = new T.Group(), pilha = new T.Group(), nasMaos = new T.Group(), luzes = new T.Group(); G.add(sujeira, pilha, luzes); heroi.g.add(nasMaos);
@@ -128,7 +132,7 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
   }
 
   // ---------- quem passa ----------
-  const FAIXAS = [[1.35, 1, 1.05], [2.05, -1, 1.2], [9.45, 1, 1.1], [10.2, -1, 1]];
+  const FAIXAS = [[1.35, 1, 1.05], [2.05, -1, 1.2], [9.3, 1, 1.1], [9.9, -1, 1]];
   FAIXAS.forEach(([z, l, v], f) => { for (let k = 0; k < 2; k++) { const p = criar(aparencia(), -l * 22 + l * (f * 5.3 + k * 21), z); Object.assign(p, { z, l, v, rota: [[l * 24, z]], para: 0 }); pes.push(p); } });
   // na praça, duas pessoas conversando
   for (const k of [-1, 1]) { const p = criar(aparencia(900 + k), 2.1 + k * .5, 12.9, k > 0 ? Math.PI / 2 : -Math.PI / 2); Object.assign(p, { fica: true, giro: p.g.rotation.y, para: 0 }); pes.push(p); }
@@ -136,7 +140,9 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
     const h = heroi.g.position; for (const p of pes) { const g = p.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz);
       if (p.para > 0) { p.para -= dt; p.modo = p.para > 1.2 ? 'acenar' : 'parado'; virar(p, Math.atan2(-dx, -dz), dt); continue; }
       if (p.fica) { p.modo = 'parado'; virar(p, p.giro, dt); continue; }
+      if (pes.some(q => q !== p && q.z === p.z && !q.fica && (q.g.position.x - g.x) * p.l > 0 && (q.g.position.x - g.x) * p.l < .85)) { p.modo = 'parado'; continue; }
       if (d < .75 && dx * p.l > -.1) { p.modo = 'parado'; continue; } // espera quem está na frente
+      if (Math.abs(p.l * 24 - g.x) < .3 && pes.some(q => q !== p && q.z === p.z && Math.abs(q.g.position.x + p.l * 24) < 1.2)) { p.modo = 'parado'; continue; }
       if (seguir(p, dt, p.v)) { g.x = -p.l * 24; p.rota = [[p.l * 24, p.z]]; p.ola = false; } }
     for (const m of luzes.children) { m.rotation.y = t * 2; m.position.y = 2.75 + Math.sin(t * 3 + m.position.x) * .07; }
   }
@@ -160,12 +166,15 @@ export function criarRua(s, { criar, seguir, virar, balao, fx, heroi, mudou, con
     if (s.cantina?.aberto?.semana === s.semana) return ['A cantina ficou aberta. Volte para lá.', CANTINA];
     if (b.lixo.length && b.lixo.length < BR.LIXO) return [`Mutirão na praça: faltam ${b.lixo.length}.`, perto(b.lixo.map(i => ({ x: LIXO[i][0], z: LIXO[i][1], y: -1.1 })))];
     if (b.conversas && b.conversas < BR.CONVERSAS) return [`Convide quem passa: ${b.conversas} de ${BR.CONVERSAS}.`, null];
-    if (!C.podeAbrir(s)) return ['Novo projeto: abra a cantina, ao lado da igreja.', CANTINA];
     if (s.acoes < 1) return ['Sem tarefas livres. Volte para a igreja e faça o culto.', IGREJA];
+    if (s.cansaco >= 85) return ['Cansaço alto demais. Volte à igreja e descanse na mesa de estudo.', IGREJA];
+    if (!C.podeAbrir(s)) return ['Abra a cantina ao lado da igreja, ou ajude o bairro com convites, cestas, visitas e mutirão.', CANTINA];
     return [`Tarefas livres: ${s.acoes}. Convide quem passa, leve cestas, visite uma casa ou limpe a praça.`, null];
   }
   // a câmera para antes de entrar em um prédio
-  function camera(de, para) { let k = 1; for (const p of predios) { let a = 0, z = 1; for (const [e, m, t] of [['x', p.x, p.w / 2 + .3], ['z', p.z, p.d / 2 + .3]]) { const v = para[e] - de[e], o = de[e] - m; if (Math.abs(v) < 1e-5) { if (Math.abs(o) > t) { a = 2; break; } continue; } let t0 = (-t - o) / v, t1 = (t - o) / v; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); z = Math.min(z, t1); } if (a < z && a <= 1) k = Math.min(k, a); } if (k < 1) { const y = para.y; para.lerpVectors(de, para, Math.max(.1, k)); para.y = Math.max(para.y, y) + (1 - k) * .5; } }
+  function camera(de, para) { let k = 1; for (const p of predios) { let a = 0, z = 1; for (const [e, m, t] of [['x', p.x, p.w / 2 + .3], ['z', p.z, p.d / 2 + .3]]) { const v = para[e] - de[e], o = de[e] - m; if (Math.abs(v) < 1e-5) { if (Math.abs(o) > t) { a = 2; break; } continue; } let t0 = (-t - o) / v, t1 = (t - o) / v; if (t0 > t1) [t0, t1] = [t1, t0]; a = Math.max(a, t0); z = Math.min(z, t1); } if (a < z && a <= 1) k = Math.min(k, a); } if (k < 1) { para.lerpVectors(de, para, Math.max(.1, k)); para.y += (1 - k) * .55; }
+    // passa por baixo das copas em vez de entrar nelas
+    const vx = para.x - de.x, vz = para.z - de.z, q = vx * vx + vz * vz || 1; for (const [x, z] of arvores) { const k = Math.max(0, Math.min(1, ((x - de.x) * vx + (z - de.z) * vz) / q)); if (Math.hypot(de.x + vx * k - x, de.z + vz * k - z) < 2.2) para.y = Math.min(para.y, 1.6); } }
   const planta = { x: 17, z: 99, palcoZ: -999, palcoY: 0, lim: [-17, 17, .5, 22.3], alt: z => (z > CALCADA + .05 && z < RUA - .05 ? -.13 : 0), sombra: 24, meio: 9 };
   const entrar = () => { M.montarFora(G, planta); arrumar(); };
   const some = () => { pes.forEach(p => p.some()); larga(nasMaos); nasMaos.removeFromParent(); heroi.leva = false; gl.dispose(); praca.traverse(o => { if (o.material?.map) o.material.map.dispose(); }); };

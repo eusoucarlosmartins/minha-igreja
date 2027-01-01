@@ -67,6 +67,8 @@ Object.values(ROUPAS).forEach(r => assert.ok(r.premium ? r.preco === undefined :
   const cx = s.caixa; assert.ok(!BR.pegarCestas(s).erro); assert.equal(s.caixa, cx - 80); assert.ok(BR.entregar(s, b.visitas[0]).erro); for (const c of [...b.pedem]) assert.ok(!BR.entregar(s, c).erro); assert.equal(s.confianca, 32); assert.equal(s.acoes, 2); assert.ok(BR.pegarCestas(s).erro); assert.equal(b.ajuda, 5);
   const c0 = s.confianca; let r; for (let i = 0; i < BR.LIXO; i++) { r = BR.catar(s, i); assert.ok(!r.erro); } assert.equal(r.novo, BR.PRACA[0]); assert.equal(s.confianca, c0 + 11); assert.equal(BR.nivel(b), 1); assert.equal(s.acoes, 1); assert.ok(BR.catar(s, 0).erro);
   const casa = b.visitas[0], k = s.comunhao; assert.ok(BR.visitar(s, casa).conversa); BR.responder(s, true); assert.equal(s.comunhao, k + 10); assert.ok(BR.visitar(s, casa).erro); assert.ok(BR.visitar(s, b.visitas[0]).erro, 'sem tarefas');
+  s.acoes = 1; BR.visitar(s, b.visitas[0]); assert.ok(BR.conversaAberta(JSON.parse(JSON.stringify(s)))); BR.responder(s, false); assert.equal(BR.conversaAberta(s), null); assert.ok(BR.responder(s, true).erro); b.ajuda = 10;
+  { const q = R.novoJogo(); BR.pegarCestas(q); BR.entregar(q, q.bairro.pedem[0]); const falta = [...q.bairro.pedem]; q.semana++; const n = BR.semanaDe(q); assert.equal(n.cestas, 2); assert.deepEqual(n.pedem, falta); assert.ok(!n.visitas.some(c => falta.includes(c))); }
   s.semana++; assert.equal(BR.semanaDe(s).ajuda, 10); assert.equal(s.bairro.lixo.length, 8); s.caixa = 10; s.acoes = 2; assert.ok(BR.pegarCestas(s).erro); assert.equal(s.acoes, 2);
 }
 { // cantina: abrir, caixas, bolso com limite, cofre e chave

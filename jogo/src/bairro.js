@@ -11,8 +11,9 @@ export const nivel = b => PRACA.filter(p => b.ajuda >= p.em).length;
 // começa a semana: quem pede cesta, quem gostaria de uma visita, o que há para limpar
 export function semanaDe(s, r = Math.random) {
   const b = s.bairro; if (b?.semana === s.semana) return b;
-  const m = CASAS.map(c => [r(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-  return s.bairro = { semana: s.semana, ajuda: b?.ajuda || 0, conversas: 0, cestas: 0, pegou: false, pedem: m.slice(0, CESTAS), visitas: m.slice(CESTAS), lixo: Array.from({ length: LIXO }, (_, i) => i), fala: Math.floor(r() * VISITAS.length) };
+  const leva = b?.cestas || 0; // cesta que sobrou continua com quem ia entregar
+  const m = leva ? [...b.pedem, ...CASAS.filter(c => !b.pedem.includes(c))] : CASAS.map(c => [r(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  return s.bairro = { semana: s.semana, ajuda: b?.ajuda || 0, conversas: 0, cestas: leva, pegou: leva > 0, aberta: b?.aberta ?? null, pedem: m.slice(0, leva || CESTAS), visitas: m.slice(CESTAS), lixo: Array.from({ length: LIXO }, (_, i) => i), fala: Math.floor(r() * VISITAS.length) };
 }
 function gastar(s, cansaco, custo = 0) {
   if (s.acoes < 1) return 'Sem tempo nesta semana. Faça o culto.';
@@ -46,6 +47,8 @@ export function catar(s, i) {
 export const querVisita = (b, casa) => b.visitas.includes(casa);
 export function visitar(s, casa) {
   const b = semanaDe(s); if (!querVisita(b, casa)) return { erro: 'Não há ninguém em casa agora.' };
-  const erro = gastar(s, 3); if (erro) return { erro }; b.visitas = b.visitas.filter(c => c !== casa); b.fala = (b.fala + 1) % VISITAS.length; return { conversa: VISITAS[b.fala] };
+  const erro = gastar(s, 3); if (erro) return { erro }; b.visitas = b.visitas.filter(c => c !== casa); b.fala = (b.fala + 1) % VISITAS.length; b.aberta = b.fala; return { conversa: VISITAS[b.fala] };
 }
-export function responder(s, boa) { s.comunhao += boa ? 10 : 5; return ajudou(s, 2); }
+// a conversa fica guardada até a resposta: fechar o jogo no meio não perde a visita
+export const conversaAberta = s => (s.bairro?.aberta != null ? VISITAS[s.bairro.aberta] : null);
+export function responder(s, boa) { if (s.bairro.aberta == null) return { erro: 'Esta conversa já terminou.' }; s.bairro.aberta = null; s.comunhao += boa ? 10 : 5; return ajudou(s, 2); }
