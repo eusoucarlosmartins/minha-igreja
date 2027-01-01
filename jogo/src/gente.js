@@ -1,16 +1,21 @@
 // Pessoas em proporção real: uma malha só por pessoa, com ossos que dobram joelho, cotovelo e cintura. A frente é -z.
 import * as T from '../vendor/three.js';
 import { materia } from './visual.js';
+import { estampa } from './estampas.js';
+import { ROUPAS } from './dados.js';
 
 const PELES = ['#e8b894', '#d29f78', '#b98158', '#9a6340', '#7c4d31', '#5f3a25', '#472a1b'];
 const CABELOS = ['#15100e', '#1b1410', '#2b1c14', '#443022', '#7a5232', '#8b8783'];
 const TONS = ['#a9503c', '#2f6a62', '#b98a3a', '#4a6f99', '#77527f', '#dcd5c4', '#4a7a52', '#b8788a', '#2f3f58', '#8a8f96'];
 // mesma semente, mesma pessoa: quem serve é reconhecível de um culto para o outro
+const FRASES = Object.values(ROUPAS).filter(r => r.tipo === 'camiseta');
 export function aparencia(semente = Math.floor(Math.random() * 1e6) + 1, mulher) {
   let n = semente; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, um = a => a[Math.floor(r() * a.length)]; r(); r();
   const fixa = mulher !== undefined; mulher ??= r() < .55; const crianca = !fixa && r() < .14;
-  return { mulher, crianca, pele: um(PELES), corCabelo: um(CABELOS), cabelo: mulher ? um(['longo', 'crespo', 'coque']) : um(['curto', 'curto', 'crespo', 'careca']), barba: !mulher && !crianca && r() < .4, oculos: !crianca && r() < .22, escala: crianca ? .68 : (mulher ? .93 : .98) + r() * .07, corpo: .94 + r() * .22,
+  const ap = { mulher, crianca, pele: um(PELES), corCabelo: um(CABELOS), cabelo: mulher ? um(['longo', 'crespo', 'coque']) : um(['curto', 'curto', 'crespo', 'careca']), barba: !mulher && !crianca && r() < .4, oculos: !crianca && r() < .22, escala: crianca ? .68 : (mulher ? .93 : .98) + r() * .07, corpo: .94 + r() * .22,
     roupa: mulher && r() < .6 ? { tipo: 'vestido', a: um(TONS), b: '#fff', calca: um(TONS) } : { tipo: um(['camisa', 'polo', 'polo', 'xadrez']), a: um(TONS), b: '#e6ddcb', calca: um(['#3b4250', '#2f4a6d', '#57493c', '#25232b']) } };
+  if (!fixa && ap.roupa.tipo !== 'vestido' && r() < .2) ap.roupa = { ...um(FRASES), calca: ap.roupa.calca }; // algumas pessoas vêm de camiseta com frase
+  return ap;
 }
 
 const mat = materia({ side: T.DoubleSide });
@@ -56,10 +61,10 @@ function cabelo(ap) {
 }
 
 function pecas(ap, r) {
-  const s = ap.pele, k = ap.corpo || 1, saia = ['vestido', 'tunica', 'noiva'].includes(r.tipo), terno = r.tipo === 'terno' || r.tipo === 'jaqueta', t0 = TRONCO(ap), folga = terno ? .014 : .004, t = t0.map(a => [a[0], a[1] + folga, a[2] + folga, 0, a[4]]), L = [], pano = r.tipo === 'xadrez' ? [.9, 0, 6] : terno ? LA : PANO;
+  const s = ap.pele, k = ap.corpo || 1, saia = ['vestido', 'tunica', 'noiva'].includes(r.tipo), terno = r.tipo === 'terno' || r.tipo === 'jaqueta', t0 = TRONCO(ap), folga = terno ? .014 : r.tipo === 'camiseta' ? .012 : .004, t = t0.map(a => [a[0], a[1] + folga, a[2] + folga, 0, a[4]]), L = [], pano = r.tipo === 'xadrez' ? [.9, 0, 6] : terno ? LA : PANO;
   const tor = (x, y) => [CORPO, PEITO, sm(.98, 1.14, y)];
   // tronco: sobre a calça, e a camisa termina em barra solta
-  const solta = r.tipo === 'polo' || r.tipo === 'xadrez' || terno, barra = solta ? [[.95, .174 + folga, .124 + folga, 0, .005], [.86, .194 + folga, .136 + folga, 0, .006], [.85, .186, .128, 0, .006]] : [[.99, .15 * k, .106 * k, 0, 0]]; L.push([tubo([...t.slice(0, 9), ...barra], 26), r.a, tor, pano]);
+  const solta = r.tipo === 'polo' || r.tipo === 'camiseta' || r.tipo === 'xadrez' || terno, barra = solta ? [[.95, .174 + folga, .124 + folga, 0, .005], [.86, .194 + folga, .136 + folga, 0, .006], [.85, .186, .128, 0, .006]] : [[.99, .15 * k, .106 * k, 0, 0]]; L.push([tubo([...t.slice(0, 9), ...barra], 26), r.a, tor, pano]);
   L.push([tubo([[1.53, .045 * (ap.mulher ? .88 : 1), .048 * (ap.mulher ? .9 : 1), 0, .016], [1.49, .049, .051, 0, .014], [1.45, .062, .06, 0, .01]], 14), s, (x, y) => [PEITO, CAB, sm(1.46, 1.54, y)], PELE]);
   if (r.tipo === 'terno') L.push([remendo(t, q => .13 * (1 - q) + .012, 1.452, 1.14, .003), r.b, PEITO, PANO], [remendo(t, q => .022 + q * .022 - (q > .9 ? (q - .9) * .4 : 0), 1.43, 1.15, .007), r.c, PEITO, LA], [bola(.016, .014, .01, 0, 1.436, -.09, 8, 6), r.c, PEITO, LA]);
   if (r.tipo === 'jaqueta') L.push([remendo(t, q => .12 - q * .03, 1.452, .88, .003), r.b, tor, PANO]);
@@ -67,6 +72,7 @@ function pecas(ap, r) {
   if (r.tipo === 'terno') for (const y of [1.11, 1.03]) L.push([bola(.008, .008, .004, .006, y, inter(t, y)[4] - inter(t, y)[2] - .004, 8, 6), '#1c1c20', tor, COURO]);
   if (['camisa', 'polo', 'xadrez', 'terno'].includes(r.tipo)) { const c = r.tipo === 'terno' ? r.b : r.tipo === 'polo' ? r.b : r.a; L.push([tubo([[1.492, .057, .06, 0, .012], [1.478, .068, .07, 0, .01], [1.452, .078, .078, 0, .006], [1.452, .07, .07, 0, .006]], 18, false), c, PEITO, PANO]); if (r.tipo !== 'terno') for (const l of [-1, 1]) L.push([remendo(t, q => .034 * (1 - q) + .006, 1.458, 1.405, .007, q => l * (.03 + q * .018)), c, PEITO, PANO]); }
   if (r.tipo === 'camisa' || r.tipo === 'xadrez') { L.push([remendo(t, () => .026, 1.44, r.tipo === 'camisa' ? 1.0 : .87, .003), new T.Color(r.a).multiplyScalar(.9).getStyle(), tor, PANO]); for (let y = 1.39; y > 1.02; y -= .085) L.push([bola(.0055, .0055, .003, 0, y, inter(t, y)[4] - inter(t, y)[2] - .004, 6, 5), '#efe9dc', tor, COURO]); }
+  if (r.tipo === 'camiseta') L.push([tubo([[1.474, .064, .066, 0, .011], [1.466, .08, .076, 0, .01], [1.45, .084, .08, 0, .008]], 18, false), new T.Color(r.a).multiplyScalar(.86).getStyle(), PEITO, PANO]); // gola
   if (r.tipo === 'polo') { L.push([remendo(t, () => .03, 1.44, 1.32, .003), r.b, PEITO, PANO]); }
   if (ap.cracha) { L.push([remendo(t, () => .075, 1.235, 1.135, .012), ap.cracha, PEITO, [.35, 0, 5]], [remendo(t, () => .055, 1.205, 1.175, .0145), '#ffffff', PEITO, [.35, 0, 5]]); for (const l of [-1, 1]) L.push([remendo(t, () => .011, 1.45, 1.23, .009, q => l * .066 * (1 - q)), ap.cracha, PEITO, PANO]); }
   // saia acompanha as pernas quando senta
@@ -75,9 +81,9 @@ function pecas(ap, r) {
     if (vest) L.push([tubo([[1.055, .152 * k, .114 * k], [1.02, .158 * k, .118 * k], [1.0, .158 * k, .118 * k]], 24, false), new T.Color(r.a).multiplyScalar(.62).getStyle(), CORPO, COURO]); }
   else L.push([tubo([...(solta ? [[.95, .14, .1, 0, .004], [.93, .158, .11, 0, .004]] : [[1.0, .15 * k, .108 * k], [.95, .164, .114, 0, .004]]), [.88, .152, .1, 0, .006], [.83, .1, .076, 0, .006], [.79, .03, .05, 0, .006]], 22), r.calca, CORPO, PANO], ...(solta && !terno ? [] : [[tubo([[1.005, .156 * k, .114 * k], [.965, .164 * k, .117 * k]], 22, false), '#2a1d15', CORPO, COURO]]), ...(solta ? [] : [[bola(.018, .014, .004, 0, .985, -.116 * k, 8, 6), '#c9a45a', CORPO, [.3, 1, 0]]]));
   for (const l of [1, -1]) {
-    const B = l > 0 ? BD : BE, A = l > 0 ? AD : AE, P = l > 0 ? PD : PE, J = l > 0 ? JD : JE, curta = r.tipo === 'polo' || r.tipo === 'vestido', pb = (x, y) => y > 1.2 ? [B, PEITO, .55 * sm(1.37, 1.45, y)] : [B, A, sm(1.2, 1.09, y)], bx = l * .177, f = terno ? 1.14 : 1.03, mag = ap.mulher ? .8 : .92;
+    const B = l > 0 ? BD : BE, A = l > 0 ? AD : AE, P = l > 0 ? PD : PE, J = l > 0 ? JD : JE, larga = r.tipo === 'camiseta', curta = larga || r.tipo === 'polo' || r.tipo === 'vestido', pb = (x, y) => y > 1.2 ? [B, PEITO, .55 * sm(1.37, 1.45, y)] : [B, A, sm(1.2, 1.09, y)], bx = l * .177, f = terno ? 1.14 : 1.03, mag = ap.mulher ? .8 : .92;
     const braco = [[1.428, .012, .02, l * .142], [1.415, .03, .038, l * .154], [1.385, .036 * mag, .043, l * .155], [1.34, .042 * mag, .048, l * .168], [1.32, .049 * mag, .052 * mag, bx], [1.22, .042 * mag, .045 * mag, bx], [1.14, .039 * mag, .042 * mag, bx], [1.08, .039 * mag, .041 * mag, bx], [1.0, .032 * mag, .034 * mag, bx], [.91, .025, .028, bx]], m = (a, e) => a.map(x => [x[0], x[1] * e, x[2] * e, x[3], 0]);
-    if (curta) L.push([tubo([...m(braco.slice(0, 5), 1.08), [1.255, .053, .056, bx], [1.25, .046, .049, bx]], 14), r.a, pb, pano], [tubo(m(braco.slice(4), 1), 12), s, pb, PELE]); else L.push([tubo([...m(braco.slice(0, 9), f), [.925, .035 * f, .037 * f, bx], [.915, .027, .03, bx]], 14), r.a, pb, pano], ...(terno ? [[tubo([[.93, .033, .036, bx], [.902, .033, .036, bx]], 12), r.b, A, PANO]] : []));
+    if (curta) L.push([tubo(larga ? [...m(braco.slice(0, 5), 1.16), [1.2, .063, .066, bx], [1.192, .05, .054, bx]] : [...m(braco.slice(0, 5), 1.08), [1.255, .053, .056, bx], [1.25, .046, .049, bx]], 14), r.a, pb, pano], [tubo(m(braco.slice(4), 1), 12), s, pb, PELE]); else L.push([tubo([...m(braco.slice(0, 9), f), [.925, .035 * f, .037 * f, bx], [.915, .027, .03, bx]], 14), r.a, pb, pano], ...(terno ? [[tubo([[.93, .033, .036, bx], [.902, .033, .036, bx]], 12), r.b, A, PANO]] : []));
     if (r.tipo === 'polo') L.push([tubo([[1.272, .056, .059, bx], [1.248, .056, .059, bx]], 14, false), r.b, pb, PANO]);
     L.push([tubo([[.93, .024, .026, bx], [.9, .023, .029, bx], [.87, .019, .039, bx, -.002], [.83, .018, .042, bx, -.003], [.81, .014, .037, bx, -.003]], 10), s, A, PELE]); if (Q < 1) L.push([tubo([[.825, .0125, .038, bx, -.003], [.79, .012, .037, bx - l * .006, -.003], [.765, .007, .028, bx - l * .012, -.003]], 9), s, A, PELE]); else for (let d = 0; d < 4; d++) { const z = -.033 + d * .02, c = [.052, .062, .058, .044][d]; L.push([tubo([[.82, .0095, .0098, bx, z], [.82 - c * .6, .0088, .009, bx - l * .004, z], [.82 - c, .006, .006, bx - l * .012, z]], 6), s, A, PELE]); } L.push([tubo([[.885, .011, .012, bx, -.026], [.85, .011, .012, bx - l * .006, -.05], [.822, .007, .008, bx - l * .01, -.057]], 6), s, A, PELE]);
     const px = l * .092, pp = (x, y) => y > .6 ? [P, CORPO, .6 * sm(.84, .95, y)] : [P, J, sm(.53, .41, y)], nua = r.tipo === 'vestido';
@@ -98,6 +104,17 @@ function pecas(ap, r) {
   return L;
 }
 
+// pedaço do tronco com a estampa: lado -1 no peito, 1 nas costas
+function pedaco(ap, lado, larg, y0, y1) {
+  const t = TRONCO(ap).map(a => [a[0], a[1] + .012, a[2] + .012, 0, a[4]]), P = [], U = [], I = [], SI = [], SW = [], nx = 10, ny = 10;
+  for (let j = 0; j <= ny; j++) { const y = y0 + (y1 - y0) * j / ny, [, a, b, , z] = inter(t, y); for (let i = 0; i <= nx; i++) { const x = (i / nx - .5) * larg, s = Math.max(-.98, Math.min(.98, x / a)), w = sm(.98, 1.14, y); P.push(x, y, z + lado * (b * Math.sqrt(1 - s * s) + .004)); U.push(lado > 0 ? i / nx : 1 - i / nx, j / ny); SI.push(CORPO, PEITO, 0, 0); SW.push(1 - w, w, 0, 0); } }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; lado > 0 ? I.push(a, b, d, a, d, c) : I.push(a, d, b, a, c, d); }
+  return { P, U, I, SI, SW };
+}
+function geoEstampa(ap) {
+  const a = pedaco(ap, 1, .292, 1.085, 1.4), b = pedaco(ap, -1, .225, 1.12, 1.365), n = a.P.length / 3, g = new T.BufferGeometry(); for (const k of ['P', 'U', 'SI', 'SW']) a[k].push(...b[k]); a.I.push(...b.I.map(i => i + n));
+  g.setAttribute('position', new T.Float32BufferAttribute(a.P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(a.U, 2)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(a.SI, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(a.SW, 4)); g.setIndex(a.I); g.computeVertexNormals(); return g;
+}
 const cor = new T.Color();
 function costurar(L) { // junta as peças numa malha só, com os pesos dos ossos
   let n = 0; L.forEach(p => { n += p[0].attributes.position.count; }); const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n * 3), SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4), I = []; let o = 0;
@@ -119,9 +136,10 @@ export class Pessoa {
     this.fx = this.fz = 0; this.modo = 'parado'; this.fase = Math.random() * 9; this.montar(ap.roupa);
   }
   montar(r) {
-    this.malha?.geometry.dispose(); this.malha?.removeFromParent();
+    this.malha?.geometry.dispose(); this.malha?.removeFromParent(); this.arte?.geometry.dispose(); this.arte?.removeFromParent(); this.arte = null;
     this.saia = ['vestido', 'tunica', 'noiva'].includes(r.tipo); Q = this.ap.fino || r.tipo === 'noiva' || r.tipo === 'tunica' ? 1 : .58;
     const m = this.malha = new T.SkinnedMesh(costurar(pecas(this.ap, r)), mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.g.add(m); m.bind(this.esq, this.base);
+    if (r.arte) { const e = this.arte = new T.SkinnedMesh(geoEstampa(this.ap), estampa(r.arte, r.b)); e.receiveShadow = true; e.frustumCulled = false; this.g.add(e); e.bind(this.esq, this.base); }
   }
   anima(t, dt) {
     const f = t + this.fase, k = Math.min(1, dt * 10), m = this.modo, o = this.ossos, esc = this.ap.escala || 1; if (!this.pronto) { this.pronto = true; return this.anima(t, 1); }
@@ -149,5 +167,5 @@ export class Pessoa {
     // folga: o corpo se afasta um pouco do caminho para não encostar em quem passa
     const c = Math.cos(this.g.rotation.y), n = Math.sin(this.g.rotation.y), lx = (this.fx * c - this.fz * n) / esc, lz = (this.fx * n + this.fz * c) / esc; o[CORPO].position.x = this.sombra.position.x = this.mao.position.x = lx; o[CORPO].position.z = this.sombra.position.z = this.mao.position.z = lz;
   }
-  some() { this.g.removeFromParent(); this.malha.geometry.dispose(); this.esq.dispose(); }
+  some() { this.g.removeFromParent(); this.malha.geometry.dispose(); this.arte?.geometry.dispose(); this.esq.dispose(); }
 }

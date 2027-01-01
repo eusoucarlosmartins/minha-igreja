@@ -2,6 +2,7 @@
 
 Último número: correção. Do meio: novidade. 1.0.0: lançamento na loja.
 
+- **0.6.0** (em preparo): seis camisetas com frases e versículos, com desenhos próprios, uma delas com o nome da igreja; algumas pessoas do culto também usam. Escolha entre terceira e primeira pessoa no Menu.
 - **0.5.0** (aguardando o ok do Carlos): bairro para andar, com rua de lazer, casas, cantina e praça. Convidar quem passa, entregar cestas, visitar famílias e fazer mutirão; a praça melhora em três etapas. Cumprimento com aperto de mão, ninguém entra em ninguém, barras mais equilibradas e aviso quando sai versão nova. Árvores com galhos e folhas. Quem chega contorna as cadeiras. Sons de passos, porta, moedas, caixa e passarinhos.
 - **0.4.0** (no ar desde 1º de janeiro de 2027): cantina, com caixas para carregar, estoque, pessoas comprando, bolso com limite, cofre, melhorias, ajuda da equipe e a missão de R$ 1.750 que dá a chave do salão. Quem serve aparece na igreja durante a semana e no culto, com nome e área. O cansaço sobe mais devagar e o descanso recupera mais.
 - **0.3.0** (publicada junto com a 0.4.0): visual realista, com pessoas em proporção real, luz do sol pelas janelas, materiais, forro e luminárias.

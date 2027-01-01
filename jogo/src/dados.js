@@ -25,6 +25,13 @@ export const ROUPAS = {
   xadrez:  { nome: 'Camisa xadrez',     tipo: 'xadrez',  a: '#b5402f', b: '#f0dcc0', calca: '#2f4a6d', preco: 180 },
   jeans:   { nome: 'Jaqueta jeans',     tipo: 'jaqueta', a: '#3f6a98', b: '#f5f5f0', calca: '#2b2d33', preco: 320 },
   terno:   { nome: 'Terno cinza',       tipo: 'terno',   a: '#5a6069', b: '#ffffff', c: '#9c2f2f', calca: '#5a6069', preco: 480 },
+  // camisetas com frases: versículos e expressões comuns, com desenho próprio
+  cIgreja:  { nome: 'Camiseta da igreja',         tipo: 'camiseta', a: '#1f5a52', b: '#f4ead2', arte: 'igreja',   calca: '#2b2d33', sapato: '#e9e5dc', preco: 60 },
+  cPastor:  { nome: 'O Senhor é o meu pastor',    tipo: 'camiseta', a: '#ece5d6', b: '#4a3222', arte: 'pastor',   calca: '#3b4250', sapato: '#e9e5dc', preco: 80 },
+  cMaranata:{ nome: 'Maranata',                   tipo: 'camiseta', a: '#1b1b1e', b: '#f1ece1', arte: 'maranata', calca: '#2f4a6d', sapato: '#e9e5dc', preco: 80 },
+  cTemas:   { nome: 'Não temas',                  tipo: 'camiseta', a: '#22335c', b: '#f4e7c8', arte: 'temas',    calca: '#57493c', sapato: '#e9e5dc', preco: 80 },
+  cLuz:     { nome: 'Luz do mundo',               tipo: 'camiseta', a: '#4c5539', b: '#f3dfa6', arte: 'luz',      calca: '#25232b', sapato: '#e9e5dc', preco: 80 },
+  cFe:      { nome: 'Fé como um grão de mostarda', tipo: 'camiseta', a: '#5d3a2a', b: '#f0dfc2', arte: 'fe',      calca: '#3b4250', sapato: '#e9e5dc', preco: 80 },
   noite:   { nome: 'Terno azul-noite',  tipo: 'terno',   a: '#1d2b57', b: '#ffffff', c: '#e0a72e', calca: '#1d2b57', premium: true },
   linho:   { nome: 'Linho e tênis dourado', tipo: 'jaqueta', a: '#d9c7a1', b: '#ffffff', calca: '#cdb98f', sapato: '#e0a72e', premium: true },
   vinho:   { nome: 'Blazer vinho',      tipo: 'jaqueta', a: '#7a1f3a', b: '#f3e9df', calca: '#25232b', premium: true },

@@ -4,6 +4,7 @@ import { ITENS, ROUPAS, PERSONAGENS, ESPACOS, CIDADES, QUALIDADES, AREAS, NOTA_B
 import * as M from './mundo.js';
 import { Pessoa, aparencia } from './modelos.js';
 import * as Som from './som.js';
+import { nomeDaIgreja } from './estampas.js';
 import * as E from './etapas.js';
 import * as C from './cantina.js';
 import { criarTurno } from './turno.js';
@@ -117,11 +118,13 @@ F.cidade = id => { cidade = id; mapa(); };
 function mudar(id, m) { const outro = id !== s.espaco, e = R.ocupar(s, id, m); if (e) return aviso(e); Som.fx.festa(); fechar(); if (outro) { M.montarSala(s); ir(0, M.plantaAtual().z - 2.5); equipeEmCena(); } aviso(outro ? 'Casa nova! Agora é encher de vida.' : 'O espaço agora é da igreja. Acabou o aluguel.'); salvar(); placar(); }
 F.alugar = id => mudar(id, 'alugar'); F.comprarImovel = id => mudar(id, 'comprar');
 
+let deCostas = false, frenteArmario = 0;
+F.costas = () => { deCostas = !deCostas; armario(); };
 function armario() {
-  if (folhaAtual !== 'roupas') heroi.g.rotation.y = Math.atan2(heroi.g.position.x, heroi.g.position.z) - .35; // de frente para o meio da sala, onde a câmera cabe
+  if (folhaAtual !== 'roupas') deCostas = false; if (folhaAtual !== 'roupas') heroi.g.rotation.y = frenteArmario = Math.atan2(heroi.g.position.x, heroi.g.position.z) - .35; // de frente para o meio da sala, onde a câmera cabe
   const at = prova || s.roupa, item = ([id, r]) => { const meu = s.roupas.includes(id); return `<div class="item"><span><b>${r.nome}</b><small>${id === s.roupa ? 'Em uso' : meu ? 'No armário' : r.premium ? 'Exclusiva. Só aparência' : rs(r.preco) + ' do jogo'}</small></span><span class="botoes" style="margin:0"><button class="leve" data-f="provar" data-v="${id}" ${id === at ? 'disabled' : ''}>${meu ? 'Usar' : 'Provar'}</button>${meu || r.premium ? '' : `<button data-f="comprarRoupa" data-v="${id}" ${s.caixa < r.preco ? 'disabled' : ''}>Comprar</button>`}</span></div>`; };
   const l = Object.entries(ROUPAS);
-  folha('roupas', topo('Roupas') + `<p class="sub">Em caixa: ${rs(s.caixa)}</p>` + `<div class="lista">${l.filter(x => !x[1].premium).map(item).join('')}</div><h3>Coleção premium</h3><p class="sub">Exemplo do que seria vendido com dinheiro real. Aqui dá só para provar: nada é cobrado.</p><div class="lista">${l.filter(x => x[1].premium).map(item).join('')}</div>`, () => { if (prova) { prova = null; heroi.montar(ROUPAS[s.roupa]); } });
+  folha('roupas', topo('Roupas') + `<p class="sub">Em caixa: ${rs(s.caixa)}</p>` + `<div class="botoes"><button class="leve" data-f="costas">${deCostas ? 'Ver de frente' : 'Ver as costas'}</button></div><h3>Camisetas com frases</h3><div class="lista">${l.filter(x => x[1].arte).map(item).join('')}</div><h3>Roupas</h3><div class="lista">${l.filter(x => !x[1].premium && !x[1].arte).map(item).join('')}</div><h3>Coleção premium</h3><p class="sub">Exemplo do que seria vendido com dinheiro real. Aqui dá só para provar: nada é cobrado.</p><div class="lista">${l.filter(x => x[1].premium).map(item).join('')}</div>`, () => { if (prova) { prova = null; heroi.montar(ROUPAS[s.roupa]); } });
 }
 F.provar = id => { if (s.roupas.includes(id)) { s.roupa = id; prova = null; salvar(); } else prova = id; heroi.montar(ROUPAS[id]); Som.fx.toque(); armario(); };
 F.comprarRoupa = id => { if (s.caixa < ROUPAS[id].preco) return; s.caixa -= ROUPAS[id].preco; s.roupas.push(id); s.roupa = id; prova = null; heroi.montar(ROUPAS[id]); Som.fx.compra(); armario(); placar(); salvar(); };
@@ -134,9 +137,9 @@ setInterval(() => { if (!outraVersao || performance.now() < 2e4 || jaAvisou(outr
 setInterval(verVersao, 9e5); addEventListener('visibilitychange', () => { if (!document.hidden) verVersao(); }); verVersao();
 F.atualizar = () => { salvar(); location.replace(location.pathname + '?v=' + outraVersao); };
 function menu(conf) {
-  folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho. Versão ${VERSAO}.</p><div class="botoes"><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
+  folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho. Versão ${VERSAO}.</p><div class="botoes"><button class="leve" data-f="visao">${s.visao === 1 ? 'Jogar em terceira pessoa' : 'Jogar em primeira pessoa'}</button><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
 }
-F.menu = () => menu(); F.confirmar = () => menu(true); F.som = () => aviso(Som.alternar() ? 'Som ligado' : 'Som desligado');
+F.visao = () => { s.visao = s.visao === 1 ? 3 : 1; cam.baixo = .1; fechar(); medir(); filmar(0, 0, true); salvar(); aviso(s.visao === 1 ? 'Primeira pessoa: você vê pelos olhos de quem joga.' : 'Terceira pessoa'); }; F.menu = () => menu(); F.confirmar = () => menu(true); F.som = () => aviso(Som.alternar() ? 'Som ligado' : 'Som desligado');
 F.zerar = () => { try { localStorage.removeItem(CHAVE); } catch {} fechar(); turno?.some(); turno = null; rua?.some(); rua = null; heroi.some(); heroi = null; abrirInicio(); };
 $('menu').onclick = () => { if (solto() && !presa()) menu(); };
 const BOTOES = { livre: [['loja', 'Loja'], ['equipe', 'Equipe'], ['mapa', 'Mapa'], ['roupas', 'Roupas'], ['arrumar', 'Arrumar']], cantina: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['abrirC', 'Abrir'], ['sairC', 'Sair']], turno: [['pedir', 'Pedir'], ['melhorias', 'Melhorar'], ['fecharC', 'Encerrar']], rua: [['equipe', 'Equipe'], ['voltar', 'Voltar à igreja']] };
@@ -306,6 +309,7 @@ function saudar(p) { p.ola = true; culto.saudados++; balao(p, OLAS[culto.saudado
 // a pessoa chega perto, os dois apertam as mãos e ela segue para o lugar
 function apertar(p, dt) {
   const g = p.g.position, h = heroi.g.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz) || 1; p.cumpre -= dt; if (d > 2.3) { p.cumpre = 0; return; } virar(p, Math.atan2(-dx, -dz), dt); if (p.longe) { p.modo = 'acenar'; return; } // já há alguém na frente: acena e segue
+  if (olhos()) { let v = (Math.atan2(dx, dz) - cam.yaw) % (Math.PI * 2); if (v > Math.PI) v -= Math.PI * 2; if (v < -Math.PI) v += Math.PI * 2; cam.yaw += v * Math.min(1, dt * 7); cam.baixo += ((ele < .8 ? .42 : .06) - (cam.baixo ??= .1)) * Math.min(1, dt * 5); } // em primeira pessoa, olha para quem cumprimenta
   const eu = heroi.ap.escala || 1, ele = p.ap.escala || 1, junto = .84 - Math.min(.14, Math.abs(eu - ele) * .5); heroi.outro = ele; p.outro = eu; heroi.dist = p.dist = Math.max(.6, Math.min(.95, d));
   if (d > junto + .02 && p.cumpre > .7) { const k = Math.min(d - junto, 1.7 * dt) / d, nx = g.x + dx * k, nz = g.z + dz * k; if (gente.some(q => q !== p && !sentadoEm(q) && Math.hypot(q.g.position.x - nx, q.g.position.z - nz) < .5)) { p.longe = true; p.cumpre = .8; return; } g.x += dx * k; g.z += dz * k; p.modo = 'andar'; p.vel = 1.5; return; }
   p.cumpre = Math.min(p.cumpre, .95); p.modo = 'apertar'; if (heroi.modo !== 'andar') { heroi.acena = .12; heroi.gesto = heroi.modo = 'apertar'; virar(heroi, Math.atan2(dx, dz), dt); }
@@ -418,7 +422,7 @@ tela.addEventListener('pointerdown', e => { Som.acordar(); document.activeElemen
   else { d.tipo = 'gira'; if (folhaAtual && solto() && !presa() && folhaAtual !== 'roupas') fechar(); } dedos.set(e.pointerId, d); });
 tela.addEventListener('pointermove', e => { const d = dedos.get(e.pointerId); if (!d) return; if (d.tipo === 'obra') { if (obra && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 6) arrastarObra(e.clientX, e.clientY); return; }
   if (d.tipo === 'anda') { let x = (e.clientX - d.x0) / 46, y = (e.clientY - d.y0) / 46; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } vetor.x = x; vetor.y = y; $('manche').firstChild.style.transform = `translate(${x * 40}px,${y * 40}px)`; }
-  else { cam.yaw -= (e.clientX - d.x) * .007; cam.pitch = Math.max(.12, Math.min(1.15, cam.pitch + (e.clientY - d.y) * .005)); } d.x = e.clientX; d.y = e.clientY; });
+  else { cam.yaw -= (e.clientX - d.x) * .007; cam.pitch = Math.max(.12, Math.min(1.15, cam.pitch + (e.clientY - d.y) * .005)); cam.baixo = Math.max(-.7, Math.min(1.1, (cam.baixo ?? .1) + (e.clientY - d.y) * .005)); } d.x = e.clientX; d.y = e.clientY; });
 const solta = e => { const d = dedos.get(e.pointerId); dedos.delete(e.pointerId); if (d?.tipo === 'anda') { vetor.x = vetor.y = 0; $('manche').hidden = true; } };
 tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel', solta);
 tela.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(2.6, Math.min(8, cam.dist + e.deltaY * .004)); }, { passive: false });
@@ -454,6 +458,8 @@ function andar(dt) {
 const qp = new T.Vector3(), ql = new T.Vector3();
 // a câmera encosta na parede em vez de atravessar; muito perto, sobe para não tapar a visão
 function dentro(P) { let k = 1; for (const [e, m] of [['x', P.x - .22], ['z', P.z - .22]]) { const d = qp[e] - ql[e]; if (Math.abs(qp[e]) > m && Math.abs(d) > .01) k = Math.min(k, Math.max(0, (Math.sign(d) * m - ql[e]) / d)); } if (k < 1) { const y = qp.y; qp.lerpVectors(ql, qp, Math.max(k, .12)); qp.y = Math.min(3.3, Math.max(qp.y, y - .2) + (1 - k) * .5); } }
+// primeira pessoa: só nas partes em que se anda; nos momentos com câmera própria nada muda
+const olhos = () => s?.visao === 1 && !cam.fixa && folhaAtual !== 'roupas' && ['livre', 'rua', 'cantina', 'acolhida', 'visita'].includes(fase);
 function filmar(dt, t, salto) {
   const P = M.plantaAtual(), g = heroi?.g.position, vertical = innerHeight > innerWidth, estreito = Math.min(1, innerWidth / innerHeight); let k = dt * 5, perto = 0;
   if (cam.fixa) { qp.set(...cam.fixa[0]); ql.set(...cam.fixa[1]); k = 1; }
@@ -465,18 +471,19 @@ function filmar(dt, t, salto) {
   else if (fase === 'imprevisto') { qp.set(2.4, 3.2, -P.z + 1); ql.set(0, .7, P.palcoZ + 2.8); }
   else if (fase === 'mensagem') { qp.set(culto?.k ? -1.7 : 1.7, 2.5, P.pulpito.z + 3.9); ql.set(0, 1.15, P.pulpito.z); }
   else if (fase === 'fim') { qp.set(2.4, 3.1, -P.z + .6); ql.set(0, .7, P.palcoZ + 2.6); }
-  else if (folhaAtual === 'roupas') { const a = heroi.g.rotation.y; qp.set(g.x - Math.sin(a + .35) * 3.3, g.y + 1.35, g.z - Math.cos(a + .35) * 3.3); ql.set(g.x, g.y + .98, g.z); dentro(P); }
+  else if (folhaAtual === 'roupas') { const a = frenteArmario; virar(heroi, a + (deCostas ? Math.PI : 0), dt || 1); const l = ROUPAS[prova || s.roupa]?.arte ? 2.5 : 3.3; qp.set(g.x - Math.sin(a + .35) * l, g.y + 1.35, g.z - Math.cos(a + .35) * l); ql.set(g.x, g.y + (l < 3 ? 1.12 : .98), g.z); dentro(P); }
+  else if (olhos()) { const a = cam.yaw, b = cam.baixo ?? .1, c = Math.cos(b), h = 1.6 * (heroi.ap.escala || 1); heroi.g.rotation.y = a; qp.set(g.x - Math.sin(a) * .09, g.y + h, g.z - Math.cos(a) * .09); ql.set(qp.x - Math.sin(a) * c, qp.y - Math.sin(b), qp.z - Math.cos(a) * c); k = 1; perto = .3; }
   else { const d = cam.dist * (vertical ? 1.12 : 1), c = Math.cos(cam.pitch); ql.set(g.x, g.y + 1.25, g.z); qp.set(g.x + Math.sin(cam.yaw) * c * d, g.y + 1.25 + Math.sin(cam.pitch) * d, g.z + Math.cos(cam.yaw) * c * d); k = dt * 14; if (fase === 'acolhida') { const l = vertical ? .42 : .6, x = Math.cos(cam.yaw) * l, z = -Math.sin(cam.yaw) * l; ql.x += x; qp.x += x; ql.z += z; qp.z += z; } rua ? rua.camera(ql, qp) : dentro(P); perto = .95; } // na recepção a câmera olha por cima do ombro
   if (fase !== 'arrumar' && !rua) qp.y = Math.min(qp.y, 3.05); // abaixo das vigas
   k = salto ? 1 : Math.min(1, k); cam.pos.lerp(qp, k); cam.olha.lerp(ql, k); camera.position.copy(cam.pos); camera.lookAt(cam.olha);
   // ninguém fica colado na lente: quem está perto demais some até se afastar
-  for (const p of [...gente, ...((rua || turno)?.pes || [])]) { const q = p.g.position; p.g.visible = !(perto && Math.hypot(q.x - cam.pos.x, q.z - cam.pos.z) < perto && cam.pos.y < 2.5 + q.y); } if (g) heroi.g.visible = !(perto && Math.hypot(g.x - cam.pos.x, g.z - cam.pos.z) < .5);
+  for (const p of [...gente, ...((rua || turno)?.pes || [])]) { const q = p.g.position; p.g.visible = !(perto && Math.hypot(q.x - cam.pos.x, q.z - cam.pos.z) < perto && cam.pos.y < 2.5 + q.y); } if (g) { heroi.malha.visible = !olhos(); if (heroi.arte) heroi.arte.visible = !olhos(); } if (g) heroi.g.visible = olhos() || !(perto && Math.hypot(g.x - cam.pos.x, g.z - cam.pos.z) < .5);
   // a cena sobe ou vai para o lado para não ficar atrás da folha
   const f = $('folha'), lateral = innerWidth >= 900, ab = !f.hidden && fase !== 'livre' || folhaAtual === 'roupas' || fase === 'inicio', el = fase === 'inicio' ? $('comeco') : f;
   const ay = ab && !lateral ? el.offsetHeight / 2 : 0, ax = ab && lateral ? el.offsetWidth / 2 : 0; cam.desloca += (ay - cam.desloca) * k; cam.lado = (cam.lado || 0) + (ax - (cam.lado || 0)) * k;
   M.portaVisivel(); camera.setViewOffset(innerWidth, innerHeight, cam.lado, cam.desloca, innerWidth, innerHeight);
 }
-function medir() { M.tamanho(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 60 : 48; camera.updateProjectionMatrix(); }
+function medir() { M.tamanho(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = (innerWidth < innerHeight ? 60 : 48) + (s?.visao === 1 ? 12 : 0); camera.updateProjectionMatrix(); }
 addEventListener('resize', medir);
 
 // ---------- laço ----------
@@ -507,7 +514,7 @@ $('quem').onclick = e => { if (e.target.dataset.q) trocarQuem(+e.target.dataset.
 $('comeco').onsubmit = e => e.preventDefault();
 $('nome').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('jogar').click(); } };
 $('jogar').onclick = () => { Som.acordar(); document.activeElement?.blur(); s = R.novoJogo($('nome').value.trim() || 'Casa Cheia', quem); entrar(); aviso('Esta é a Salinha da Rua das Flores!'); };
-function entrar() { gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], fino: true, mulher: s.personagem % 2 > 0, roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); const v = BR.conversaAberta(s); if (v) conversa(v, fimVisita); }
+function entrar() { nomeDaIgreja(s.igreja); medir(); gente.forEach(p => p.some()); gente = []; M.montarSala(s); M.telas(s.igreja); heroi?.some(); heroi = criar({ ...PERSONAGENS[s.personagem], fino: true, mulher: s.personagem % 2 > 0, roupa: ROUPAS[s.roupa] || ROUPAS.camisa }, 0, M.plantaAtual().z - 3); cam.yaw = 0; cam.pitch = .42; modo('livre'); filmar(0, 0, true); salvar(); const v = BR.conversaAberta(s); if (v) conversa(v, fimVisita); }
 
 medir();
 const guardado = carregar(); abrirInicio(); if (guardado) { s = guardado; entrar(); }
