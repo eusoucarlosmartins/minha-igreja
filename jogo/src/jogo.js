@@ -7,6 +7,7 @@ import * as Som from './som.js';
 import { nomeDaIgreja, redesenhar } from './estampas.js';
 import * as E from './etapas.js';
 import * as C from './cantina.js';
+import { CANCOES } from './cancoes.js';
 import * as L from './lojinha.js';
 import { criarTurno } from './turno.js';
 import * as BR from './bairro.js';
@@ -142,10 +143,11 @@ F.comprarRoupa = id => { if (s.caixa < ROUPAS[id].preco) return; s.caixa -= ROUP
 // ---------- versão nova ----------
 // o site tem um arquivo com o número da versão no ar; se for outro, oferece atualizar num momento calmo
 const VERSAO = typeof __VERSAO__ === 'undefined' ? 'de teste' : __VERSAO__; let outraVersao = ''; const jaAvisou = v => { try { const [a, t] = (localStorage.getItem('casa-cheia-aviso') || '').split('|'); return a === v && Date.now() - t < 864e5; } catch { return true; } };
-async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; outraVersao = /^\d+\.\d+\.\d+$/.test(v) && v !== VERSAO ? v : ''; } catch {} }
+let mexeu = false; for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { mexeu = true; }, { once: true, capture: true });
+async function verVersao() { try { const r = await fetch('versao.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = (await r.json()).versao; outraVersao = /^\d+\.\d+\.\d+$/.test(v) && v !== VERSAO ? v : ''; if (outraVersao && !mexeu && performance.now() < 2e4 && sessionStorage.getItem('casa-cheia-foi') !== outraVersao) { sessionStorage.setItem('casa-cheia-foi', outraVersao); F.atualizar(); } } catch {} } // recém-aberto e sem nenhum toque: atualiza sozinho, uma vez só
 setInterval(() => { if (!outraVersao || performance.now() < 2e4 || jaAvisou(outraVersao) || fase !== 'livre' || folhaAtual || document.hidden) return; try { localStorage.setItem('casa-cheia-aviso', outraVersao + '|' + Date.now()); } catch {} folha('versao', topo('Saiu uma versão nova') + '<p>Atualize para ver as novidades. Seu progresso continua.</p><div class="botoes"><button class="leve" data-f="fechar">Depois</button><button class="forte" data-f="atualizar">Atualizar</button></div>'); }, 2000);
 setInterval(verVersao, 9e5); addEventListener('visibilitychange', () => { if (!document.hidden) verVersao(); }); verVersao();
-F.atualizar = () => { salvar(); location.replace(location.pathname + '?v=' + outraVersao); };
+F.atualizar = () => { if (s) salvar(); location.replace(location.pathname + '?v=' + outraVersao); };
 function menu(conf) {
   folha('menu', topo(esc(s.igreja)) + (conf ? '<p>Apagar esta igreja e começar outra? Não dá para desfazer.</p><div class="botoes"><button class="leve" data-f="menu">Voltar</button><button class="forte" data-f="zerar">Apagar e recomeçar</button></div>' : `<p>Ande com o polegar na metade esquerda da tela e gire a câmera na direita. No computador: WASD ou setas para andar, arraste para girar, E para agir.</p><p class="sub">O jogo é salvo neste aparelho. Versão ${VERSAO}.</p><div class="botoes"><button class="leve" data-f="visao">${s.visao === 1 ? 'Jogar em terceira pessoa' : 'Jogar em primeira pessoa'}</button><button class="leve" data-f="som">Ligar ou desligar o som</button><button class="leve" data-f="confirmar">Recomeçar</button></div>`));
 }
@@ -327,14 +329,20 @@ function apertar(p, dt) {
 
 function comecarLouvor() {
   modo('louvor'); const P = M.plantaAtual(); ir(.9, P.pulpito.z + .1); heroi.g.rotation.y = Math.PI; heroi.modo = 'parado'; M.telas('Louvor');
-  const pede = CULTOS[culto.tipo].musica, rec = `${culto.saudados} de ${culto.total} pessoas cumprimentadas por você.${R.forcaArea(s, 'recepcao') && culto.saudados < culto.total ? ' A recepção ajudou com as outras.' : ''}`;
-  folha('pre', topo('Qual música?', false) + `<p class="sub">${rec} Toque quando o círculo chegar ao anel dourado.</p><div class="lista">${Object.entries(MUSICAS).map(([id, m]) => `<div class="item"><span><b>${m.nome}</b><small>${m.sobre}${id === pede ? '. Combina com este culto' : ''}</small></span><button data-f="louvar" data-v="${id}">Tocar</button></div>`).join('')}</div>`);
+  const pede = CULTOS[culto.tipo].musica, l = R.rodizio(s, CANCOES, pede), rec = `${culto.saudados} de ${culto.total} pessoas cumprimentadas por você.${R.forcaArea(s, 'recepcao') && culto.saudados < culto.total ? ' A recepção ajudou com as outras.' : ''}`;
+  if (l[0]) Som.baixar('musicas/' + l[0] + '.mp3');
+  folha('pre', topo('Qual música?', false) + `<p class="sub">${rec} Toque quando o círculo chegar ao anel dourado.</p><div class="lista">${l.map((id, i) => `<div class="item"><span><b>${CANCOES[id].nome}</b><small>${i ? '' : 'É a vez dela. '}${MUSICAS[CANCOES[id].estilo].sobre}${CANCOES[id].estilo === pede ? '. Combina com este culto' : ''}</small></span><button data-f="louvar" data-v="${id}">Tocar</button></div>`).join('')}</div>`);
 }
-F.louvar = id => {
-  const c = culto, m = MUSICAS[id], tp = 60 / m.bpm; c.musica = m; c.combina = id === CULTOS[c.tipo].musica; c.ritmo = m.notas.map(b => ({ t: (4 + b) * tp + .05 })); c.t0 = performance.now(); c.acertos = 0; c.janela = Math.min(R.janelaDoRitmo(s), tp * .42); c.pulso = tp;
-  const tem = k => s.itens.some(i => i.t === k) && c.tot.musicos > 0; Som.louvor(m, 4 + m.notas.at(-1) + 3, { violao: tem('violao'), teclado: tem('teclado'), bateria: tem('bateria') });
-  gente.forEach(p => { p.modo = p.toca ? 'tocar' : 'louvar'; if (p.sentar) p.g.position.z = p.sentar.z - .36 * Math.cos(p.giro); }); heroi.modo = 'louvar';
-  folha('louvor', `<div class="pista"><em></em>${c.ritmo.map(() => '<i></i>').join('')}</div><button class="grande forte" id="bate">Agora</button><p class="sub" id="ritmo" style="text-align:center">Prepare-se</p>`);
+F.louvar = async id => {
+  const c = culto, n = CANCOES[id], m = MUSICAS[n.estilo]; if (c.escolheu) return; c.escolheu = true; document.querySelectorAll('#folha [data-f=louvar]').forEach(b => { b.disabled = true; if (b.dataset.v === id) b.textContent = 'Carregando'; });
+  const disco = await Promise.race([Som.baixar('musicas/' + id + '.mp3'), new Promise(r => setTimeout(r, 7000, null))]); if (culto !== c || fase !== 'louvor') return; // sem internet, toca a melodia simples do mesmo estilo
+  const tp = 60 / (disco ? n : m).bpm; c.musica = m; c.combina = n.estilo === CULTOS[c.tipo].musica; R.tocou(s, id); c.acertos = 0; c.janela = Math.min(R.janelaDoRitmo(s), tp * .42); c.pulso = tp; c.letra = null;
+  const tem = k => s.itens.some(i => i.t === k) && c.tot.musicos > 0; let atraso = 0;
+  if (disco) { const cada = tp < .62 ? 2 : 1, fim = disco.duration - 1.6, r = []; for (let b = 0, t = n.inicio; t < fim; b++, t = n.inicio + b * tp * cada) if (t > 2.4 && (tp * cada > 1 || b % 4 !== 3)) r.push({ t }); c.ritmo = r; c.letra = n.letra; c.fim = disco.duration; atraso = Som.tocarDisco(disco); }
+  else { c.ritmo = m.notas.map(b => ({ t: (4 + b) * tp + .05 })); c.fim = c.ritmo.at(-1).t + 1.6; Som.louvor(m, 4 + m.notas.at(-1) + 3, { violao: tem('violao'), teclado: tem('teclado'), bateria: tem('bateria') }); }
+  c.t0 = performance.now() + atraso * 1000;
+  gente.forEach(p => { p.modo = p.toca ? 'tocar' : 'louvar'; if (p.sentar) p.g.position.z = p.sentar.z - .36 * Math.cos(p.giro); }); heroi.modo = 'louvar'; M.telas(n.nome);
+  folha('louvor', `${c.letra ? '<p id="letra"></p>' : ''}<div class="pista"><em></em>${c.ritmo.map(() => '<i></i>').join('')}</div><button class="grande forte" id="bate">Agora</button><p class="sub" id="ritmo" style="text-align:center">Prepare-se</p>`);
   c.els = [...$('folha').querySelectorAll('.pista i')]; $('bate').onpointerdown = e => { e.preventDefault(); bater(); };
 };
 function bater() { const c = culto; if (!c?.ritmo) return; const t = (performance.now() - c.t0) / 1000; let m = null; for (const n of c.ritmo) if (!n.feito && (!m || Math.abs(n.t - t) < Math.abs(m.t - t))) m = n; if (!m || Math.abs(m.t - t) > Math.max(.3, c.pulso * .8)) return;
@@ -342,7 +350,8 @@ function bater() { const c = culto; if (!c?.ritmo) return; const t = (performanc
 function passoLouvor() {
   const c = culto; if (!c.ritmo) return; const t = (performance.now() - c.t0) / 1000, larg = c.els[0].parentNode.clientWidth;
   c.ritmo.forEach((n, i) => { if (!n.feito && t - n.t > c.janela * 1.7) { n.feito = true; c.els[i].className = 'nao'; } c.els[i].style.transform = `translateX(${(n.t - t) * Math.max(120, larg * .38)}px)`; });
-  if (t > c.ritmo.at(-1).t + 1.6) { c.n.louvor = Math.min(1, c.acertos / c.ritmo.length * (1 + (c.musica.bonus || 0)) + (c.combina ? .1 : 0)); c.ritmo = null; Som.calar(); sentar(); seguir_(); }
+  if (c.letra) { const v = c.letra.findLast?.(l => l[0] - .25 <= t)?.[1] ?? ''; if ($('letra') && $('letra').textContent !== v) $('letra').textContent = v; }
+  if (t > c.fim) { c.n.louvor = Math.min(1, c.acertos / c.ritmo.length * (1 + (c.musica.bonus || 0)) + (c.combina ? .1 : 0)); c.ritmo = null; Som.calar(); sentar(); seguir_(); }
 }
 function sentar() { gente.forEach(p => { p.modo = p.toca || p.recebe || p.posto ? 'parado' : 'sentado'; if (p.sentar) p.g.position.z = p.sentar.z; }); heroi.modo = 'parado'; }
 

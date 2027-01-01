@@ -6,7 +6,7 @@ const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [] }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -108,6 +108,9 @@ export function podeCulto(s, tipo) {
   if (tipo === 'casamento' && !s.noivos) return 'Nenhum casal marcou data.';
   return '';
 }
+// rodízio do louvor: primeiro as que nunca tocaram, depois as que tocaram há mais tempo; em empate, a que combina com o culto
+export function rodizio(s, cancoes, estilo) { const ordem = id => s.tocadas.lastIndexOf(id); return Object.keys(cancoes).sort((a, b) => ordem(a) - ordem(b) || (cancoes[b].estilo === estilo) - (cancoes[a].estilo === estilo)); }
+export function tocou(s, id) { s.tocadas = [...s.tocadas.filter(x => x !== id), id]; }
 // temas diferentes dos últimos vistos
 export function sortearTemas(s, tipo, r = Math.random) {
   const n = CULTOS[tipo].temas || 0, jovem = tipo === 'jovens';

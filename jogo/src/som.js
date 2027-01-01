@@ -5,7 +5,7 @@ export function acordar() { try { if (!ac) { ac = new (window.AudioContext || wi
 export function alternar() { ligado = !ligado; if (saida) saida.gain.value = ligado ? .5 : 0; return ligado; }
 function nota(n, t, d, v, tipo = 'triangle', dest = saida) { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = hz(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .05); }
 function batida(t, f0, f1, d, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(saida.canal || saida); o.start(t); o.stop(t + d); }
-let canal;
+let canal, disco = null;
 // musica: { bpm, acordes }
 export function louvor(musica, tempos, tem) {
   const TEMPO = 60 / musica.bpm, ACORDES = musica.acordes;
@@ -17,7 +17,11 @@ export function louvor(musica, tempos, tem) {
     if (b % 4 === 0) nota(a[0] - 12, t, 1.6, .22, 'triangle', canal);
     if (tem.bateria) { batida(t, b % 2 ? 220 : 120, b % 2 ? 140 : 42, .14, b % 2 ? .22 : .5); } }
 }
-export function calar() { if (canal && ac) { canal.gain.linearRampToValueAtTime(0, ac.currentTime + .4); canal = null; saida.canal = null; } }
+// músicas cantadas: cada arquivo só é baixado quando vai tocar
+const discos = new Map();
+export function baixar(url) { if (!ac) return Promise.resolve(null); if (!discos.has(url)) discos.set(url, fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).catch(() => { discos.delete(url); return null; })); return discos.get(url); }
+export function tocarDisco(b) { canal = ac.createGain(); canal.gain.value = 1.3; canal.connect(saida); const f = ac.createBufferSource(); f.buffer = b; f.connect(canal); f.start(ac.currentTime + .05); disco = f; return .05 + (ac.outputLatency || ac.baseLatency || 0); }
+export function calar() { if (canal && ac) { canal.gain.setValueAtTime(canal.gain.value, ac.currentTime); canal.gain.linearRampToValueAtTime(0, ac.currentTime + .6); try { disco?.stop(ac.currentTime + .7); } catch {} disco = null; canal = null; saida.canal = null; } }
 const toca = (...ns) => { if (ac) ns.forEach(([n, d]) => nota(n, ac.currentTime + d, .35, .16)); };
 // passos, porta, moedas, caixa e passarinhos: receitas curtas de ruído e notas
 let chiado;
