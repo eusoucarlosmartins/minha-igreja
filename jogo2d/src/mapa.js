@@ -1,0 +1,127 @@
+// A planta da igreja: medidas, paredes, lugares e o caminho de quem anda. Sem tela, testado em Node.
+// Unidade: 1 = um ponto de tela no iPhone. y cresce para baixo (para a rua).
+
+export const PAREDE = 84;  // altura da face das paredes do fundo
+export const NAVE = { x0: -220, x1: 220, y0: -420, y1: 250 };
+export const FACHADA = { y0: 250, y1: 330, porta: 50 };
+export const PALCO = { y1: -310, degrau: 60, alt: 14 };
+export const RUA = { calcada0: 474, calcada1: 548, fim: 760 };
+export const MUNDO = { x0: -600, x1: 600, y0: -560, y1: 790 };
+const oeste = { x0: -544, x1: -244 }, leste = { x0: 244, x1: 544 };
+// porta = trecho da parede da nave que abre
+export const SALAS = {
+  cantina: { ...oeste, y0: -40, y1: 250, porta: [92, 184], lado: -1 },
+  kids:    { ...oeste, y0: -420, y1: -130, porta: [-298, -206], lado: -1 },
+  loja:    { ...leste, y0: -40, y1: 250, porta: [92, 184], lado: 1 },
+  midia:   { ...leste, y0: -420, y1: -130, porta: [-298, -206], lado: 1 },
+};
+export const ESTAC = { x0: 124, x1: 570, y0: 348, y1: 452 };
+export const VAGAS = [166, 250, 334, 418, 502].map(x => ({ x, y: 440 }));
+
+// bancos: dois por fileira, três pessoas em cada um
+export const BANCOS = [0, 1, 2, 3].flatMap(l => [-1, 1].map(s => ({ x: s * 120, y: -176 + l * 78 })));
+export const ASSENTOS = BANCOS.flatMap((b, i) => [0, 1, 2].map(k => ({ banco: i, x: b.x + Math.sign(b.x) * (46 - k * 46), y: b.y })));
+
+export const PONTOS = {
+  pulpito: { x: 0, y: -376, r: 28 }, recepcao: { x: -92, y: 372, r: 46 }, gazo: { x: 128, y: -262 }, entrega: { x: 128, y: -236 },
+  cafe: { x: -470, y: 8, r: 40 }, balcaoCafe: { x: -452, y: 84 }, estoque: { x: 470, y: 8, r: 40 }, balcaoLoja: { x: 452, y: 84 },
+};
+// dinheiro no chão só onde se vende; no salão do culto, nunca
+export const PILHAS = { cantina: { x: -338, y: 88 }, loja: { x: 338, y: 88 } };
+export const JARDIM = [[-190, 404], [-320, 404], [-480, 404]]; // canteiros
+export const MESAS = [{ x: -486, y: 196 }, { x: -392, y: 214 }, { x: -298, y: 224 }];
+
+// onde fica a placa de cada compra
+const P = (x, y) => ({ x, y });
+export const PLACAS = {
+  ...Object.fromEntries(BANCOS.map((b, i) => ['banco' + (i + 1), P(b.x, b.y)])),
+  som: P(-172, -352), musica: P(-92, -352), bateria: P(112, -366), recepcao: P(84, 404), louvor: P(-54, -254),
+  cantina: P(-178, 138), loja: P(178, 138), kids: P(-178, -252), midia: P(190, -222),
+  aCantina: P(-330, 20), bolo: P(-400, 20), aLoja: P(330, 20), aMidia: P(330, -240), estac: P(176, 412),
+};
+
+// fila: lugares em ordem, do primeiro para trás
+export const FILAS = {
+  porta: [[-26, 352], [-26, 386], [-26, 420], [-26, 454], [-26, 488], [-66, 496], [-106, 496], [-146, 496]].map(([x, y]) => ({ x, y })),
+  gazo: [0, 1, 2, 3, 4, 5].map(i => ({ x: 128 - i * 40, y: -234 })),
+  cantina: [0, 1, 2, 3, 4].map(i => ({ x: -504 + i * 40, y: 124 })),
+  loja: [0, 1, 2, 3, 4].map(i => ({ x: 504 - i * 40, y: 124 })),
+};
+export const POSTOS = { recepcao: P(-92, 366), aMidia: P(400, -322), louvor: P(-112, -380), professora: P(-366, -366) };
+
+// onde fica cada móvel, conforme o que já foi comprado. A tela desenha esta mesma lista
+export function arranjo(compras) {
+  const l = [], p = (id, x, y, de, dy = 0) => l.push({ id, x, y, de, dy }), tem = k => compras.has(k);
+  BANCOS.forEach((b, i) => { const k = 'banco' + (i + 1); if (i < 2 || tem(k)) { p('bancoAtras', b.x, b.y - 8, k); p('banco', b.x, b.y + 12, k); } });
+  p('pulpito', 0, -345); p('gazo', PONTOS.gazo.x, PONTOS.gazo.y + 2); p('estante', -186, 236); p('flores', -66, -322); p('flores', 66, -322); p('vaso', 198, 236); if (!tem('loja')) p('vaso', 198, 84);
+  if (tem('som')) { p('caixaSom', -192, -324, 'som'); p('caixaSom', 192, -324, 'som'); } if (tem('musica')) { p('teclado', -118, -337, 'musica'); p('violao', -150, -392, 'musica'); } if (tem('bateria')) p('bateria', 112, -337, 'bateria');
+  if (tem('cantina')) { p('cozinha', -394, -10, 'cantina'); p('balcao', -452, 98, 'cantina'); MESAS.forEach(m => p('mesa', m.x, m.y + 6, 'cantina')); p('vaso', -528, 242, 'cantina'); if (tem('bolo')) { p('bolo', -508, 99, 'bolo', -40); p('bolo', -300, -9, 'bolo', -44); } }
+  if (tem('loja')) { p('estoqueLoja', 394, -10, 'loja'); p('balcaoLoja', 452, 98, 'loja'); p('livros', 366, 212, 'loja'); p('arara', 486, 212, 'loja'); p('vaso', 528, 168, 'loja'); }
+  if (tem('kids')) { p('escorrega', -506, -302, 'kids'); p('mesinha', -310, -162, 'kids'); p('nichos', -470, -390, 'kids'); p('vaso', -262, -378, 'kids'); } if (tem('midia')) { p('mesaMidia', 400, -282, 'midia'); p('camera', 508, -192, 'midia'); p('luzMidia', 300, -392, 'midia'); p('luzMidia', 520, -380, 'midia'); p('camera', 190, 78, 'midia'); }
+  // terrenos ainda vazios
+  if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); } if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); } if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); } if (!tem('midia')) { p('arvore', 490, -210); p('arvore', 340, -310); p('arbusto', 400, -180); }
+  JARDIM.forEach(([x, y]) => p('canteiro', x, y + 6)); p('arvore', -560, 400); p('ipe', -256, 352); p('bancoPraca', -400, 410); p('poste', -124, 462); p('poste', 84, 462); p('arbusto', -400, 352); p('arbusto', -520, 352); if (tem('estac')) p('placaEstac', 122, 440, 'estac'); else { p('canteiro', 300, 410); p('arvore', 430, 420); p('arbusto', 200, 356); p('arbusto', 540, 380); p('ipe', 566, 440); }
+  for (const x of [-560, -380, -190, -95, 210, 390, 560]) p(x % 3 ? 'arbusto' : 'arvore', x, 786); for (const x of [-600, -300, 300, 600]) p('arvore', x, -528); p('ipe', -430, -524); p('ipe', 450, -524); p('arbusto', -150, -524); p('arbusto', 140, -524);
+  return l;
+}
+const PE = { estante: [54, 18], vaso: [26, 14], flores: [18, 10], poste: [14, 10], bancoPraca: [72, 16], placaEstac: [12, 8], arvore: [22, 14], ipe: [22, 14], arbusto: [52, 16], camera: [34, 14], luzMidia: [30, 12] }; // o que também barra o caminho
+const caixa = (x, y, w, d) => ({ x0: x - w / 2, x1: x + w / 2, y0: y - d, y1: y });
+// tudo o que ninguém atravessa. tem = conjunto de compras feitas
+export function solidos(tem) {
+  const l = [], R = (x0, y0, x1, y1) => l.push({ x0, y0, x1, y1 });
+  R(-700, -700, 700, NAVE.y0); R(-700, FACHADA.y0, -FACHADA.porta, FACHADA.y1); R(FACHADA.porta, FACHADA.y0, 700, FACHADA.y1);
+  R(-700, 548, 700, 900); R(-800, -700, -614, 900); R(614, -700, 800, 900);
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? -244 : 220, portas = Object.entries(SALAS).filter(([id, q]) => q.lado === s && tem.has(id)).map(([, q]) => q.porta).sort((a, b) => a[0] - b[0]);
+    let y = NAVE.y0; for (const [a, b] of portas) { R(x0, y, x0 + 24, a); y = b; } R(x0, y, x0 + 24, 250);
+    R(s < 0 ? -700 : 244, -130, s < 0 ? -244 : 700, -40); R(s < 0 ? -700 : 544, -700, s < 0 ? -544 : 700, 250);
+    for (const [id, q] of Object.entries(SALAS)) if (q.lado === s && !tem.has(id)) R(q.x0, q.y0, q.x1, q.y1);
+  }
+  R(-220, -314, -PALCO.degrau, -300); R(PALCO.degrau, -314, 220, -300); // beira do palco
+  l.push(caixa(0, -346, 44, 12)); // púlpito
+  l.push(caixa(PONTOS.gazo.x, PONTOS.gazo.y + 4, 44, 22));
+  BANCOS.forEach((b, i) => { if (i < 2 || tem.has('banco' + (i + 1))) l.push(caixa(b.x, b.y + 15, 148, 26)); });
+  if (tem.has('som')) for (const s of [-1, 1]) l.push(caixa(s * 192, -326, 44, 24));
+  if (tem.has('musica')) l.push(caixa(-118, -338, 62, 20));
+  if (tem.has('bateria')) l.push(caixa(112, -338, 92, 44));
+  if (tem.has('cantina')) { l.push(caixa(-394, -16, 300, 26), caixa(-452, 96, 184, 26)); MESAS.forEach(m => l.push(caixa(m.x, m.y + 8, 44, 24))); }
+  if (tem.has('loja')) { l.push(caixa(394, -16, 300, 26), caixa(452, 96, 184, 26), caixa(486, 214, 84, 30), caixa(366, 214, 84, 30)); }
+  if (tem.has('kids')) l.push(caixa(-506, -300, 64, 70), caixa(-310, -160, 70, 34), caixa(-470, -388, 110, 28));
+  if (tem.has('midia')) l.push(caixa(400, -280, 130, 30));
+  if (tem.has('estac')) R(ESTAC.x0, ESTAC.y0 - 20, ESTAC.x1 + 30, ESTAC.y1);
+  for (const [x, y] of JARDIM) l.push(caixa(x, y + 8, 60, 20));
+  for (const m of arranjo(tem)) if (PE[m.id]) l.push(caixa(m.x, m.y + 3, ...PE[m.id]));
+  return l;
+}
+// altura do chão (palco e degrau), só para desenhar
+export function altura(x, y) { if (y > -286 || Math.abs(x) > 220 || y < -420) return 0; if (y < PALCO.y1) return PALCO.alt; return Math.abs(x) <= PALCO.degrau ? PALCO.alt * Math.min(1, (-286 - y) / 24) : 0; }
+
+// ---- caminho (A* em uma grade) ----
+const C = 12, X0 = -600, Y0 = -432, LX = 100, LY = 84, RAIO = 13.5;
+const cel = (x, y) => Math.max(0, Math.min(LX - 1, Math.floor((x - X0) / C))) + LX * Math.max(0, Math.min(LY - 1, Math.floor((y - Y0) / C)));
+const cx = i => X0 + (i % LX + .5) * C, cy = i => Y0 + (Math.floor(i / LX) + .5) * C;
+export function bate(l, x, y, r) { for (const q of l) { const dx = x - Math.max(q.x0, Math.min(q.x1, x)), dy = y - Math.max(q.y0, Math.min(q.y1, y)); if (dx * dx + dy * dy < r * r) return true; } return false; }
+export function grade(l) { const g = new Uint8Array(LX * LY); for (let i = 0; i < g.length; i++) g[i] = bate(l, cx(i), cy(i), RAIO) ? 1 : 0; return g; }
+function livrePerto(g, i) { if (!g[i]) return i; const x = i % LX, y = Math.floor(i / LX); for (let r = 1; r < 9; r++) { let m = -1, d = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= LX || v >= LY || g[u + v * LX]) continue; const q = a * a + b * b; if (q < d) { d = q; m = u + v * LX; } } if (m >= 0) return m; } return i; }
+const custo = new Float64Array(LX * LY), de = new Int32Array(LX * LY), visto = new Int32Array(LX * LY); let volta = 0;
+const VIZ = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [-1, 1, 1.42], [1, -1, 1.42], [-1, -1, 1.42]];
+const reta = (g, x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5); for (let k = 0; k <= n; k++) if (g[cel(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)]) return false; return true; };
+// devolve os pontos até o destino, já sem os zigue-zagues; null quando não há caminho
+export function caminho(g, x0, y0, x1, y1) {
+  const a = livrePerto(g, cel(x0, y0)), b = livrePerto(g, cel(x1, y1)), bx = b % LX, by = Math.floor(b / LX), fila = [[0, a]]; volta++; custo[a] = 0; de[a] = -1; visto[a] = volta;
+  const sobe = v => { fila.push(v); let i = fila.length - 1; while (i && fila[(i - 1) >> 1][0] > v[0]) { fila[i] = fila[(i - 1) >> 1]; i = (i - 1) >> 1; } fila[i] = v; };
+  const tira = () => { const t = fila[0], v = fila.pop(); if (fila.length) { let i = 0; for (;;) { let k = i * 2 + 1; if (k >= fila.length) break; if (k + 1 < fila.length && fila[k + 1][0] < fila[k][0]) k++; if (fila[k][0] >= v[0]) break; fila[i] = fila[k]; i = k; } fila[i] = v; } return t[1]; };
+  let achou = false; while (fila.length) { const i = tira(); if (i === b) { achou = true; break; } const x = i % LX, y = Math.floor(i / LX);
+    for (const [dx, dy, c] of VIZ) { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= LX || v >= LY) continue; const j = u + v * LX; if (g[j] || (dx && dy && (g[x + dx + y * LX] || g[x + v * LX]))) continue; const n = custo[i] + c; if (visto[j] === volta && custo[j] <= n) continue; visto[j] = volta; custo[j] = n; de[j] = i; sobe([n + Math.hypot(u - bx, v - by), j]); } }
+  if (!achou) return null;
+  const p = []; for (let i = b; i >= 0; i = de[i]) p.push({ x: cx(i), y: cy(i) }); p.reverse(); if (!g[cel(x1, y1)]) p.push({ x: x1, y: y1 });
+  const s = []; let k = 0, px = x0, py = y0; while (k < p.length) { let m = k; for (let j = Math.min(p.length - 1, k + 40); j > k; j--) if (reta(g, px, py, p[j].x, p[j].y)) { m = j; break; } s.push(p[m]); px = p[m].x; py = p[m].y; k = m + 1; } return s;
+}
+// empurra para fora dos sólidos
+export function desgruda(l, e, r) {
+  for (let v = 0; v < 4; v++) for (const q of l) {
+    const nx = Math.max(q.x0, Math.min(q.x1, e.x)), ny = Math.max(q.y0, Math.min(q.y1, e.y)); let dx = e.x - nx, dy = e.y - ny; const d2 = dx * dx + dy * dy; if (d2 >= r * r) continue;
+    if (d2 > 1e-6) { const d = Math.sqrt(d2); e.x = nx + dx / d * r; e.y = ny + dy / d * r; continue; }
+    const s = [[e.x - q.x0 + r, -1, 0], [q.x1 - e.x + r, 1, 0], [e.y - q.y0 + r, 0, -1], [q.y1 - e.y + r, 0, 1]].sort((a, b) => a[0] - b[0])[0]; e.x += s[1] * s[0]; e.y += s[2] * s[0];
+  }
+}

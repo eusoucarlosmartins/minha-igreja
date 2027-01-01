@@ -1,0 +1,195 @@
+// O dia a dia da igreja, sem tela: quem chega, senta, toma café e vai embora, o dinheiro, as placas e os ajudantes.
+// A tela só lê o que está aqui e manda a direção do dedo. Testado e simulado em Node.
+import { VEL, MAOS, ESTOQUE, MIN_CULTO, PAUSA_CULTO, PRECO, COMPRAS, AJUDANTES, MISSOES, PADRAO, ROUPAS, pessoaDe } from './dados.js';
+import * as P from './mapa.js';
+import * as K from './culto.js';
+import { dar, AJUDA as TALENTO } from '../../jogo/src/talentos.js';
+
+export function novoJogo(igreja = 'Casa Cheia', ap = PADRAO) {
+  return { v: 1, igreja, ap: { ...ap }, caixa: 0, talentos: 0, membros: 0, compras: [], pago: {}, missao: 0, aprendidas: [], palavras: 0, vistos: [], cantadas: [], roupas: Object.keys(ROUPAS).filter(k => !ROUPAS[k].talentos), convites: 0, recebidos: 0, cultos: 0, arrumadas: 0, ofertas: 0, cafes: 0, vendas: 0, maiorCulto: 0, pilhas: { cantina: 0, loja: 0 }, est: { cantina: 0, loja: 0 }, tempo: 0, som: true, voz: true, visto: 0 };
+}
+const sorteio = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
+const perto = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r;
+export const R = 19, MURO = 12.5, FUNDO = 1.65; // meia largura da cabeça; folga das paredes; quem está atrás pode ficar mais perto do que quem está ao lado
+
+export function criar(s, semente = Date.now() % 1e6 + 1) {
+  const M = { s, r: sorteio(semente), t: 0, tem: new Set(s.compras), gente: [], eventos: [], culto: null, pausa: 0, id: 1, rel: { rua: 0, membro: 3, midia: 5, carro: 4, libera: 0 }, filas: { porta: [], gazo: [], cantina: [], loja: [] }, recebe: 0, parado: 0, carros: [], biblias: [], placaT: 0,
+    heroi: { heroi: true, x: -60, y: 440, dir: 'baixo', fase: 0, maos: null, n: 0, pegaT: 0, r: R } };
+  refazer(M); for (const a of Object.keys(AJUDANTES)) if (M.tem.has(a)) porAjudante(M, a); if (M.tem.has('kids')) porProfessora(M);
+  // quem volta a jogar encontra gente sentada
+  if (s.cultos) for (let i = 0; i < Math.min(s.membros, Math.floor(lugares(M).length * .5)); i++) { const a = vaga(M); if (!a) break; const p = nascer(M, a.x, a.y, true); p.lugar = a; p.estado = 'sentado'; p.dir = 'cima'; p.espera = 8 + M.r() * 20; }
+  for (let i = 0; i < 4; i++) passante(M, -420 + i * 230); return M;
+}
+const ev = (M, tipo, d = {}) => { M.eventos.push({ tipo, ...d }); };
+export function refazer(M) { M.solidos = P.solidos(M.tem); M.grade = P.grade(M.solidos); for (const p of M.gente) if (p.rota?.length) p.rota = P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || p.rota; }
+export const bancos = M => P.BANCOS.filter((b, i) => i < 2 || M.tem.has('banco' + (i + 1))).length;
+export const lugares = M => P.ASSENTOS.filter(a => a.banco < 2 || M.tem.has('banco' + (a.banco + 1)));
+export const sentados = M => M.gente.filter(p => p.estado === 'sentado');
+function vaga(M) { const o = new Set(M.gente.map(p => p.lugar)); for (const b of M.biblias) o.add(b.a); return lugares(M).find(a => !o.has(a)) || null; }
+// a Bíblia só aparece depois que a pessoa se levanta; enquanto não é guardada, ocupa o lugar
+export const biblias = M => M.biblias.filter(b => !M.gente.some(p => p.lugar === b.a));
+const livres = M => lugares(M).length - M.biblias.length - M.gente.filter(p => p.lugar || ['fila', 'chegando'].includes(p.estado)).filter(p => !p.crianca).length;
+
+// ---- pessoas ----
+function nascer(M, x, y, membro, op = {}) {
+  let semente = 1000 + Math.floor(M.r() * 1e6); if (membro) { const aqui = new Set(M.gente.map(p => p.semente)); for (let k = 0; k < 12; k++) { semente = 200 + Math.floor(M.r() * Math.max(1, M.s.membros)); if (!aqui.has(semente)) break; } }
+  const p = { id: M.id++, x, y, dir: 'baixo', fase: 0, membro, semente, ap: pessoaDe(semente, op), crianca: op.crianca, r: op.crianca ? 14 : R, estado: 'chegando', t: 0, vel: VEL.gente * (.92 + M.r() * .16) * (op.crianca ? 1.15 : 1) }; M.gente.push(p); return p;
+}
+const falar = (p, fala, t = 1.8) => { p.fala = fala; p.falaT = t; };
+function ir(M, p, x, y) { if (p.alvo && p.rota && Math.abs(p.alvo.x - x) + Math.abs(p.alvo.y - y) < 2) return; p.alvo = { x, y }; p.rota = P.caminho(M.grade, p.x, p.y, x, y) || [{ x, y }]; p.preso = 0; }
+const chegou = p => !p.rota?.length;
+function passante(M, x) { const l = M.r() < .5 ? 1 : -1, p = nascer(M, x ?? -l * 580, 514 + M.r() * 22, false); p.estado = 'passeio'; p.lado = l; p.convite = 0; p.vel *= .62; return p; }
+function entrarNaFila(M, p) { p.estado = 'fila'; p.t = 0; M.filas.porta.push(p); familia(M, p); }
+// com a sala Kids, parte das pessoas vem com uma criança
+function familia(M, p) { if (!M.tem.has('kids') || p.crianca || M.r() > .3 || M.gente.filter(q => q.crianca).length > 7) return; const c = nascer(M, p.x + 20, p.y + 6, false, { crianca: true }); c.pai = p; c.estado = 'comPai'; p.filho = c; }
+function sairDaFila(M, p) { for (const f of Object.values(M.filas)) { const i = f.indexOf(p); if (i >= 0) f.splice(i, 1); } }
+
+const ordem = ['porta', 'gazo', 'cantina', 'loja'];
+function pessoas(M, dt) {
+  for (const f of ordem) M.filas[f].forEach((p, i) => { const q = P.FILAS[f][Math.min(i, P.FILAS[f].length - 1)]; p.vez = i; if (i < P.FILAS[f].length || chegou(p)) ir(M, p, q.x - (f === 'porta' && i >= P.FILAS.porta.length ? (i - 7) * 40 : 0), q.y); });
+  for (const p of [...M.gente]) { p.t += dt; if (p.falaT > 0) p.falaT -= dt; PASSO[p.estado]?.(M, p, dt); }
+}
+function embora(M, p) { sairDaFila(M, p); p.lugar = null; p.estado = 'indo'; p.t = 0; const x = M.r() < .5 ? -580 : 580; ir(M, p, x, 500 + M.r() * 30); if (p.filho) { p.filho.estado = 'comPai'; } }
+// depois do culto: quem quer passa na cantina e na lojinha
+function proximoPasso(M, p) {
+  const c = M.tem.has('cantina') && !p.foiCafe && M.filas.cantina.length < 5 && M.r() < .62, l = M.tem.has('loja') && !p.foiLoja && M.filas.loja.length < 5 && M.r() < .36;
+  if (c) { p.foiCafe = true; p.estado = 'cantina'; p.t = 0; p.paciencia = 22; M.filas.cantina.push(p); } else if (l) { p.foiLoja = true; p.estado = 'loja'; p.t = 0; p.paciencia = 22; M.filas.loja.push(p); } else embora(M, p);
+}
+function comprarNo(M, p, f) {
+  if (p.vez !== 0 || !chegou(p)) { p.atende = 0; return; } p.dir = 'cima'; const s = M.s;
+  if (s.est[f] > 0) { p.atende = (p.atende || 0) + dt_(M); if (p.atende < .7) return; s.est[f]--; const v = f === 'cantina' ? (M.tem.has('bolo') ? PRECO.bolo : PRECO.cafe) : PRECO.loja; s.pilhas[f] += v; f === 'cantina' ? s.cafes++ : s.vendas++; ev(M, 'vendeu', { x: p.x, y: p.y, v, f }); sairDaFila(M, p); p.atende = 0;
+    if (f === 'cantina') { p.copo = true; p.estado = 'lanche'; p.t = 0; const m = P.MESAS[Math.floor(M.r() * 3)], a = M.r() * 6.28; ir(M, p, m.x + Math.cos(a) * 40, m.y - 4 + Math.sin(a) * 26); } else { p.sacola = true; proximoPasso(M, p); } return; }
+  if (!p.avisou && p.t > 2) { p.avisou = true; falar(p, f === 'cantina' ? 'Tem café?' : 'Tem Bíblia?', 2.4); } if (p.t > p.paciencia) { falar(p, 'Fica para a próxima!'); proximoPasso(M, p); }
+}
+// cada um entrega o que quer, sem anúncio; o total só aparece no resumo do próximo culto
+const oferta = (M, p) => (p.membro ? 25 : 15) + Math.floor(M.r() * 20);
+let dtAtual = 0; const dt_ = () => dtAtual;
+const PASSO = {
+  passeio(M, p, dt) {
+    const H = M.heroi; if (M.pausaConvite !== true && !p.recusou && !M.culto && perto(H, p, 62) && livres(M) > 0) { p.rota = null; p.convite += dt / .42; p.parou = true; p.dir = Math.abs(H.x - p.x) > Math.abs(H.y - p.y) ? (H.x > p.x ? 'dir' : 'esq') : H.y > p.y ? 'baixo' : 'cima';
+      if (p.convite >= 1) { p.parou = false; if (M.s.convites >= 3 && M.r() < .12) { p.recusou = true; falar(p, 'Hoje não posso, obrigado!'); ev(M, 'recusou', { x: p.x, y: p.y }); return; } M.s.convites++; p.vel /= .62; falar(p, ['Eu vou!', 'Que bom, vamos!', 'Aceito!', 'Obrigado pelo convite!'][Math.floor(M.r() * 4)]); ev(M, 'convidou', { x: p.x, y: p.y }); entrarNaFila(M, p); } return; }
+    p.parou = false; p.convite = Math.max(0, p.convite - dt); if (!p.rota) ir(M, p, p.lado * 580, p.y); if (chegou(p)) sumir(M, p);
+  },
+  fila(M, p) { if (chegou(p)) p.dir = p.vez < 5 ? 'cima' : 'dir'; },
+  chegando(M, p) { if (chegou(p)) { const a = p.lugar; if (perto(p, a, 46)) { p.estado = 'acomoda'; p.t = 0; p.rota = null; p.de = { x: p.x, y: p.y }; } else { p.alvo = null; ir(M, p, a.x, a.y - 27); if (p.t > 40) { p.x = a.x; p.y = a.y - 27; } } } },
+  acomoda(M, p) { const k = Math.min(1, p.t / .3), a = p.lugar; p.x = p.de.x + (a.x - p.de.x) * k; p.y = p.de.y + (a.y - p.de.y) * k; if (k >= 1) { p.estado = 'sentado'; p.dir = 'cima'; p.t = 0; p.espera = 42 + M.r() * 24; ev(M, 'sentou', { x: p.x, y: p.y }); } },
+  // espera o próximo culto; sem culto, ora em silêncio e segue o dia
+  sentado(M, p, dt) { if (M.culto) return; if (p.liberado || (M.s.cultos && (p.espera -= dt * (M.tem.has('louvor') ? 1.25 : 1)) < 0)) { if (M.rel.libera > 0) return; const da = !p.cultuou && (p.decide ?? (p.decide = M.r() < (p.membro ? .8 : .6))); if (da && M.filas.gazo.length > 4) return; M.rel.libera = .42; levantar(M, p, da); } },
+  levanta(M, p) { const k = Math.min(1, p.t / .3), a = p.lugar; p.x = a.x; p.y = a.y - 27 * k; if (k >= 1) { p.lugar = null; p.t = 0; if (p.da) { p.estado = 'gazo'; M.filas.gazo.push(p); } else proximoPasso(M, p); } },
+  gazo(M, p, dt) { if (p.vez !== 0 || !chegou(p)) return; p.dir = 'cima'; p.deposita = (p.deposita || 0) + dt; if (p.deposita < .4) return; const v = oferta(M, p); M.s.ofertas += v; ev(M, 'entregou', P.PONTOS.gazo); sairDaFila(M, p); proximoPasso(M, p); },
+  cantina(M, p) { comprarNo(M, p, 'cantina'); },
+  loja(M, p) { comprarNo(M, p, 'loja'); },
+  lanche(M, p) { if (chegou(p)) { p.dir = 'baixo'; if (p.t > 7) { p.copo = false; proximoPasso(M, p); } } },
+  indo(M, p) { if (p.y > 470 && (p.carro || Math.abs(p.x) > 560) || (chegou(p) && p.t > 1)) { if (chegou(p) || Math.abs(p.x) > 575) { if (p.filho) sumir(M, p.filho); sumir(M, p); } } },
+  // criança: anda com a família na rua e brinca na sala Kids durante o culto
+  comPai(M, p) { const q = p.pai; if (!M.gente.includes(q)) return sumir(M, p); if (['chegando', 'acomoda', 'sentado'].includes(q.estado)) { p.estado = 'brinca'; p.t = 0; p.prox = 0; return; } if (!p.rota?.length && !perto(p, q, 44)) { p.alvo = null; ir(M, p, q.x + 24, q.y + 4); } else if (p.rota && p.t > .7) { p.t = 0; p.alvo = null; if (!perto(p, q, 40)) ir(M, p, q.x + (p.x > q.x ? 24 : -24), q.y + 4); else p.rota = null; } },
+  brinca(M, p) { if (p.t < p.prox || !chegou(p)) { if (chegou(p)) p.pula = true; return; } p.pula = false; p.t = 0; p.prox = 1.5 + M.r() * 2.5; ir(M, p, -470 + M.r() * 180, -330 + M.r() * 140); },
+  ajudante(M, p, dt) { AJUDA[p.area]?.(M, p, dt); },
+};
+function levantar(M, p, da) { p.estado = 'levanta'; p.t = 0; p.da = da; p.liberado = false; p.decide = undefined; if (p.filho) p.filho.estado = 'comPai'; }
+function sumir(M, p) { sairDaFila(M, p); p.fora = true; const i = M.gente.indexOf(p); if (i >= 0) M.gente.splice(i, 1); }
+
+// ---- ajudantes ----
+function porAjudante(M, area) { const a = AJUDANTES[area], onde = P.POSTOS[area] || P.PLACAS[area], p = nascer(M, onde.x, onde.y, false); Object.assign(p, { estado: 'ajudante', area, nome: a.nome, ap: { ...pessoaDe(a.semente, { cor: a.cor }), mulher: ['recepcao', 'louvor'].includes(area), barba: false }, vel: VEL.ajudante, n: 0, t: 0 }); if (area === 'louvor' || area === 'recepcao') p.ap.cabelo = area === 'louvor' ? 'black' : 'chanel'; else if (['longo', 'coque', 'rabo', 'trancas', 'chanel'].includes(p.ap.cabelo)) p.ap.cabelo = 'curto'; if (P.POSTOS[area]) p.fixo = true; falar(p, a.fala, 3); return p; }
+function porProfessora(M) { const p = nascer(M, P.POSTOS.professora.x, P.POSTOS.professora.y, false); Object.assign(p, { estado: 'ajudante', area: 'prof', nome: 'Lídia', fixo: true, ap: { ...pessoaDe(91, { cor: '#e0a02f' }), mulher: true, cabelo: 'rabo', barba: false } }); }
+function carregador(M, p, dt, f, fonte, balcao) {
+  if (p.n < MAOS && p.fazendo !== 'leva') { ir(M, p, fonte.x + 34 * (f === 'loja' ? -1 : 1), fonte.y); if (!chegou(p)) return; p.dir = 'cima'; if (M.s.est[f] >= ESTOQUE - 1) return; p.pega = (p.pega || 0) + dt; if (p.pega > .55) { p.pega = 0; p.n++; p.maos = f; if (p.n >= MAOS) p.fazendo = 'leva'; } return; }
+  p.fazendo = 'leva'; ir(M, p, balcao.x + 20, balcao.y - 44); if (!chegou(p)) return; p.dir = 'baixo'; p.pega = (p.pega || 0) + dt; if (p.pega > .2 && M.s.est[f] < ESTOQUE) { p.pega = 0; p.n--; M.s.est[f]++; if (!p.n) { p.maos = null; p.fazendo = null; } }
+}
+const AJUDA = {
+  recepcao(M, p) { p.dir = M.filas.porta.length ? 'dir' : 'baixo'; },
+  aCantina(M, p, dt) { carregador(M, p, dt, 'cantina', P.PONTOS.cafe, P.PONTOS.balcaoCafe); },
+  aLoja(M, p, dt) { carregador(M, p, dt, 'loja', P.PONTOS.estoque, P.PONTOS.balcaoLoja); },
+  louvor(M, p) { p.dir = 'baixo'; p.canta = !!M.culto || M.gente.some(q => q.estado === 'sentado'); }, aMidia(M, p) { p.dir = 'baixo'; }, prof(M, p) { p.dir = 'baixo'; },
+};
+
+// ---- chegadas ----
+function chegadas(M, dt) {
+  const q = M.rel, s = M.s; for (const k of ['rua', 'membro', 'midia', 'carro', 'libera']) q[k] -= dt; const na = M.gente.filter(p => p.estado === 'passeio').length, cheia = M.filas.porta.length > 6;
+  if (q.rua < 0) { q.rua = 2.2 + M.r() * 2; if (na < 6) passante(M); }
+  if (cheia) return; const v = livres(M);
+  const vem = (membro, x = (M.r() < .5 ? -1 : 1) * 580, y = 505) => { const p = nascer(M, x, y, membro); entrarNaFila(M, p); return p; };
+  if (q.membro < 0) { q.membro = Math.max(1.7, 9 / (1 + s.membros * .2)) * (.8 + M.r() * .4); if (v > 0 && s.membros > M.gente.filter(p => p.membro).length) vem(true); }
+  if (M.tem.has('aMidia') && q.midia < 0) { q.midia = 7 + M.r() * 4; if (v > 0) vem(false); }
+  if (M.tem.has('estac') && q.carro < 0) { q.carro = 11 + M.r() * 5; const i = P.VAGAS.findIndex((a, k) => !M.carros.some(c => c.vaga === k)); if (v > 1 && i >= 0) M.carros.push({ vaga: i, t: 0, cor: Math.floor(M.r() * 6), fase: 'chega' }); }
+  for (const c of M.carros) { c.t += dt; if (c.fase === 'chega' && c.t > 3) { c.fase = 'parado'; c.t = 0; for (let k = 0; k < 2 && livres(M) > 0; k++) vem(M.r() < .5 && s.membros > 0, P.VAGAS[c.vaga].x - 14 + k * 28, 474); } else if (c.fase === 'parado' && c.t > 38) { c.fase = 'sai'; c.t = 0; } } M.carros = M.carros.filter(c => c.fase !== 'sai' || c.t < 3);
+}
+function recepcao(M, dt) {
+  const p = M.filas.porta[0], H = perto(M.heroi, P.PONTOS.recepcao, P.PONTOS.recepcao.r) || perto(M.heroi, { x: 0, y: 330 }, 44), aj = M.tem.has('recepcao'); M.naPorta = H;
+  if (!p || !chegou(p) || !(H || aj) || (M.culto && !aj)) { if (!p) M.recebe = 0; return; } const a = vaga(M); if (!a) { if (!p.cheio) { p.cheio = true; falar(p, 'Está cheio! Espero aqui.', 3); } return; }
+  M.recebe += dt / (H ? .42 : .8); if (M.recebe < 1) return; M.recebe = 0; M.filas.porta.shift(); p.lugar = a; p.estado = 'chegando'; p.t = 0; ir(M, p, a.x, a.y - 27); M.s.recebidos++; falar(p, ['Obrigado!', 'A paz!', 'Que bom estar aqui!', 'Amém!'][Math.floor(M.r() * 4)], 1.4); ev(M, 'recebeu', { x: p.x, y: p.y, heroi: H });
+}
+
+// ---- herói: recolher, carregar e pagar placas ----
+export const abertas = M => Object.keys(COMPRAS).filter(k => { const c = COMPRAS[k]; return !M.tem.has(k) && M.s.cultos >= (c.cultos || 0) && (c.depois || []).every(d => M.tem.has(d)); });
+export const falta = (M, k) => COMPRAS[k].preco - (M.s.pago[k] || 0);
+function heroi(M, dt, ent) {
+  const H = M.heroi, s = M.s; if (M.culto) return; const m = Math.hypot(ent.x, ent.y), v = Math.min(1, m);
+  if (m > .12) { H.x += ent.x / m * v * VEL.heroi * dt; H.y += ent.y / m * v * VEL.heroi * dt; H.fase += v * VEL.heroi * dt; H.anda = v; H.dir = Math.abs(ent.x) > Math.abs(ent.y) * 1.1 ? (ent.x > 0 ? 'dir' : 'esq') : ent.y > 0 ? 'baixo' : 'cima'; H.x = Math.max(-560, Math.min(560, H.x)); M.parado = 0; } else { H.anda = 0; M.parado += dt; }
+  for (const k of Object.keys(P.PILHAS)) { const q = s.pilhas[k]; if (q > 0 && perto(H, P.PILHAS[k], 52)) { M.pegaT = (M.pegaT || 0) + dt; if (M.pegaT > .045) { M.pegaT = 0; const n = Math.min(q, Math.max(5, Math.ceil(q / 7))); s.pilhas[k] -= n; s.caixa += n; ev(M, 'nota', { ...P.PILHAS[k], v: n }); if (!s.pilhas[k]) ev(M, 'recolheu', P.PILHAS[k]); } } }
+  // no salão, arruma-se: Bíblias deixadas nos bancos depois do culto. Arrumar todas é servir, e servir dá talento
+  for (const b of biblias(M)) if (perto(H, b, 50)) { M.biblias.splice(M.biblias.indexOf(b), 1); s.arrumadas++; const fim = !M.biblias.length; if (fim) dar(s, TALENTO); ev(M, 'arrumou', { x: b.x, y: b.y, fim }); break; }
+  H.pegaT -= dt; if (H.pegaT <= 0) for (const [f, fonte, b] of [['cantina', P.PONTOS.cafe, P.PONTOS.balcaoCafe], ['loja', P.PONTOS.estoque, P.PONTOS.balcaoLoja]]) { if (!M.tem.has(f)) continue;
+    if (perto(H, fonte, fonte.r) && H.n < MAOS && (!H.maos || H.maos === f)) { H.maos = f; H.n++; H.pegaT = .26; ev(M, 'pegou', { f }); }
+    else if (H.maos === f && H.n && s.est[f] < ESTOQUE && Math.abs(H.x - b.x) < 106 && H.y > b.y - 54 && H.y < b.y + 50) { H.n--; s.est[f]++; H.pegaT = .12; if (!H.n) H.maos = null; ev(M, 'repos', { x: b.x, y: b.y, f }); } }
+  // placa: parado em cima, o dinheiro vai saindo aos poucos
+  M.naPlaca = null; for (const k of abertas(M)) { const q = P.PLACAS[k]; if (Math.abs(H.x - q.x) > 36 || Math.abs(H.y - q.y) > 30) continue; M.naPlaca = k; if (M.parado < .22 || s.caixa <= 0) break; M.placaT += dt; if (M.placaT < .05) break; M.placaT = 0; const n = Math.min(s.caixa, falta(M, k), Math.max(2, Math.ceil(COMPRAS[k].preco / 26))); s.caixa -= n; s.pago[k] = (s.pago[k] || 0) + n; ev(M, 'paga', { x: q.x, y: q.y }); if (falta(M, k) <= 0) comprar(M, k); break; }
+}
+export function comprar(M, k) {
+  const s = M.s; if (M.tem.has(k)) return; M.tem.add(k); s.compras.push(k); delete s.pago[k]; refazer(M); if (AJUDANTES[k]) porAjudante(M, k); if (k === 'kids') porProfessora(M); ev(M, 'comprou', { k, ...P.PLACAS[k] });
+}
+
+// ---- culto ----
+export const podeCulto = M => (M.culto ? 'agora' : M.pausa > 0 ? 'pausa' : sentados(M).length < MIN_CULTO ? 'poucos' : '');
+export function comecarCulto(M) { if (podeCulto(M)) return false; const g = sentados(M); M.culto = { fase: 'louvor', cancao: K.proximaCancao(M.s), tema: K.sortearTema(M.s, M.r), n: g.length, q: 0 }; M.culto.notas = K.notas(M.culto.cancao); Object.assign(M.heroi, { x: 0, y: -366, dir: 'baixo', anda: 0 }); M.heroi.maos = null; M.heroi.n = 0; ev(M, 'culto'); return true; }
+export function fimDoLouvor(M) { M.culto.q = K.notaDoLouvor(M.culto.notas); M.culto.fase = 'mensagem'; }
+export function pregar(M, i) { const c = M.culto; if (c.res) return c.res; c.fase = 'palavra'; c.res = K.aprender(M.s, c.tema, i); return c.res; }
+export function encerrar(M) {
+  const c = M.culto, s = M.s, g = sentados(M); if (!c) return null; const q = c.q * .5 + (c.res?.ok ? .5 : .25), f = K.chanceDeVoltar(q, M.tem.has('kids')); let novos = 0, dizimos = 0, ofertas = s.ofertas;
+  for (const p of g) { if (M.r() < (p.membro ? .85 : .6)) ofertas += oferta(M, p); if (p.membro && M.r() < .68) dizimos += 50 + Math.floor(M.r() * 50); p.cultuou = true; p.liberado = true; if (!p.membro && (M.r() < f || (!s.cultos && novos < 2))) { p.membro = true; p.semente = 200 + s.membros; s.membros++; novos++; p.novo = true; } }
+  s.cultos++; s.maiorCulto = Math.max(s.maiorCulto, g.length); M.pausa = PAUSA_CULTO; M.rel.libera = 1; M.culto = null; M.heroi.y = -370; M.heroi.x = 0; M.saiuPulpito = false; s.ofertas = 0; s.caixa += dizimos + ofertas;
+  const ordem = P.BANCOS.map((b, i) => i).filter(i => i < 2 || M.tem.has('banco' + (i + 1))).sort(() => M.r() - .5).slice(0, Math.min(5, 1 + Math.ceil(g.length / 4))); M.biblias = ordem.map(i => { const a = P.ASSENTOS[i * 3 + 2]; return { a, x: a.x, y: a.y + 2 }; }); M.guarda = 45; M.noPulpito = false;
+  const r = { pessoas: g.length, dizimos, ofertas, novos, talentos: c.res?.talentos || 0, palavras: c.res?.novas || 0 }; ev(M, 'fimCulto', r); return r;
+}
+
+// ---- missões ----
+export function missao(M) { const m = MISSOES[M.s.missao]; if (!m) return null; const v = m.compra ? +M.tem.has(m.compra) : m.bancos ? bancos(M) : Math.min(m.meta, M.s[m.conta]); const k = m.compra || (m.bancos && proximoBanco(M)); return { ...m, v, de: m.meta || m.bancos || 1, k, falta: k && !M.tem.has(k) ? Math.max(0, falta(M, k) - M.s.caixa) : 0 }; }
+const proximoBanco = M => Object.keys(COMPRAS).find(k => k.startsWith('banco') && !M.tem.has(k));
+function missoes(M) { const m = missao(M); if (!m || M.culto || m.v < m.de) return; M.s.caixa += m.premio; M.s.missao++; ev(M, 'missao', m); if (m.festa) ev(M, 'festa'); }
+// para onde a seta aponta
+export function alvo(M) {
+  const m = missao(M), s = M.s, H = M.heroi; if (!m || M.culto) return null; if (m.compra || m.bancos) { const k = m.compra || abertas(M).find(k => k.startsWith('banco')); if (k && abertas(M).includes(k)) { if (s.caixa >= falta(M, k)) return P.PLACAS[k]; } return biblias(M)[0] ? biblias(M)[0] : s.pilhas.cantina > 30 ? P.PILHAS.cantina : s.pilhas.loja > 40 ? P.PILHAS.loja : podeCulto(M) === '' ? P.PONTOS.pulpito : M.filas.porta.length && !M.tem.has('recepcao') ? P.PONTOS.recepcao : passanteAlvo(M); }
+  if (m.alvo === 'passante') return passanteAlvo(M); if (m.alvo === 'recepcao') return M.filas.porta.length ? P.PONTOS.recepcao : passanteAlvo(M); if (m.alvo === 'biblia') return biblias(M)[0] || null;
+  if (m.alvo === 'pulpito') return !podeCulto(M) && (m.conta !== 'maiorCulto' || sentados(M).length >= m.meta) ? P.PONTOS.pulpito : M.filas.porta.length && !M.tem.has('recepcao') ? P.PONTOS.recepcao : podeCulto(M) === 'pausa' || livres(M) < 1 ? null : passanteAlvo(M);
+  if (m.alvo === 'cafe') return H.maos === 'cantina' ? P.PONTOS.balcaoCafe : s.est.cantina > 4 ? null : P.PONTOS.cafe; if (m.alvo === 'estoque') return H.maos === 'loja' ? P.PONTOS.balcaoLoja : s.est.loja > 3 ? null : P.PONTOS.estoque; return null;
+}
+function passanteAlvo(M) { if (livres(M) < 1) return null; let b = null, d = 1e9; for (const p of M.gente) if (p.estado === 'passeio' && !p.recusou) { const q = Math.hypot(p.x - M.heroi.x, p.y - M.heroi.y); if (q < d) { d = q; b = p; } } return b && { x: b.x, y: b.y - 58 }; }
+
+// ---- movimento: ninguém entra em ninguém ----
+const PARADOS = new Set(['sentado', 'acomoda', 'levanta']);
+function mover(M, dt) {
+  const G = M.gente; for (const p of G) { p.anda = 0; if (PARADOS.has(p.estado) || p.fixo || p.parou || !p.rota?.length) continue; const q = p.rota[0], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), v = p.vel * dt, ult = p.rota.length === 1;
+    if (d < (ult ? 3 : 9) || (ult && d < 16 && p.preso > .5)) { p.rota.shift(); continue; } const a = Math.min(1, d / v); p.x += dx / d * v * a; p.y += dy / d * v * a; p.fase += v; p.anda = 1; p.dir = Math.abs(dx) > Math.abs(dy) * 1.15 ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
+    p.menor = Math.min(p.menor ?? 1e9, d); if (p.ultQ !== q) { p.ultQ = q; p.menor = d; p.preso = 0; } else if (d <= p.menor + .01) p.preso = Math.max(0, p.preso - dt); else p.preso += dt; p.trava = (p.trava || 0) + dt; if (p.trava > 1.2) { const an = Math.hypot(p.x - (p.ux ?? 1e9), p.y - (p.uy ?? 1e9)); p.ux = p.x; p.uy = p.y; p.trava = 0; if (an < 12 && p.alvo) { p.rota = [{ x: p.x + (M.r() - .5) * 60, y: p.y + (M.r() - .5) * 60 }, ...(P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || [])]; } } }
+  const T = [M.heroi, ...G]; for (let v = 0; v < 2; v++) { for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j], dx = b.x - a.x, dy = (b.y - a.y) * FUNDO, r = a.r + b.r; if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d2 = dx * dx + dy * dy; if (d2 >= r * r) continue; const fa = a.fixo || PARADOS.has(a.estado) || (a.heroi && (M.culto || !b.fixo && !PARADOS.has(b.estado))), fb = b.fixo || PARADOS.has(b.estado); if (fa && fb) continue;
+      const d = Math.sqrt(d2) || .01, e = r - d, nx = d2 ? dx / d : 1, ny = dy / d, g = a.anda && b.anda !== undefined ? .5 : .28, pa = fa ? 0 : fb ? 1 : .5; // desvia sempre pela direita, para não travar de frente
+      a.x -= (nx + ny * g) * e * pa; a.y -= (ny - nx * g) * e * pa / FUNDO; b.x += (nx + ny * g) * e * (1 - pa); b.y += (ny - nx * g) * e * (1 - pa) / FUNDO; }
+    for (const p of T) if (!PARADOS.has(p.estado)) P.desgruda(M.solidos, p, p.crianca ? 9 : MURO); }
+}
+
+export function passo(M, dt, ent = { x: 0, y: 0 }) {
+  if (M.biblias.length && M.tem.has('recepcao') && !M.culto && (M.guarda -= dt) < 0) M.biblias = []; // se ninguém arrumar, a Cida guarda
+  dtAtual = dt; M.t += dt; M.s.tempo += dt; if (M.pausa > 0 && !M.culto) M.pausa -= dt; heroi(M, dt, ent); chegadas(M, dt); recepcao(M, dt); pessoas(M, dt); mover(M, dt); missoes(M);
+  // púlpito: parar um instante no círculo começa o culto
+  const H = M.heroi, no = perto(H, P.PONTOS.pulpito, P.PONTOS.pulpito.r + 4); if (!no) M.saiuPulpito = true; M.noPulpito = no && M.saiuPulpito !== false; M.sobe = M.noPulpito && !M.culto && !podeCulto(M) && M.parado > .1 ? (M.sobe || 0) + dt / .6 : 0;
+}
+
+// ---- jogo fechado: quem serve na cantina e na lojinha continua, por até 12 horas. A primeira hora rende mais ----
+export const HORAS_FORA = 12;
+export function enquantoFora(s, agora = Date.now()) {
+  const min = s.visto ? Math.max(0, Math.min(HORAS_FORA * 60, (agora - s.visto) / 60000)) : 0; s.visto = agora; if (min < 2) return null; const t = Math.min(min, 60) + Math.max(0, min - 60) * .2, tem = k => s.compras.includes(k);
+  const cantina = tem('aCantina') ? Math.floor(t * (tem('bolo') ? 3 : 2)) : 0, loja = tem('aLoja') ? Math.floor(t * 4) : 0; s.caixa += cantina + loja; return { min: Math.round(min), cantina, loja, total: cantina + loja };
+}
+export function vestir(s, id) { const r = ROUPAS[id]; if (!s.roupas.includes(id)) { if (s.talentos < r.talentos) return `Faltam ${r.talentos - s.talentos} talentos.`; s.talentos -= r.talentos; s.roupas.push(id); } s.ap.roupa = id; return ''; }
+// jogo salvo: confere e completa; o que vier estragado é ignorado
+export function abrir(txt) { try { const d = JSON.parse(txt); if (!d || d.v !== 1) return null; const b = novoJogo(), s = { ...b, ...d, ap: { ...b.ap, ...d.ap }, pilhas: { ...b.pilhas, ...d.pilhas }, est: { ...b.est, ...d.est } }; s.compras = s.compras.filter(k => COMPRAS[k]); if (!ROUPAS[s.ap.roupa]) s.ap.roupa = 'camisa'; return s; } catch { return null; } }

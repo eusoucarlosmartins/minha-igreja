@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Casa Cheia 2D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Casa Cheia 2D">
+<meta name="theme-color" content="#0e3f3b">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Igreja vista de cima"></canvas>
+<div id="manche" hidden><i></i></div>
+<header id="topo" hidden>
+  <div class="fichas">
+    <div class="ficha caixa"><svg viewBox="0 0 28 20"><rect x="1.5" y="1.5" width="25" height="17" rx="4"/><circle cx="14" cy="10" r="4"/></svg><b id="caixa">R$ 0</b></div>
+    <div class="ficha" id="fGente"><svg viewBox="0 0 24 22"><path d="M3 21c0-6 3.6-9 9-9s9 3 9 9z"/><circle cx="12" cy="6.5" r="5"/></svg><b id="membros">0</b></div>
+    <div class="ficha ouro"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.3"/><path d="M11 6v10M7.5 9.4h7" class="t"/></svg><b id="talentos">0</b></div>
+  </div>
+  <div id="missao"><p id="mTexto"></p><div class="barra"><i id="mBarra"></i><span id="mConta"></span></div><em id="mPremio"></em></div>
+</header>
+<p id="aviso" role="status"></p>
+<nav id="lado" hidden>
+  <button data-f="armario" aria-label="Roupas"><svg viewBox="0 0 28 28"><path d="M14 10c0-2 3-2 3-4.500a3 3 0 0 0-6 0"/><path d="M14 10 3.500 18.500c-1.500 1.300-.6 3 1 3h19c1.600 0 2.500-1.700 1-3z"/></svg></button>
+  <button data-f="palavras" aria-label="Palavras aprendidas"><svg viewBox="0 0 28 28"><path d="M14 7C10.500 4.500 6.500 4.300 3 5v16.500c3.500-.7 7.500-.5 11 2 3.500-2.500 7.500-2.700 11-2V5c-3.500-.7-7.500-.5-11 2zM14 7v16.500"/></svg></button>
+  <button data-f="menu" aria-label="Menu"><svg viewBox="0 0 28 28"><path d="M4 7.500h20M4 14h20M4 20.500h20"/></svg></button>
+</nav>
+<section id="louvor" hidden><p id="verso"></p><canvas id="pista"></canvas><div class="pe"><b id="ritmo">Toque quando a nota chegar ao círculo</b><button id="auto" data-f="auto" hidden></button></div></section>
+<section id="folha" hidden></section>
+<section id="criar" hidden>
+  <div class="vitrine"><canvas id="retrato"></canvas></div>
+  <div class="abas"><button data-f="aba" data-v="pessoa" class="on">Você</button><button data-f="aba" data-v="igreja">A igreja</button></div>
+  <div id="campos"></div>
+  <div class="fim"><button id="abrir" class="forte grande" data-f="abrir">Abrir a igreja</button></div>
+</section>
+<script type="module" src="src/jogo.js"></script>
+</body>
+</html>
