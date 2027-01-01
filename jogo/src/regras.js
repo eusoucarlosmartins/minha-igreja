@@ -8,7 +8,7 @@ const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0) }); }
+export function completar(s) { return Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, estacionamento: s.estacionamento || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0) }); }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -58,6 +58,7 @@ export function escalar(s, id, area) {
 export const temItem = (s, t) => s.itens.some(i => i.t === t);
 export function feita(s, c) {
   if (c.rua) return s.convidados >= c.rua; if (c.cantina) return !!s.cantina; if (c.item) return temItem(s, c.item); if (c.muda) return s.espaco !== 'sala';
+  if (c.estacionamento) return s.estacionamento >= c.estacionamento;
   return c.em === s.espaco ? (c.amplia ? s.ampliado >= c.amplia : s.moderno >= c.moderno) : c.em === 'sala';
 }
 export const etapaSeguinte = s => CRESCER.find(c => !feita(s, c)) || null;
@@ -74,7 +75,7 @@ export const podeProjeto = (s, t) => { const c = CRESCER.find(c => c.item === t)
 // paga e faz a obra. Loja, Kids, mídia, cantina e mudança têm o próprio caminho
 export function crescer(s, c) {
   if (!c?.em) return 'Essa etapa é feita em outro lugar.'; const e = podeEtapa(s, c); if (e) return e; const antes = planta(s).z; s.caixa -= c.preco;
-  if (c.moderno) { s.moderno = c.moderno; s.ambiente = 'moderno'; } else { s.ampliado = c.amplia; reposiciona(s, planta(s).z - antes); } return '';
+  if (c.moderno) { s.moderno = c.moderno; s.ambiente = 'moderno'; } else if (c.estacionamento) s.estacionamento = c.estacionamento; else { s.ampliado = c.amplia; reposiciona(s, planta(s).z - antes); } return '';
 }
 export function trocarAmbiente(s) { if (s.moderno) s.ambiente = s.ambiente === 'moderno' ? 'classico' : 'moderno'; }
 // a arrumação acompanha o altar; loja, Kids e mídia voltam a encostar na parede quando há lugar
@@ -159,7 +160,7 @@ export function sortearImprevisto(s, r = Math.random) {
 export function chamarPovo(s, r = Math.random, tipo = 'celebracao') {
   const t = totais(s);
   const regulares = Math.max(1, Math.min(s.membros, arred(s.membros * (.72 + s.comunhao / 350), r)));
-  const visitantes = arred(.8 + s.convites * 2 + s.confianca / 100 + forcaArea(s, 'midia') * .12 + (temItem(s, 'midia') ? 1 : 0) + (CULTOS[tipo].visitas || 0), r);
+  const visitantes = arred(.8 + s.convites * 2 + s.confianca / 100 + forcaArea(s, 'midia') * .12 + (temItem(s, 'midia') ? 1 : 0) + (s.estacionamento > 1 ? .7 : 0) + (CULTOS[tipo].visitas || 0), r);
   const musicos = Math.min(t.musicos, Math.max(0, regulares - 1));
   const emPe = Math.max(musicos, Math.min(s.pessoas.filter(p => ['louvor', 'recepcao', 'midia'].includes(p.area)).length, regulares - 1)); // quem serve em pé não ocupa cadeira
   const vagas = t.lugares + emPe;
@@ -249,7 +250,7 @@ export function ocupar(s, id, modo) {
   const erro = podeOcupar(s, id, modo);
   if (erro) return erro;
   s.caixa -= custoOcupar(s, id, modo);
-  if (id !== s.espaco) { const antes = planta(s).z; s.espaco = id; s.ampliado = 0; reposiciona(s, planta(s).z - antes); } // a ampliação fica no imóvel antigo
+  if (id !== s.espaco) { const antes = planta(s).z; s.espaco = id; s.ampliado = s.estacionamento = 0; reposiciona(s, planta(s).z - antes); } // a ampliação e o estacionamento ficam no imóvel antigo
   s.proprio = modo === 'comprar';
   return '';
 }

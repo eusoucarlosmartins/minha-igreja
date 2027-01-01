@@ -154,7 +154,7 @@ export const VISITAS = [
 ];
 
 // a jornada: começa na rua e cresce por projetos. Cada um pede um número de membros.
-// amplia: novo tamanho x/z; moderno: nível do visual; item: projeto que ocupa lugar na igreja
+// amplia: novo tamanho x/z; moderno: nível do visual; estacionamento: 1 terreno, 2 pronto; item: projeto que ocupa lugar na igreja
 export const CRESCER = [
   { nome: 'Convidar gente na rua', sobre: 'Saia pela porta e converse com quem passa', rua: 6, membros: 0, preco: 0 },
   { em: 'sala', nome: 'Ampliar a salinha', sobre: 'Derruba a parede dos fundos. Cabem mais cadeiras', membros: 7, preco: 500, amplia: 1, x: 4, z: 7.2 },
@@ -164,8 +164,10 @@ export const CRESCER = [
   { em: 'salao', nome: 'Paredes e piso modernos', sobre: 'Parede escura, ripas de madeira e piso de cimento', membros: 16, preco: 900, moderno: 1, conforto: 6 },
   { nome: 'Sala Kids', sobre: 'Espaço seguro para as crianças. Mais famílias ficam', membros: 18, preco: 700, item: 'kids', grande: true },
   { em: 'salao', nome: 'Ampliar os fundos', sobre: 'O salão fica mais comprido. Cabem mais fileiras', membros: 20, preco: 1500, amplia: 1, x: 5.5, z: 9.2 },
+  { em: 'salao', nome: 'Comprar o terreno ao lado', sobre: 'O lote vizinho passa a ser da igreja. Depois vira estacionamento', membros: 21, preco: 1900, estacionamento: 1 },
   { nome: 'Implantar a mídia', sobre: 'Câmera e mesa de transmissão. O culto chega a mais gente', membros: 22, preco: 1100, item: 'midia', grande: true },
   { em: 'salao', nome: 'Luzes de palco', sobre: 'Refletores e fitas de luz na cor da igreja', membros: 24, preco: 1600, moderno: 2, louvor: 6 },
+  { em: 'salao', nome: 'Fazer o estacionamento', sobre: 'Piso, vagas pintadas e postes de luz. Mais visitantes vêm', membros: 25, preco: 1400, estacionamento: 2, conforto: 4 },
   { em: 'salao', nome: 'Alargar o salão', sobre: 'Mais largo e mais comprido. O maior espaço até aqui', membros: 26, preco: 2600, amplia: 2, x: 6.5, z: 10.4 },
   { em: 'salao', nome: 'Painel de LED', sobre: 'Ocupa a parede do palco e mostra a sua logo', membros: 29, preco: 2800, moderno: 3, louvor: 8 },
 ];
