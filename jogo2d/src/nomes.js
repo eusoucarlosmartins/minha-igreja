@@ -6,7 +6,7 @@ const OUTROS = {
   centro: ['Sílvia Neide Carmem Jéssica Paula Letícia Amanda Cecília Nina Tereza Irene Olga Fátima Celina Mônica Sandra Dalva Judite'.split(' '), 'Fábio Chico Gilson Daniel Sérgio Vitor Leandro Bento Rafael Artur Danilo Álvaro Moacir Heitor Cauã Felipe Joel'.split(' ')],
   serra: ['Inês Lurdes Zilda Rebeca Eunice Viviane Carina Estela Maya Luzia Helga Norma Adélia Berta Anita Eliane Jurema Marli'.split(' '), 'Elias Dirceu Valdir Josué Abel Jorge Alan Vicente Noel Bruno Ciro Arno Gustavo Osmar Iuri Paulo Natan'.split(' ')],
 };
-const ORDEM = ['inicio', 'praia', 'centro', 'serra'], BASE = new RegExp(`(?<![\\p{L}])(${[...M, ...H].join('|')})(?![\\p{L}])`, 'gu');
+const ORDEM = ['inicio', 'praia', 'centro', 'serra'], BASE = new RegExp(`(?<![\\p{L}]|\\d )(${[...M, ...H].join('|')})(?![\\p{L}]| \\d)`, 'gu');
 const onde = s => s?.rede?.atual || 'inicio';
 const troca = (b, n) => { const o = OUTROS[b]; if (!o) return n; const i = M.indexOf(n), j = H.indexOf(n); return i >= 0 ? o[0][i] : j >= 0 ? o[1][j] : n; };
 // o nome que a pessoa daquela função tem no bairro de agora, sozinho ou dentro de uma frase

@@ -31,6 +31,7 @@ export const PONTOS = {
   ensaio: { x: 0, y: -258 }, computador: { x: 424, y: -290, r: 34 }, estudo: { x: 330, y: -186 }, cafe: { x: -470, y: 8, r: 40 }, balcaoCafe: { x: -452, y: 84 }, estoque: { x: 470, y: 8, r: 40 }, balcaoLoja: { x: 452, y: 84 },
 };
 // dinheiro no chão só onde se vende; no salão do culto, nunca
+export const ENTREGA = { x: 280, y: 484, r: 46 }; // as compras chegam na frente do estacionamento
 export const PILHAS = { cantina: { x: -338, y: 88 }, loja: { x: 338, y: 88 } };
 export const JARDIM = [[-190, 404], [-320, 404], [-480, 404]]; // canteiros
 export const MESAS = [{ x: -486, y: 196 }, { x: -392, y: 214 }, { x: -298, y: 224 }];

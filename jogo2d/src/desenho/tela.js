@@ -6,7 +6,7 @@ import { pintar, portal } from './chao.js';
 import * as P from '../mapa.js';
 import { nomeEm } from '../nomes.js';
 import { COMPRAS, AJUDANTES, ESTOQUE, DIA, TAREFAS, emDias, pessoaDe } from '../dados.js';
-import { abertas, falta, alvo, podeCulto, biblias, serve, ondeTarefa } from '../sim.js';
+import { caixasFora, abertas, falta, alvo, podeCulto, biblias, serve, ondeTarefa } from '../sim.js';
 
 export const cam = { x: 0, y: 420, z: 1 }; let chao = null, L = 0, A = 0, dpr = 1, moveis = [], nasceu = {}, efeitos = [], alfaPortal = 1, luz = 0;
 let bairro = 'inicio'; const VERDE = { praia: { arvore: 'coqueiro', ipe: 'coqueiro' }, serra: { arvore: 'pinheiro', ipe: 'pinheiro' }, centro: { ipe: 'arvore' } }; // o verde de cada bairro
@@ -16,6 +16,8 @@ export function medir(cv) { L = cv.clientWidth || innerWidth; A = cv.clientHeigh
 export function refazer(M, t = 0, nova) {
   const esc = Math.min(dpr * cam.z, 2.2); chao = null; bairro = M.s.rede.atual; chao = pintar(M.tem, esc, bairro); if (nova) nasceu[nova] = t;
   moveis = P.arranjo(M.tem).sort((a, b) => a.y - b.y).map(o => { const id = bairro === 'centro' && o.id === 'arvore' && o.y < -500 ? 'predio' : VERDE[bairro]?.[o.id]; return id ? { ...o, id } : o; });
+  // atrás da igreja, prédios e árvores altas não se empilham: o que ficaria colado vira arbusto
+  if (bairro !== 'inicio') { const altos = []; moveis = moveis.map(o => { if (o.y > -500 || !['predio', 'coqueiro', 'pinheiro', 'arvore'].includes(o.id)) return o; const l = o.id === 'predio' ? 124 : 84; if (altos.some(a => Math.abs(a.x - o.x) < l && Math.abs(a.y - o.y) < 168)) return { ...o, id: 'arbusto' }; altos.push(o); return o; }); }
 }
 export const mundo = (px, py) => ({ x: (px - L / 2) / cam.z + cam.x, y: (py - A / 2) / cam.z + cam.y });
 export const naTela = (x, y) => ({ x: (x - cam.x) * cam.z + L / 2, y: (y - cam.y) * cam.z + A / 2 });
@@ -36,7 +38,7 @@ function pilha(g, x, y, v, t) { const n = Math.min(18, 1 + Math.floor(v / 16)); 
 let ditas = []; // balões já desenhados neste quadro: o que encostaria em outro espera a vez
 const balao = (g, x, y, tx) => { g.font = `700 12.5px ${FONTE}`; const w = g.measureText(tx).width + 18; x = Math.max(cam.x - L / 2 / cam.z + w / 2 + 4, Math.min(cam.x + L / 2 / cam.z - w / 2 - 4, x)); if (ditas.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 3 && Math.abs(b.y - y) < 27)) return; ditas.push({ x, y, w }); linha(g, [x - 5, y - 2], [x, y + 6], [x + 5, y - 2]); pinta(g, '#fff8e8', 2); bloco(g, x - w / 2, y - 21, w, 21, 9, '#fff8e8', 2); g.fillStyle = '#fff8e8'; g.fillRect(x - 4, y - 4, 8, 4); texto(g, tx, x, y - 10.5, 12.5, '#1d3f39', { peso: 700 }); };
 function anel(g, x, y, r, k, cor, t, cheio) { g.lineWidth = 3.4; g.strokeStyle = '#10241f40'; bola(g, x, y + 2, r, r * .58); g.stroke(); g.strokeStyle = '#fff8e8'; g.setLineDash(cheio ? [] : [9, 7]); g.lineDashOffset = -t * 14; bola(g, x, y, r, r * .58); g.globalAlpha = .9; g.stroke(); g.setLineDash([]); g.globalAlpha = .22; g.fillStyle = cor; g.fill(); g.globalAlpha = 1; if (k > 0) { g.strokeStyle = cor; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, r, r * .58, 0, -1.57, -1.57 + Math.min(1, k) * 6.283); g.stroke(); } }
-function carga(tipo, n) { return g => { for (let i = 0; i < n; i++) tipo === 'cantina' ? por(g, movel('copo'), (i % 2 ? 6 : -6), -20 - Math.floor(i / 2) * 9) : por(g, movel('pacote'), 0, -14 - i * 11); }; }
+function carga(tipo, n) { if (tipo === 'caixa') return g => { g.save(); g.scale(.74, .74); por(g, movel('entrega'), 0, -8); g.restore(); }; return g => { for (let i = 0; i < n; i++) tipo === 'cantina' ? por(g, movel('copo'), (i % 2 ? 6 : -6), -20 - Math.floor(i / 2) * 9) : por(g, movel('pacote'), 0, -14 - i * 11); }; }
 
 export function quadro(g, M, t, dt, ui) {
   const z = cam.z, H = M.heroi, s = M.s, x0 = cam.x - L / 2 / z - 80, x1 = cam.x + L / 2 / z + 80, y0 = cam.y - A / 2 / z - 30, y1 = cam.y + A / 2 / z + 170, ve = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
@@ -47,13 +49,14 @@ export function quadro(g, M, t, dt, ui) {
   const pc = podeCulto(M); if (!M.culto) { const q = P.PONTOS.pulpito; if (!pc) anel(g, q.x, q.y - 14, 27, M.sobe || 0, C.laranja, t); }
   const rq = P.PONTOS.recepcao; if (!serve(M, 'recepcao') && !(s.agenda.falta && s.agenda.fase === 'convidar') && (M.filas.porta.length || s.recebidos || s.convites >= 3)) { anel(g, rq.x, rq.y, 38, M.naPorta ? M.recebe : 0, '#2f8a6b', t, M.naPorta); if (!M.naPorta) texto(g, 'RECEBER', rq.x, rq.y, 11, '#fff8e8', { borda: 2 }); }
   for (const q of s.sujo) if (ve(q[0], q[1])) marcaNoChao(g, q);
-  if (s.agenda.fase === 'convidar') for (const q of s.agenda.tarefas || []) { const o = { ...TAREFAS[q.id], ...ondeTarefa(q) }; if (o.chao && !q.feita) { const a = P.altura(o.x, o.y); anel(g, o.x, o.y - a, 36, q.v / q.meta, C.laranja, t, M.fazendo === q.id); if (M.fazendo !== q.id) texto(g, o.chao, o.x, o.y - a, 11, '#fff8e8', { borda: 2 }); } }
+  if (s.agenda.fase === 'convidar') for (const q of s.agenda.tarefas || []) { const o = { ...TAREFAS[q.id], ...ondeTarefa(q) }; if (q.id === 'ensaio' && !M.equipe) o.chao = 'ENSAIO ÀS 18H'; if (o.chao && !q.feita) { const a = P.altura(o.x, o.y); anel(g, o.x, o.y - a, 36, q.v / q.meta, C.laranja, t, M.fazendo === q.id); if (M.fazendo !== q.id) texto(g, o.chao, o.x, o.y - a, 11, '#fff8e8', { borda: 2 }); } }
   for (const [f, q] of [['cantina', P.PONTOS.cafe], ['loja', P.PONTOS.estoque]]) if (M.tem.has(f)) anel(g, q.x, q.y + 6, 32, 0, '#f6c650', t, H.maos === f);
-  if (!M.culto) { const q = P.PONTOS.computador; anel(g, q.x, q.y, 32, 0, C.laranja, t, s.devendo > 0); texto(g, 'COMPUTADOR', q.x, q.y, 10.5, '#fff8e8', { borda: 2 }); for (const [f, k] of [['cantina', 'cafe'], ['loja', 'estoque']]) if (M.tem.has(f)) texto(g, s.dep[f] ? `${s.dep[f]} guardados` : 'SEM REPOSIÇÃO', P.PONTOS[k].x, P.PONTOS[k].y + 8, 10.5, s.dep[f] ? '#fff8e8' : '#ffd0b8', { borda: 2 }); }
+  if (!M.culto) { const q = P.PONTOS.computador; anel(g, q.x, q.y, 32, 0, C.laranja, t, s.devendo > 0); texto(g, 'COMPUTADOR', q.x, q.y, 10.5, '#fff8e8', { borda: 2 }); for (const [f, k] of [['cantina', 'cafe'], ['loja', 'estoque']]) if (M.tem.has(f)) texto(g, s.dep[f] ? `${s.dep[f]} guardados` : s.caixas[f] ? 'PEGUE A ENTREGA' : s.chega[f] ? 'CHEGA AMANHÃ' : 'SEM REPOSIÇÃO', P.PONTOS[k].x, P.PONTOS[k].y + 8, 10.5, s.dep[f] ? '#fff8e8' : '#ffd0b8', { borda: 2 }); }
   for (const [k, o] of Object.entries(s.obras)) { const q = P.PLACAS[k]; if (o.falta > 0 && ve(q.x, q.y)) { bloco(g, q.x - 42, q.y - 24, 84, 46, 9, '#f6c650'); texto(g, 'EM OBRAS', q.x, q.y - 9, 13, '#3a2410'); texto(g, emDias(o.falta), q.x, q.y + 9, 11.5, '#3a2410'); } }
   const ab = abertas(M); if (!M.culto) for (const k of ab) { const q = P.PLACAS[k]; if (ve(q.x, q.y)) { const a = P.altura(q.x, q.y); if (a) { g.save(); g.translate(0, -a); placa(g, M, k, t); g.restore(); } else placa(g, M, k, t); } }
+  const fora = caixasFora(M); if (fora.length && !M.culto) { anel(g, P.ENTREGA.x, P.ENTREGA.y, 40, 0, '#f6c650', t, true); texto(g, 'ENTREGA', P.ENTREGA.x, P.ENTREGA.y + 4, 11, '#fff8e8', { borda: 2 }); }
   // ordem de profundidade
-  const l = []; for (const m of moveis) if (ve(m.x, m.y)) l.push(m); const gp = H.y < 345 && H.y > P.NAVE.y0 - 80 && !(H.y > 300 && Math.abs(H.x) > 70); alfaPortal += ((gp ? .16 : 1) - alfaPortal) * Math.min(1, dt * 7); l.push({ y: 331, portal: true });
+  const l = fora.slice(0, 6).map((f, i) => ({ y: 463 + (i % 3) * .1 + Math.floor(i / 3) * .5, x: P.ENTREGA.x - 46 + (i % 3) * 46, dy: -Math.floor(i / 3) * 31, id: 'entrega' })); for (const m of moveis) if (ve(m.x, m.y)) l.push(m); const gp = H.y < 345 && H.y > P.NAVE.y0 - 80 && !(H.y > 300 && Math.abs(H.x) > 70); alfaPortal += ((gp ? .16 : 1) - alfaPortal) * Math.min(1, dt * 7); l.push({ y: 331, portal: true });
   for (const p of M.gente) if (ve(p.x, p.y)) l.push({ y: p.y + (p.estado === 'sentado' ? 2 : 0), p }); l.push({ y: H.y, p: H }); for (const k of Object.keys(P.PILHAS)) if (s.pilhas[k] > 0) l.push({ y: P.PILHAS[k].y + 4, pilha: k });
   for (const b of biblias(M)) l.push({ y: b.y + 13, b }); for (const c of M.carros) { const v = P.VAGAS[c.vaga], k = c.fase === 'chega' ? c.t / 3 : c.fase === 'sai' ? c.t / 3 : 1; if (c.fase === 'parado') l.push({ y: v.y, x: v.x, id: 'carroTras' + c.cor }); else if (c.fase === 'chega') { if (k < .6) l.push({ y: 640, x: -640 + (v.x + 640) * suave(k / .6), id: 'carroLado' + c.cor }); else l.push({ y: 640 - (640 - v.y) * suave((k - .6) / .4), x: v.x, id: 'carroTras' + c.cor }); } else if (k < .4) l.push({ y: v.y + (640 - v.y) * k / .4, x: v.x, id: 'carroTras' + c.cor }); else l.push({ y: 640, x: v.x + (720 - v.x) * ((k - .4) / .6) ** 1.6, id: 'carroLado' + c.cor }); }
   if (s.agenda.fase === 'convidar') for (const k of Object.keys(s.obras)) (TURMA[k] || TURMA.ampliar).forEach(([x, y, n], i) => { const p = pedreiro(k + i, n); p.x = x; p.y = y + (TURMA[k] ? 0 : -P.recuo); p.bracos = 'toca'; p.ritmo = 6 + i; if (ve(p.x, p.y)) l.push({ y: p.y, p }); });

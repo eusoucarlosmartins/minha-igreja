@@ -8,7 +8,7 @@ export const MAOS = 4;               // quantos cafés ou pacotes cabem nas mão
 export const ESTOQUE = 12;           // quanto cabe em cada balcão
 export const MIN_CULTO = 4;          // pessoas sentadas para começar um culto
 // um culto por dia, às 20h: cada parte do dia tem um horário e dura alguns segundos de jogo. O culto só termina quando quem joga encerra
-export const DIA = { convidar: { de: 14, ate: 19, dura: 64 }, chegada: { de: 19, ate: 20, dura: 30 }, culto: { de: 20, ate: 21.25, dura: 60 }, depois: { de: 21.25, ate: 22.5, dura: 38 }, semluz: { de: 14, ate: 20, dura: 40 } };
+export const DIA = { convidar: { de: 14, ate: 19, dura: 74 }, chegada: { de: 19, ate: 20, dura: 30 }, culto: { de: 20, ate: 21.25, dura: 60 }, depois: { de: 21.25, ate: 22.5, dura: 38 }, semluz: { de: 14, ate: 20, dura: 40 } };
 // contas atrasadas: multa pequena por dia, corte de luz no terceiro dia (um dia sem culto) e taxa para religar
 export const ATRASO = { multa: .05, corte: 3, religar: .25 };
 export const PEDIDO = { porPessoa: 14, intervalo: 3, ref: '2 Coríntios 9:7', texto: "Cada um dê conforme determinou em seu coração, não com relutância nem por obrigação, pois Deus ama quem dá com alegria." };
@@ -23,8 +23,9 @@ export function contasDoDia(tem, lugares, cultos) { if (cultos < 2) return { alu
 export const TAREFAS = {
   convites: { nome: 'Convidar', feito: 'Convites feitos' }, arrumar: { nome: 'Arrumar o salão', feito: 'Salão arrumado' },
   cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: 330, y: -186 },
-  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 52, get y() { return PONTOS.ensaio.y; } }, ouvir: { nome: 'Ouvir alguém', feito: 'Alguém foi ouvido', chao: 'OUVIR', x: 150, y: 484 }, faxina: { nome: 'Limpar a igreja', feito: 'Igreja limpa' }, encontro: { nome: 'Ensinar', feito: 'Encontro feito', chao: 'ENSINAR', x: 336, y: -272 }, escala: { nome: 'Chamar quem cubra', feito: 'Lugar coberto', chao: 'CHAMAR' }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição comprada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
+  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 52, get y() { return PONTOS.ensaio.y; } }, ouvir: { nome: 'Ouvir alguém', feito: 'Alguém foi ouvido', chao: 'OUVIR', x: 150, y: 484 }, faxina: { nome: 'Limpar a igreja', feito: 'Igreja limpa' }, encontro: { nome: 'Ensinar', feito: 'Encontro feito', chao: 'ENSINAR', x: 336, y: -272 }, escala: { nome: 'Chamar quem cubra', feito: 'Lugar coberto', chao: 'CHAMAR' }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição pedida' }, entrega: { nome: 'Guardar a entrega', feito: 'Entrega guardada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
 };
+export const EQUIPE_AS = 18, ANTES_DA_EQUIPE = 52; // quem serve chega às 18h, duas horas antes do culto; segundos de jogo até lá
 export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
 
 // Compras feitas parando em cima da placa. tipo diz o que aparece; depois = o que precisa existir antes; cultos = quantos cultos antes.
