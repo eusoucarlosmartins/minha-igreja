@@ -101,7 +101,14 @@ const C = 12, X0 = -600, Y0 = -432, LX = 100, LY = 84, RAIO = 13.5;
 const cel = (x, y) => Math.max(0, Math.min(LX - 1, Math.floor((x - X0) / C))) + LX * Math.max(0, Math.min(LY - 1, Math.floor((y - Y0) / C)));
 const cx = i => X0 + (i % LX + .5) * C, cy = i => Y0 + (Math.floor(i / LX) + .5) * C;
 export function bate(l, x, y, r) { for (const q of l) { const dx = x - Math.max(q.x0, Math.min(q.x1, x)), dy = y - Math.max(q.y0, Math.min(q.y1, y)); if (dx * dx + dy * dy < r * r) return true; } return false; }
-export function grade(l) { const g = new Uint8Array(LX * LY); for (let i = 0; i < g.length; i++) g[i] = bate(l, cx(i), cy(i), RAIO) ? 1 : 0; return g; }
+// só vale o chão ligado à rua: um vão fechado entre móveis conta como parede, e ninguém é mandado para lá
+export function grade(l) {
+  const g = new Uint8Array(LX * LY); for (let i = 0; i < g.length; i++) g[i] = bate(l, cx(i), cy(i), RAIO) ? 1 : 2; const f = [cel(0, 505)]; g[f[0]] = 0;
+  while (f.length) { const i = f.pop(), x = i % LX; for (const j of [x ? i - 1 : -1, x < LX - 1 ? i + 1 : -1, i - LX, i + LX]) if (g[j] === 2) { g[j] = 0; f.push(j); } } return g;
+}
+// quem ficou preso em um vão, ou embaixo de um móvel novo, volta para o chão livre mais próximo
+export function solta(g, e) { const a = cel(e.x, e.y); if (!g[a]) return false; const b = livrePerto(g, a); if (g[b]) return false; e.x = cx(b); e.y = cy(b); return true; }
+export const avista = (g, a, b) => reta(g, a.x, a.y, b.x, b.y);
 function livrePerto(g, i) { if (!g[i]) return i; const x = i % LX, y = Math.floor(i / LX); for (let r = 1; r < 9; r++) { let m = -1, d = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= LX || v >= LY || g[u + v * LX]) continue; const q = a * a + b * b; if (q < d) { d = q; m = u + v * LX; } } if (m >= 0) return m; } return i; }
 const custo = new Float64Array(LX * LY), de = new Int32Array(LX * LY), visto = new Int32Array(LX * LY); let volta = 0;
 const VIZ = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [-1, 1, 1.42], [1, -1, 1.42], [-1, -1, 1.42]];

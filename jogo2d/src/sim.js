@@ -1,12 +1,12 @@
 // O dia a dia da igreja, sem tela: quem chega, senta, toma café e vai embora, o dinheiro, as placas e os ajudantes.
 // A tela só lê o que está aqui e manda a direção do dedo. Testado e simulado em Node.
-import { VEL, MAOS, ESTOQUE, MIN_CULTO, PAUSA_CULTO, PRECO, COMPRAS, AJUDANTES, MISSOES, PADRAO, ROUPAS, pessoaDe } from './dados.js';
+import { VEL, MAOS, ESTOQUE, MIN_CULTO, PAUSA_CULTO, PRECO, COMPRAS, AJUDANTES, MISSOES, PADRAO, ROUPAS, BONES, PRODUTOS, veste, pessoaDe } from './dados.js';
 import * as P from './mapa.js';
 import * as K from './culto.js';
 import { dar, AJUDA as TALENTO } from '../../jogo/src/talentos.js';
 
 export function novoJogo(igreja = 'Casa Cheia', ap = PADRAO) {
-  return { v: 1, igreja, ap: { ...ap }, caixa: 0, talentos: 0, membros: 0, compras: [], pago: {}, missao: 0, aprendidas: [], palavras: 0, vistos: [], cantadas: [], roupas: Object.keys(ROUPAS).filter(k => !ROUPAS[k].talentos), convites: 0, recebidos: 0, cultos: 0, arrumadas: 0, ofertas: 0, cafes: 0, vendas: 0, maiorCulto: 0, pilhas: { cantina: 0, loja: 0 }, est: { cantina: 0, loja: 0 }, tempo: 0, som: true, voz: true, visto: 0 };
+  return { v: 1, igreja, ap: { ...ap }, caixa: 0, talentos: 0, membros: 0, compras: [], pago: {}, missao: 0, aprendidas: [], palavras: 0, vistos: [], cantadas: [], usam: {}, roupas: Object.keys(ROUPAS).filter(k => !ROUPAS[k].talentos), convites: 0, recebidos: 0, cultos: 0, arrumadas: 0, ofertas: 0, cafes: 0, vendas: 0, maiorCulto: 0, pilhas: { cantina: 0, loja: 0 }, est: { cantina: 0, loja: 0 }, tempo: 0, som: true, voz: true, visto: 0 };
 }
 const sorteio = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
 const perto = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r;
@@ -23,7 +23,7 @@ export function criar(s, semente = Date.now() % 1e6 + 1) {
   for (let i = 0; i < 4; i++) passante(M, -420 + i * 230); return M;
 }
 const ev = (M, tipo, d = {}) => { M.eventos.push({ tipo, ...d }); };
-export function refazer(M) { M.solidos = P.solidos(M.tem); M.grade = P.grade(M.solidos); for (const p of M.gente) if (p.rota?.length) p.rota = P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || p.rota; }
+export function refazer(M) { M.solidos = P.solidos(M.tem); M.grade = P.grade(M.solidos); for (const p of [M.heroi, ...M.gente]) if (!p.fixo && !PARADOS.has(p.estado)) P.solta(M.grade, p); for (const p of M.gente) if (p.rota?.length) p.rota = P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || p.rota; }
 export const bancos = M => P.BANCOS.filter((b, i) => i < 2 || M.tem.has('banco' + (i + 1))).length;
 export const lugares = M => P.ASSENTOS.filter(a => a.banco < 2 || M.tem.has('banco' + (a.banco + 1)));
 export const sentados = M => M.gente.filter(p => p.estado === 'sentado');
@@ -35,10 +35,10 @@ const livres = M => lugares(M).length - M.biblias.length - M.gente.filter(p => p
 // ---- pessoas ----
 function nascer(M, x, y, membro, op = {}) {
   let semente = 1000 + Math.floor(M.r() * 1e6); if (membro) { const aqui = new Set(M.gente.map(p => p.semente)); for (let k = 0; k < 12; k++) { semente = 200 + Math.floor(M.r() * Math.max(1, M.s.membros)); if (!aqui.has(semente)) break; } }
-  const p = { id: M.id++, x, y, dir: 'baixo', fase: 0, membro, semente, ap: pessoaDe(semente, op), crianca: op.crianca, r: op.crianca ? 14 : R, estado: 'chegando', t: 0, vel: VEL.gente * (.92 + M.r() * .16) * (op.crianca ? 1.15 : 1) }; M.gente.push(p); return p;
+  const p = { id: M.id++, x, y, dir: 'baixo', fase: 0, membro, semente, ap: membro && M.s.usam[semente] ? veste(pessoaDe(semente, op), M.s.usam[semente]) : pessoaDe(semente, op), crianca: op.crianca, r: op.crianca ? 14 : R, estado: 'chegando', t: 0, vel: VEL.gente * (.92 + M.r() * .16) * (op.crianca ? 1.15 : 1) }; M.gente.push(p); return p;
 }
 const falar = (p, fala, t = 1.8) => { p.fala = fala; p.falaT = t; };
-function ir(M, p, x, y) { if (p.alvo && p.rota && Math.abs(p.alvo.x - x) + Math.abs(p.alvo.y - y) < 2) return; p.alvo = { x, y }; p.rota = P.caminho(M.grade, p.x, p.y, x, y) || [{ x, y }]; p.preso = 0; }
+function ir(M, p, x, y) { if (p.alvo && p.rota && Math.abs(p.alvo.x - x) + Math.abs(p.alvo.y - y) < 2 && (p.rota.length || Math.hypot(p.x - x, p.y - y) < 30)) return; p.alvo = { x, y }; p.rota = P.caminho(M.grade, p.x, p.y, x, y) || [{ x, y }]; p.preso = 0; }
 const chegou = p => !p.rota?.length;
 function passante(M, x) { const l = M.r() < .5 ? 1 : -1, p = nascer(M, x ?? -l * 580, 514 + M.r() * 22, false); p.estado = 'passeio'; p.lado = l; p.convite = 0; p.vel *= .62; return p; }
 function entrarNaFila(M, p) { p.estado = 'fila'; p.t = 0; M.filas.porta.push(p); familia(M, p); }
@@ -60,7 +60,7 @@ function proximoPasso(M, p) {
 function comprarNo(M, p, f) {
   if (p.vez !== 0 || !chegou(p)) { p.atende = 0; return; } p.dir = 'cima'; const s = M.s;
   if (s.est[f] > 0) { p.atende = (p.atende || 0) + dt_(M); if (p.atende < .7) return; s.est[f]--; const v = f === 'cantina' ? (M.tem.has('bolo') ? PRECO.bolo : PRECO.cafe) : PRECO.loja; s.pilhas[f] += v; f === 'cantina' ? s.cafes++ : s.vendas++; ev(M, 'vendeu', { x: p.x, y: p.y, v, f }); sairDaFila(M, p); p.atende = 0;
-    if (f === 'cantina') { p.copo = true; p.estado = 'lanche'; p.t = 0; const m = P.MESAS[Math.floor(M.r() * 3)], a = M.r() * 6.28; ir(M, p, m.x + Math.cos(a) * 40, m.y - 4 + Math.sin(a) * 26); } else { p.sacola = true; proximoPasso(M, p); } return; }
+    if (f === 'cantina') { p.copo = true; p.estado = 'lanche'; p.t = 0; const m = P.MESAS[Math.floor(M.r() * 3)], a = M.r() * 6.28; ir(M, p, m.x + Math.cos(a) * 40, m.y - 4 + Math.sin(a) * 26); } else { const id = PRODUTOS[Math.floor(M.r() * PRODUTOS.length)]; p.sacola = id; if (BONES[id]) p.ap = veste(p.ap, [id]); if (p.membro && id !== 'biblia') { const u = M.s.usam[p.semente] ||= []; M.s.usam[p.semente] = [...u.filter(k => !BONES[k] !== !BONES[id]), id]; } proximoPasso(M, p); } return; }
   if (!p.avisou && p.t > 2) { p.avisou = true; falar(p, f === 'cantina' ? 'Tem café?' : 'Tem Bíblia?', 2.4); } if (p.t > p.paciencia) { falar(p, 'Fica para a próxima!'); proximoPasso(M, p); }
 }
 // cada um entrega o que quer, sem anúncio; o total só aparece no resumo do próximo culto
@@ -118,7 +118,7 @@ function chegadas(M, dt) {
 }
 function recepcao(M, dt) {
   const p = M.filas.porta[0], H = perto(M.heroi, P.PONTOS.recepcao, P.PONTOS.recepcao.r) || perto(M.heroi, { x: 0, y: 330 }, 44), aj = M.tem.has('recepcao'); M.naPorta = H;
-  if (!p || !chegou(p) || !(H || aj) || (M.culto && !aj)) { if (!p) M.recebe = 0; return; } const a = vaga(M); if (!a) { if (!p.cheio) { p.cheio = true; falar(p, 'Está cheio! Espero aqui.', 3); } return; }
+  if (!p || !(chegou(p) || perto(p, P.FILAS.porta[0], 62)) || !(H || aj) || (M.culto && !aj)) { if (!p) M.recebe = 0; return; } const a = vaga(M); if (!a) { if (!p.cheio) { p.cheio = true; falar(p, 'Está cheio! Espero aqui.', 3); } return; }
   M.recebe += dt / (H ? .42 : .8); if (M.recebe < 1) return; M.recebe = 0; M.filas.porta.shift(); p.lugar = a; p.estado = 'chegando'; p.t = 0; ir(M, p, a.x, a.y - 27); M.s.recebidos++; falar(p, ['Obrigado!', 'A paz!', 'Que bom estar aqui!', 'Amém!'][Math.floor(M.r() * 4)], 1.4); ev(M, 'recebeu', { x: p.x, y: p.y, heroi: H });
 }
 
@@ -170,10 +170,11 @@ function passanteAlvo(M) { if (livres(M) < 1) return null; let b = null, d = 1e9
 // ---- movimento: ninguém entra em ninguém ----
 const PARADOS = new Set(['sentado', 'acomoda', 'levanta']);
 function mover(M, dt) {
-  const G = M.gente; for (const p of G) { p.anda = 0; if (PARADOS.has(p.estado) || p.fixo || p.parou || !p.rota?.length) continue; const q = p.rota[0], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), v = p.vel * dt, ult = p.rota.length === 1;
+  const G = M.gente; for (const p of G) { p.anda = 0; if (p.passa > 0) p.passa -= dt; /* espremido entre pessoas: passa por um instante */ if (PARADOS.has(p.estado) || p.fixo || p.parou || !p.rota?.length) continue; const q = p.rota[0], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), v = p.vel * dt, ult = p.rota.length === 1;
     if (d < (ult ? 3 : 9) || (ult && d < 16 && p.preso > .5)) { p.rota.shift(); continue; } const a = Math.min(1, d / v); p.x += dx / d * v * a; p.y += dy / d * v * a; p.fase += v; p.anda = 1; p.dir = Math.abs(dx) > Math.abs(dy) * 1.15 ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
-    p.menor = Math.min(p.menor ?? 1e9, d); if (p.ultQ !== q) { p.ultQ = q; p.menor = d; p.preso = 0; } else if (d <= p.menor + .01) p.preso = Math.max(0, p.preso - dt); else p.preso += dt; p.trava = (p.trava || 0) + dt; if (p.trava > 1.2) { const an = Math.hypot(p.x - (p.ux ?? 1e9), p.y - (p.uy ?? 1e9)); p.ux = p.x; p.uy = p.y; p.trava = 0; if (an < 12 && p.alvo) { p.rota = [{ x: p.x + (M.r() - .5) * 60, y: p.y + (M.r() - .5) * 60 }, ...(P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || [])]; } } }
-  const T = [M.heroi, ...G]; for (let v = 0; v < 2; v++) { for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j], dx = b.x - a.x, dy = (b.y - a.y) * FUNDO, r = a.r + b.r; if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d2 = dx * dx + dy * dy; if (d2 >= r * r) continue; const fa = a.fixo || PARADOS.has(a.estado) || (a.heroi && (M.culto || !b.fixo && !PARADOS.has(b.estado))), fb = b.fixo || PARADOS.has(b.estado); if (fa && fb) continue;
+    p.menor = Math.min(p.menor ?? 1e9, d); if (p.ultQ !== q) { p.ultQ = q; p.menor = d; p.preso = 0; } else if (d <= p.menor + .01) p.preso = Math.max(0, p.preso - dt); else p.preso += dt; p.trava = (p.trava || 0) + dt; if (p.trava > 1.2) { const an = Math.hypot(p.x - (p.ux ?? 1e9), p.y - (p.uy ?? 1e9)); p.ux = p.x; p.uy = p.y; p.trava = 0; if (p.alvo && (an < 12 || !P.avista(M.grade, p, p.rota[0]))) { // empurrado para longe do caminho, ou sem sair do lugar: escolhe outro caminho dali
+        if (an < 12) { p.emperra = (p.emperra || 0) + 1; if (p.emperra > 1) { P.solta(M.grade, p); p.passa = 1.4; p.emperra = 0; } } const l = { x: p.x + (M.r() - .5) * 60, y: p.y + (M.r() - .5) * 60 }, c = an < 12 && P.avista(M.grade, p, l) ? l : p; p.rota = [...(c === l ? [l] : []), ...(P.caminho(M.grade, c.x, c.y, p.alvo.x, p.alvo.y) || [])]; } else p.emperra = 0; } }
+  const T = [M.heroi, ...G]; for (let v = 0; v < 2; v++) { for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (a.passa > 0 || b.passa > 0) continue; const dx = b.x - a.x, dy = (b.y - a.y) * FUNDO, r = a.r + b.r; if (Math.abs(dx) > r || Math.abs(dy) > r) continue; const d2 = dx * dx + dy * dy; if (d2 >= r * r) continue; const fa = a.fixo || PARADOS.has(a.estado) || (a.heroi && (M.culto || !b.fixo && !PARADOS.has(b.estado))), fb = b.fixo || PARADOS.has(b.estado); if (fa && fb) continue;
       const d = Math.sqrt(d2) || .01, e = r - d, nx = d2 ? dx / d : 1, ny = dy / d, g = a.anda && b.anda !== undefined ? .5 : .28, pa = fa ? 0 : fb ? 1 : .5; // desvia sempre pela direita, para não travar de frente
       a.x -= (nx + ny * g) * e * pa; a.y -= (ny - nx * g) * e * pa / FUNDO; b.x += (nx + ny * g) * e * (1 - pa); b.y += (ny - nx * g) * e * (1 - pa) / FUNDO; }
     for (const p of T) if (!PARADOS.has(p.estado)) P.desgruda(M.solidos, p, p.crianca ? 9 : MURO); }
@@ -192,6 +193,6 @@ export function enquantoFora(s, agora = Date.now()) {
   const min = s.visto ? Math.max(0, Math.min(HORAS_FORA * 60, (agora - s.visto) / 60000)) : 0; s.visto = agora; if (min < 2) return null; const t = Math.min(min, 60) + Math.max(0, min - 60) * .2, tem = k => s.compras.includes(k);
   const cantina = tem('aCantina') ? Math.floor(t * (tem('bolo') ? 3 : 2)) : 0, loja = tem('aLoja') ? Math.floor(t * 4) : 0; s.caixa += cantina + loja; return { min: Math.round(min), cantina, loja, total: cantina + loja };
 }
-export function vestir(s, id) { const r = ROUPAS[id]; if (!s.roupas.includes(id)) { if (s.talentos < r.talentos) return `Faltam ${r.talentos - s.talentos} talentos.`; s.talentos -= r.talentos; s.roupas.push(id); } s.ap.roupa = id; return ''; }
+export function vestir(s, id) { const r = ROUPAS[id] || BONES[id]; if (!s.roupas.includes(id)) { if (s.talentos < r.talentos) return `Faltam ${r.talentos - s.talentos} talentos.`; s.talentos -= r.talentos; s.roupas.push(id); } if (BONES[id]) { if (s.ap.bone === id) delete s.ap.bone; else s.ap.bone = id; } else s.ap.roupa = id; return ''; }
 // jogo salvo: confere e completa; o que vier estragado é ignorado
-export function abrir(txt) { try { const d = JSON.parse(txt); if (!d || d.v !== 1) return null; const b = novoJogo(), s = { ...b, ...d, ap: { ...b.ap, ...d.ap }, pilhas: { ...b.pilhas, ...d.pilhas }, est: { ...b.est, ...d.est } }; s.compras = s.compras.filter(k => COMPRAS[k]); if (!ROUPAS[s.ap.roupa]) s.ap.roupa = 'camisa'; return s; } catch { return null; } }
+export function abrir(txt) { try { const d = JSON.parse(txt); if (!d || d.v !== 1) return null; const b = novoJogo(), s = { ...b, ...d, ap: { ...b.ap, ...d.ap }, usam: d.usam && typeof d.usam === 'object' ? d.usam : {}, pilhas: { ...b.pilhas, ...d.pilhas }, est: { ...b.est, ...d.est } }; s.compras = s.compras.filter(k => COMPRAS[k]); if (!ROUPAS[s.ap.roupa]) s.ap.roupa = 'camisa'; if (!BONES[s.ap.bone]) delete s.ap.bone; for (const k of b.roupas) if (!s.roupas.includes(k)) s.roupas.push(k); return s; } catch { return null; } }

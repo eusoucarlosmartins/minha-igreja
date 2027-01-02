@@ -1,0 +1,16 @@
+{
+ "name": "Casa Cheia",
+ "short_name": "Casa Cheia",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0e3f3b",
+ "theme_color": "#0e3f3b",
+ "icons": [
+  {
+   "src": "icone.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}

@@ -55,3 +55,4 @@ input{width:100%;font:700 19px/1.2 "Baloo 2",sans-serif;padding:10px 14px;border
 @media (min-width:700px){#aviso{top:140px}}
 @media (min-width:900px) and (max-height:800px){#criar{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;column-gap:20px}#criar>*{max-width:none}.vitrine{grid-row:1/4}#criar>.abas,#criar>#campos,#criar>.fim{max-width:520px;justify-self:start}.abas{padding-top:40px}}
 @media (max-height:700px){#campos{gap:5px;min-height:270px}.cores button{min-height:34px}}
+#folha h3{margin:14px 0 8px;font-size:18px;line-height:1.1}

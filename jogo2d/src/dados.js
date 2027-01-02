@@ -81,6 +81,13 @@ export const ROUPAS = {
   verde:   { nome: 'Camiseta verde',   tipo: 'camiseta', a: '#2b8a67', b: '#fff3dc', c: '#4a3b33' },
   vestido: { nome: 'Vestido laranja',  tipo: 'vestido',  a: '#e8622c', b: '#ffd98a', c: '#e8622c' },
   moletom: { nome: 'Moletom azul',     tipo: 'moletom',  a: '#4a7fb5', b: '#fff3dc', c: '#33383f' },
+  // camisetas com frase: escrito = linhas que cabem no peito e nas costas
+  cIgreja: { nome: 'Camiseta da igreja', tipo: 'camiseta', a: '#1f5a52', b: '#fff3dc', c: '#33383f', escrito: 'igreja' },
+  cFe:     { nome: 'Camiseta Fé',       tipo: 'camiseta', a: '#fff3dc', b: '#c2461a', c: '#33414f', escrito: ['FÉ'], talentos: 3 },
+  cJesus:  { nome: 'Camiseta Jesus',    tipo: 'camiseta', a: '#26282e', b: '#ffd98a', c: '#3f6fa3', escrito: ['JESUS'], talentos: 4 },
+  cTemas:  { nome: 'Camiseta Não temas', tipo: 'camiseta', a: '#25356b', b: '#ffe7b0', c: '#4a3b33', escrito: ['NÃO', 'TEMAS'], talentos: 4 },
+  cMaranata: { nome: 'Camiseta Maranata', tipo: 'camiseta', a: '#8c2f45', b: '#fff3dc', c: '#2b2f3a', escrito: ['MARA', 'NATA'], talentos: 5 },
+  cLuz:    { nome: 'Camiseta Luz do mundo', tipo: 'camiseta', a: '#f2b632', b: '#3a2b27', c: '#33414f', escrito: ['LUZ DO', 'MUNDO'], talentos: 5 },
   terno:   { nome: 'Terno verde',      tipo: 'terno',    a: '#1f5a52', b: '#ffffff', c: '#1f5a52', gravata: '#e8622c', talentos: 6 },
   flores:  { nome: 'Vestido de flores', tipo: 'vestido', a: '#b6457a', b: '#ffe2a6', c: '#b6457a', flores: true, talentos: 8 },
   jeans:   { nome: 'Jaqueta jeans',    tipo: 'jaqueta',  a: '#3f6fa3', b: '#fff8ec', c: '#2b2f3a', talentos: 12 },
@@ -88,6 +95,16 @@ export const ROUPAS = {
   linho:   { nome: 'Linho claro',      tipo: 'terno',    a: '#e2cfa4', b: '#ffffff', c: '#d3bd8d', gravata: '#2b8a67', talentos: 24 },
   noite:   { nome: 'Terno azul-noite', tipo: 'terno',    a: '#25356b', b: '#ffffff', c: '#25356b', gravata: '#f2b632', talentos: 32 },
 };
+export const BONES = {
+  bFe:    { nome: 'Boné Fé',    a: '#e8622c', b: '#fff3dc', escrito: 'FÉ', talentos: 3 },
+  bCruz:  { nome: 'Boné Cruz',  a: '#25356b', b: '#ffe7b0', escrito: '+', talentos: 3 },
+  bPaz:   { nome: 'Boné Paz',   a: '#fff3dc', b: '#1f5a52', escrito: 'PAZ', talentos: 4 },
+  bJesus: { nome: 'Boné Jesus', a: '#26282e', b: '#ffd98a', escrito: 'JESUS', talentos: 5 },
+};
+const FRASES = ['cFe', 'cJesus', 'cTemas', 'cMaranata', 'cLuz'];
+// o que a pessoa leva da lojinha; o que é de vestir aparece nela nas próximas visitas
+export const PRODUTOS = ['biblia', ...FRASES, ...Object.keys(BONES)];
+export const veste = (ap, l = []) => { const n = { ...ap }; delete n.k; delete n.comBone; for (const id of l) { if (BONES[id]) n.bone = id; else if (ROUPAS[id]) n.veste = ROUPAS[id]; } return n; };
 export const PADRAO = { mulher: false, pele: 3, cabelo: 'curto', corCabelo: 0, roupa: 'camisa' };
 
 const CORES_ROUPA = ['#d9573a', '#3f8f78', '#4a7fb5', '#e0a02f', '#8d5a97', '#c9547a', '#5d8f3c', '#f2e3c4', '#37596b', '#b5723c'], CALCAS = ['#33414f', '#4a3b33', '#5b6b7a', '#2e5148', '#6b4a3a'];
@@ -96,5 +113,6 @@ export function pessoaDe(semente, { crianca = false, cor } = {}) {
   let n = (semente * 48271 + 11) % 2147483647; const r = k => (n = (n * 16807) % 2147483647) % k; r(9); r(9);
   const mulher = !!(r(2)), cabelos = mulher ? ['longo', 'coque', 'rabo', 'trancas', 'chanel', 'black', 'cacheado'] : ['curto', 'topete', 'cacheado', 'black', 'curto', 'careca', 'topete'], idoso = !crianca && !r(6), a = cor || CORES_ROUPA[r(CORES_ROUPA.length)];
   const pele = r(PELES.length), tipo = cor ? 'camiseta' : mulher ? ['vestido', 'camiseta', 'vestido', 'moletom'][r(4)] : ['camiseta', 'camisa', 'moletom', 'camiseta'][r(4)], c = tipo === 'vestido' ? a : CALCAS[r(CALCAS.length)];
-  return { mulher, pele, cabelo: crianca && !mulher ? ['curto', 'cacheado', 'topete'][r(3)] : cabelos[r(cabelos.length)], corCabelo: idoso ? 5 : r(pele > 2 ? 2 : 5), barba: !mulher && !crianca && !r(3), oculos: !r(5), crianca, veste: { tipo, a, b: '#fff3dc', c, flores: tipo === 'vestido' && !r(2) } };
+  const ap = { mulher, pele, cabelo: crianca && !mulher ? ['curto', 'cacheado', 'topete'][r(3)] : cabelos[r(cabelos.length)], corCabelo: idoso ? 5 : r(pele > 2 ? 2 : 5), barba: !mulher && !crianca && !r(3), oculos: !r(5), crianca, veste: { tipo, a, b: '#fff3dc', c, flores: tipo === 'vestido' && !r(2) } };
+  if (!cor && !crianca) { const c = r(9), b = r(11); return veste(ap, [c < FRASES.length - 3 && FRASES[r(FRASES.length)], !b && Object.keys(BONES)[r(4)]]); } return ap; // alguns já chegam de camiseta com frase ou de boné
 }
