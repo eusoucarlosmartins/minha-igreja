@@ -1,5 +1,6 @@
 // Tudo o que fica parado no chão: grama, rua, pisos, paredes e fachada. É desenhado uma vez e refeito só quando uma sala abre.
 import { T, C, tela, caixa, bloco, pinta, disco, bola, risco, linha, dentro, tom, texto, semente, assar } from './tinta.js';
+import { PRAZO } from '../dados.js';
 import { NAVE, SALAS, aberta, PALCO, RUA, ESTAC, VAGAS } from '../mapa.js';
 import * as MARCA from '../../../jogo/src/marca.js';
 
@@ -55,6 +56,12 @@ function vidraDaFachada(g, x0, x1, lado, id) {
   for (const d of [-96, 0, 96]) { janela(g, m + d, 312, 54, 30); } const c = id === 'cantina' ? '#e8622c' : '#2f7f8f'; for (const d of [-96, 0, 96]) for (let i = 0; i < 6; i++) { linha(g, [m + d - 36 + i * 12, 270], [m + d - 24 + i * 12, 270], [m + d - 24 + i * 12, 283], [m + d - 30 + i * 12, 288], [m + d - 36 + i * 12, 283]); g.closePath(); pinta(g, i % 2 ? '#fff8e8' : c, 1.7); }
 }
 function cerca(g, x0, x1) { risco(g, T, 7, [x0, 312], [x1, 312]); risco(g, '#fff6e2', 3, [x0, 312], [x1, 312]); risco(g, T, 7, [x0, 322], [x1, 322]); risco(g, '#fff6e2', 3, [x0, 322], [x1, 322]); for (let x = x0 + 6; x < x1 - 4; x += 17) { linha(g, [x, 330], [x, 305], [x + 5, 299], [x + 10, 305], [x + 10, 330]); g.closePath(); pinta(g, '#fff6e2', 2); } }
+// obra em andamento: terra, contrapiso e a parede do fundo que sobe a cada dia
+function canteiro(g, x0, y0, x1, y1, k) {
+  bloco(g, x0 + 4, y0 - 4, x1 - x0 - 8, y1 - y0, 10, '#c79a5f'); const r = semente(x0 + 700); for (let i = 0; i < 46; i++) { g.fillStyle = i % 2 ? '#a87c46' : '#dcb47c'; g.fillRect(x0 + 14 + r() * (x1 - x0 - 34), y0 + 6 + r() * (y1 - y0 - 22), 7, 3); } if (y1 - y0 < 160) return;
+  bloco(g, x0 + 16, y0 + 2, x1 - x0 - 32, (y1 - y0 - 22), 3, '#b9bdb4', 2); for (let x = x0 + 74; x < x1 - 24; x += 58) risco(g, '#9da29a', 1.6, [x, y0 + 6], [x, y1 - 24]);
+  const a = 24 + 52 * k; bloco(g, x0 + 4, y0 - a + 6, x1 - x0 - 8, a, 1, '#c9612f'); for (let y = y0 + 6, l = 0; y > y0 - a + 10; y -= 10, l++) { risco(g, '#8f3f1c', 1.3, [x0 + 6, y - 10], [x1 - 6, y - 10]); for (let x = x0 + 12 + (l % 2) * 11; x < x1 - 8; x += 22) risco(g, '#8f3f1c', 1.3, [x, y], [x, Math.max(y - 10, y0 - a + 7)]); }
+}
 function terreno(g, q) { g.setLineDash([12, 9]); g.strokeStyle = '#fff6e2aa'; g.lineWidth = 3; caixa(g, q.x0 + 14, q.y0 + 14, 272, q.y1 - q.y0 - 28, 12); g.fillStyle = '#c79a5f55'; g.fill(); g.stroke(); g.setLineDash([]); }
 
 export function pintar(tem, esc) {
@@ -63,7 +70,8 @@ export function pintar(tem, esc) {
   // jardim: caminho da porta até a calçada
   g.fillStyle = '#ead9ba'; g.fillRect(-58, 328, 116, 147); const r = semente(9); for (let y = 334; y < 470; y += 21) for (let x = -56; x < 50; x += 28) { caixa(g, x + ((y / 21 & 1) ? 8 : 0), y, 24, 17, 5); g.fillStyle = tom('#f6e8cb', -r() * .1); g.fill(); g.strokeStyle = '#cdb78f'; g.lineWidth = 1.4; g.stroke(); } risco(g, T, 2.2, [-58, 330], [-58, 474]); risco(g, T, 2.2, [58, 330], [58, 474]);
   if (tem.has('estac')) { bloco(g, ESTAC.x0, ESTAC.y0, ESTAC.x1 - ESTAC.x0, 130, 8, '#74858b'); g.fillStyle = '#74858b'; g.fillRect(ESTAC.x0 + 4, 470, ESTAC.x1 - ESTAC.x0 - 8, 84); g.fillStyle = '#ffffff18'; g.fillRect(ESTAC.x0 + 4, 474, ESTAC.x1 - ESTAC.x0 - 8, 74); for (let i = 0; i <= VAGAS.length; i++) risco(g, '#fff6e2', 3.4, [VAGAS[0].x - 42 + i * 84, 358], [VAGAS[0].x - 42 + i * 84, 448]); }
-  for (const [id, q] of Object.entries(SALAS)) if (!aberta(tem, id)) terreno(g, q);
+  for (const [id, q] of Object.entries(SALAS)) if (!aberta(tem, id)) { const o = tem.obras?.[id]; if (o) canteiro(g, q.x0, q.y0, q.x1, q.y1, 1 - o.falta / PRAZO[id]); else terreno(g, q); }
+  if (tem.obras?.estac) canteiro(g, ESTAC.x0, ESTAC.y0, ESTAC.x1, 462, 0);
   // casa: sombra no gramado e piso
   g.fillStyle = '#10241f22'; g.fillRect(-262, 322, 524, 18); nave(g, tem); for (const id of ['kids', 'escritorio', 'cantina', 'loja']) if (aberta(tem, id)) { const q = SALAS[id]; SALA[id](g, q); tampo(g, q.lado < 0 ? q.x0 - 14 : q.x1, q.y0 - (id === 'kids' || id === 'escritorio' ? 98 : 90), 14, q.y1 - q.y0 + (q.y1 > 0 ? 102 : 90) + (q.y1 > 0 ? 0 : 14)); }
   // fundo das salas de cima, visto do quintal quando a de baixo ainda não existe

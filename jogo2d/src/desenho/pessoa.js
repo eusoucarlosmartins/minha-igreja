@@ -48,9 +48,9 @@ function cabeca(g, a, d, modo) {
 }
 // boné: copa por cima do cabelo e aba para onde a pessoa olha
 function bone(g, id, d) {
-  const b = BONES[id], x = d === 's' ? -2 : 0; mancha(g, b.a, L, () => { g.beginPath(); g.moveTo(x - 20.5, -5); g.bezierCurveTo(x - 23, -31, x + 23, -31, x + 20.5, -5); g.closePath(); });
+  const b = BONES[id] || { a: '#f6c650', b: '#fff8e8', escrito: '' }, x = d === 's' ? -2 : 0; mancha(g, b.a, L, () => { g.beginPath(); g.moveTo(x - 20.5, -5); g.bezierCurveTo(x - 23, -31, x + 23, -31, x + 20.5, -5); g.closePath(); });
   if (d === 'b') { g.beginPath(); g.arc(0, -4, 6, 3.3, 6.12); g.strokeStyle = T; g.lineWidth = 1.8; g.stroke(); } else { d === 's' ? caixa(g, 4, -9, 27, 6, 3) : caixa(g, -19, -9.5, 38, 7, 3.5); pinta(g, tom(b.a, -.14), L); }
-  const y = -16, s = d === 's' ? 5 : 0; if (b.escrito === '+') { g.fillStyle = b.b; g.fillRect(s - 1.3, y - 6, 2.6, 11); g.fillRect(s - 4, y - 3.2, 8, 2.6); } else letras(g, [b.escrito], s, y + 3.6, b.escrito.length > 3 ? 8.4 : 10.5, b.b, 30);
+  const y = -16, s = d === 's' ? 5 : 0; if (!b.escrito) return; if (b.escrito === '+') { g.fillStyle = b.b; g.fillRect(s - 1.3, y - 6, 2.6, 11); g.fillRect(s - 4, y - 3.2, 8, 2.6); } else letras(g, [b.escrito], s, y + 3.6, b.escrito.length > 3 ? 8.4 : 10.5, b.b, 30);
 }
 let vira = false; // quem anda para a esquerda é desenhado ao contrário; a letra é virada de volta
 function letras(g, l, x, y, tam, cor, larg) { if (vira) { g.save(); g.scale(-1, 1); x = -x; } g.fillStyle = cor; g.font = `800 ${tam}px "Baloo 2",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; l.forEach((t, i) => g.fillText(t, x, y + i * tam * .86, larg)); if (vira) g.restore(); }

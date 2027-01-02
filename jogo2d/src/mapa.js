@@ -57,7 +57,7 @@ export function mede(tem) { recuo = OBRAS.filter(k => tem.has(k)).length * AMPLI
 
 // onde fica cada móvel, conforme o que já foi comprado. A tela desenha esta mesma lista
 export function arranjo(compras) {
-  mede(compras); const r = -recuo, l = [], p = (id, x, y, de, dy = 0) => l.push({ id, x, y, de, dy }), tem = k => compras.has(k);
+  mede(compras); const r = -recuo, l = [], p = (id, x, y, de, dy = 0) => l.push({ id, x, y, de, dy }), tem = k => compras.has(k), ob = k => !!compras.obras?.[k];
   BANCOS.forEach((b, i) => { const k = 'banco' + (i + 1); if (i < 2 || tem(k)) { p('bancoAtras', b.x, b.y - 8, k); p('banco', b.x, b.y + 12, k); } });
   p('pulpito', 0, r - 345); p('gazo', PONTOS.gazo.x, PONTOS.gazo.y + 2); p('estante', -186, 236); p('escrivaninha', 424, -322); p('estante', 292, -392); p('estante', 352, -392); p('poltrona', 388, -176); p('vaso', 516, -388); p('vaso', 268, -146); p('flores', -40, r - 322); p('flores', 66, r - 322); if (!tem('midia')) p('vaso', 198, 236); if (!tem('loja')) p('vaso', 198, 84);
   if (tem('som')) { p('caixaSom', -196, r - 324, 'som'); p('caixaSom', 196, r - 324, 'som'); } if (tem('musica')) p('teclado', -166, r - 404, 'musica'); if (tem('louvor')) p('microfone', -78, r - 350, 'louvor'); if (tem('bateria')) p('bateria', -82, r - 408, 'bateria');
@@ -65,12 +65,15 @@ export function arranjo(compras) {
   if (tem('loja')) { p('estoqueLoja', 394, -10, 'loja'); p('balcaoLoja', 452, 98, 'loja'); p('livros', 366, 212, 'loja'); p('arara', 486, 212, 'loja'); p('vaso', 528, 168, 'loja'); }
   if (tem('kids')) { p('escorrega', -506, -302, 'kids'); p('mesinha', -310, -162, 'kids'); p('nichos', -470, -390, 'kids'); p('vaso', -262, -378, 'kids'); } if (tem('midia')) { p('mesaMidia', 140, 210, 'midia'); p('camera', 190, 78, 'midia'); }
   // terrenos ainda vazios
-  if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); } if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); } if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); }
-  JARDIM.forEach(([x, y]) => p('canteiro', x, y + 6)); p('arvore', -560, 400); p('ipe', -256, 352); p('bancoPraca', -400, 410); p('poste', -124, 462); p('poste', 84, 462); p('arbusto', -400, 352); p('arbusto', -520, 352); if (tem('estac')) p('placaEstac', 122, 440, 'estac'); else { p('canteiro', 300, 410); p('arvore', 430, 420); p('arbusto', 200, 356); p('arbusto', 540, 380); p('ipe', 566, 440); }
+  if (ob('cantina')) { p('andaime', -470, 30); p('tijolos', -312, 196); p('betoneira', -440, 176); } else if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); }
+  if (ob('loja')) { p('andaime', 470, 30); p('tijolos', 312, 196); p('betoneira', 440, 176); } else if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); }
+  if (ob('kids')) { p('andaime', -470, -350); p('tijolos', -312, -184); p('betoneira', -440, -204); } else if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); }
+  if (OBRAS.some(ob)) { p('andaime', -196, r - 452); p('andaime', 196, r - 452); p('obra', -176, 222); }
+  JARDIM.forEach(([x, y]) => p('canteiro', x, y + 6)); p('arvore', -560, 400); p('ipe', -256, 352); p('bancoPraca', -400, 410); p('poste', -124, 462); p('poste', 84, 462); p('arbusto', -400, 352); p('arbusto', -520, 352); if (tem('estac')) p('placaEstac', 122, 440, 'estac'); else if (ob('estac')) { p('obra', 250, 444); p('obra', 380, 444); p('obra', 510, 444); p('betoneira', 330, 400); p('tijolos', 470, 396); } else { p('canteiro', 300, 410); p('arvore', 430, 420); p('arbusto', 200, 356); p('arbusto', 540, 380); p('ipe', 566, 440); }
   for (const x of [-560, -380, -190, -95, 210, 390, 560]) p(x % 3 ? 'arbusto' : 'arvore', x, 786); for (const x of [-600, -300, 300, 600]) p('arvore', x, -528); p('ipe', -430, -524); p('ipe', 450, -524); p('arbusto', -150, r - 572); p('arbusto', 140, r - 572); if (recuo) for (let y = -520; y > r - 470; y -= 104) { p(y % 208 ? 'arvore' : 'ipe', -300, y - 60); p(y % 208 ? 'arbusto' : 'arvore', 300, y - 70); }
   return l;
 }
-const PE = { estante: [54, 18], vaso: [26, 14], flores: [18, 10], poste: [14, 10], bancoPraca: [72, 16], placaEstac: [12, 8], arvore: [22, 14], ipe: [22, 14], arbusto: [52, 16], camera: [34, 14], luzMidia: [30, 12] }; // o que também barra o caminho
+const PE = { obra: [72, 12], estante: [54, 18], vaso: [26, 14], flores: [18, 10], poste: [14, 10], bancoPraca: [72, 16], placaEstac: [12, 8], arvore: [22, 14], ipe: [22, 14], arbusto: [52, 16], camera: [34, 14], luzMidia: [30, 12] }; // o que também barra o caminho
 const caixa = (x, y, w, d) => ({ x0: x - w / 2, x1: x + w / 2, y0: y - d, y1: y });
 // tudo o que ninguém atravessa. tem = conjunto de compras feitas
 export function solidos(tem) {
@@ -94,7 +97,7 @@ export function solidos(tem) {
   if (tem.has('loja')) { l.push(caixa(394, -16, 300, 26), caixa(452, 96, 184, 26), caixa(486, 214, 84, 30), caixa(366, 214, 84, 30)); }
   if (tem.has('kids')) l.push(caixa(-506, -300, 64, 70), caixa(-310, -160, 70, 34), caixa(-470, -388, 110, 28));
   if (tem.has('midia')) l.push(caixa(140, 212, 130, 26)); l.push(caixa(424, -318, 124, 28), caixa(388, -174, 46, 24));
-  if (tem.has('estac')) R(ESTAC.x0, ESTAC.y0 - 20, ESTAC.x1 + 30, ESTAC.y1);
+  if (tem.has('estac') || tem.obras?.estac) R(ESTAC.x0, ESTAC.y0 - 20, ESTAC.x1 + 30, ESTAC.y1);
   for (const [x, y] of JARDIM) l.push(caixa(x, y + 8, 60, 20));
   for (const m of arranjo(tem)) if (PE[m.id]) l.push(caixa(m.x, m.y + 3, ...PE[m.id]));
   return l;

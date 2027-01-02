@@ -66,6 +66,9 @@ export const COMPRAS = {
   banco19: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 18, depois: ['ampliar3'] },
   banco20: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 19, depois: ['ampliar3'] },
 };
+// obra grande não surge de um dia para o outro: leva estes dias até abrir
+export const PRAZO = { cantina: 2, loja: 2, kids: 3, estac: 3, ampliar1: 3, ampliar2: 4, ampliar3: 5 };
+export const emDias = n => (n > 1 ? `Abre em ${n} dias` : 'Abre amanhã');
 export const TOTAL_COMPRAS = Object.keys(COMPRAS).length;
 
 // Quem serve. São voluntários: o valor é o preparo (curso, camiseta e material).

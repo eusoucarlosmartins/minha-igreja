@@ -4,7 +4,7 @@ import { movel } from './moveis.js';
 import { desenhar, aparenciaDoHeroi } from './pessoa.js';
 import { pintar, portal } from './chao.js';
 import * as P from '../mapa.js';
-import { COMPRAS, AJUDANTES, ESTOQUE, DIA, TAREFAS } from '../dados.js';
+import { COMPRAS, AJUDANTES, ESTOQUE, DIA, TAREFAS, emDias, pessoaDe } from '../dados.js';
 import { abertas, falta, alvo, podeCulto, biblias } from '../sim.js';
 
 export const cam = { x: 0, y: 420, z: 1 }; let chao = null, L = 0, A = 0, dpr = 1, moveis = [], nasceu = {}, efeitos = [], alfaPortal = 1, luz = 0;
@@ -22,6 +22,9 @@ export function confete(x, y, n = 26) { const c = [C.laranja, C.ouro, '#2f8a6b',
 export const poeira = (x, y, n = 10) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28; efeito({ tipo: 'po', x, y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 30, d: .5 }); } };
 const suave = k => 1 - (1 - k) ** 3, mola = k => (k >= 1 ? 1 : 1 + Math.pow(2, -9 * k) * Math.sin((k * 9 - .75) * 2.1) * -1);
 
+// quem trabalha na obra, de dia
+const TURMA = { cantina: [[-380, 60, 3], [-360, 190, 8]], loja: [[380, 60, 5], [360, 190, 12]], kids: [[-380, -320, 3], [-360, -190, 8]], estac: [[290, 404, 5], [420, 410, 12]], ampliar: [[-150, -452, 3], [150, -452, 8]] }, GENTE_DA_OBRA = {};
+const pedreiro = (id, n) => GENTE_DA_OBRA[id] ||= { estado: 'obra', id: n, dir: n % 2 ? 'baixo' : 'cima', fase: 0, anda: 0, ap: { ...pessoaDe(n * 37, { cor: '#f08a24' }), mulher: false, cabelo: 'curto', bone: 'capacete' } };
 const CAPA = {}; // textos das placas viram imagem; só refaz quando o valor muda
 function placa(g, M, k, t, H) {
   const q = P.PLACAS[k], c = COMPRAS[k], f = falta(M, k), pode = M.s.caixa >= f, perto = M.naPlaca === k, feito = 1 - f / c.preco, h = k.startsWith('a') || AJUDANTES[k]; const id = k + f + pode; let im = CAPA[k]; if (!im || im.id !== id || im.e !== cam.z) { if (im) esquecer('placa:' + im.id); const p = assar('placa:' + id, 84, 64, 42, 32, g => { bloco(g, -37, -25, 74, 52, 11, '#10241f33', 0); bloco(g, -37, -28, 74, 52, 11, pode ? '#fff3d9' : '#f1e3c4'); g.save(); caixa(g, -37, -28, 74, 52, 11); g.clip(); g.fillStyle = pode ? '#8fd3a1' : '#cfd9b8'; g.fillRect(-37, 24 - 52 * feito, 74, 52 * feito); g.restore(); caixa(g, -37, -28, 74, 52, 11); pinta(g, null); g.setLineDash([5, 4]); g.strokeStyle = h ? '#8d5a97' : '#2f7d6b'; g.lineWidth = 1.8; caixa(g, -32.5, -23.5, 65, 43, 7); g.stroke(); g.setLineDash([]); texto(g, h && AJUDANTES[k] ? AJUDANTES[k].nome : c.nome, 0, -12, 12, '#16544f', { max: 60 }); texto(g, real(f), 0, 6, 16.5, pode ? '#b9431a' : '#7d6a4c', { max: 62 }); }); im = CAPA[k] = { id, e: cam.z, p }; }
@@ -44,11 +47,13 @@ export function quadro(g, M, t, dt, ui) {
   if (s.agenda.fase === 'convidar') for (const q of s.agenda.tarefas || []) { const o = TAREFAS[q.id]; if (o.chao && !q.feita) { const a = P.altura(o.x, o.y); anel(g, o.x, o.y - a, 36, q.v / q.meta, C.laranja, t, M.fazendo === q.id); if (M.fazendo !== q.id) texto(g, o.chao, o.x, o.y - a, 11, '#fff8e8', { borda: 2 }); } }
   for (const [f, q] of [['cantina', P.PONTOS.cafe], ['loja', P.PONTOS.estoque]]) if (M.tem.has(f)) anel(g, q.x, q.y + 6, 32, 0, '#f6c650', t, H.maos === f);
   if (!M.culto) { const q = P.PONTOS.computador; anel(g, q.x, q.y, 32, 0, C.laranja, t, s.devendo > 0); texto(g, 'COMPUTADOR', q.x, q.y, 10.5, '#fff8e8', { borda: 2 }); for (const [f, k] of [['cantina', 'cafe'], ['loja', 'estoque']]) if (M.tem.has(f)) texto(g, s.dep[f] ? `${s.dep[f]} guardados` : 'SEM REPOSIÇÃO', P.PONTOS[k].x, P.PONTOS[k].y + 8, 10.5, s.dep[f] ? '#fff8e8' : '#ffd0b8', { borda: 2 }); }
+  for (const [k, o] of Object.entries(s.obras)) { const q = P.PLACAS[k]; if (o.falta > 0 && ve(q.x, q.y)) { bloco(g, q.x - 42, q.y - 24, 84, 46, 9, '#f6c650'); texto(g, 'EM OBRAS', q.x, q.y - 9, 13, '#3a2410'); texto(g, emDias(o.falta), q.x, q.y + 9, 11.5, '#3a2410'); } }
   const ab = abertas(M); if (!M.culto) for (const k of ab) { const q = P.PLACAS[k]; if (ve(q.x, q.y)) { const a = P.altura(q.x, q.y); if (a) { g.save(); g.translate(0, -a); placa(g, M, k, t); g.restore(); } else placa(g, M, k, t); } }
   // ordem de profundidade
   const l = []; for (const m of moveis) if (ve(m.x, m.y)) l.push(m); const gp = H.y < 345 && H.y > P.NAVE.y0 - 80 && !(H.y > 300 && Math.abs(H.x) > 70); alfaPortal += ((gp ? .16 : 1) - alfaPortal) * Math.min(1, dt * 7); l.push({ y: 331, portal: true });
   for (const p of M.gente) if (ve(p.x, p.y)) l.push({ y: p.y + (p.estado === 'sentado' ? 2 : 0), p }); l.push({ y: H.y, p: H }); for (const k of Object.keys(P.PILHAS)) if (s.pilhas[k] > 0) l.push({ y: P.PILHAS[k].y + 4, pilha: k });
   for (const b of biblias(M)) l.push({ y: b.y + 13, b }); for (const c of M.carros) { const v = P.VAGAS[c.vaga], k = c.fase === 'chega' ? c.t / 3 : c.fase === 'sai' ? c.t / 3 : 1; if (c.fase === 'parado') l.push({ y: v.y, x: v.x, id: 'carroTras' + c.cor }); else if (c.fase === 'chega') { if (k < .6) l.push({ y: 640, x: -640 + (v.x + 640) * suave(k / .6), id: 'carroLado' + c.cor }); else l.push({ y: 640 - (640 - v.y) * suave((k - .6) / .4), x: v.x, id: 'carroTras' + c.cor }); } else if (k < .4) l.push({ y: v.y + (640 - v.y) * k / .4, x: v.x, id: 'carroTras' + c.cor }); else l.push({ y: 640, x: v.x + (720 - v.x) * ((k - .4) / .6) ** 1.6, id: 'carroLado' + c.cor }); }
+  if (s.agenda.fase === 'convidar') for (const k of Object.keys(s.obras)) (TURMA[k] || TURMA.ampliar).forEach(([x, y, n], i) => { const p = pedreiro(k + i, n); p.x = x; p.y = y + (TURMA[k] ? 0 : -P.recuo); p.bracos = 'toca'; p.ritmo = 6 + i; if (ve(p.x, p.y)) l.push({ y: p.y, p }); });
   for (const c of ui.transito) l.push({ y: c.y, x: c.x, id: 'carroLado' + c.cor, flip: c.v < 0 });
   l.sort((a, b) => a.y - b.y); for (const o of l) {
     if (o.p) pessoa(g, M, o.p, t, ui); else if (o.portal) { if (alfaPortal > .02) { g.globalAlpha = alfaPortal; por(g, portal(s.igreja, s.marca), 0, 331); g.globalAlpha = 1; } } else if (o.pilha) { const q = P.PILHAS[o.pilha]; pilha(g, q.x, q.y, s.pilhas[o.pilha], t); } else if (o.b) por(g, movel('bibliaAberta'), o.b.x, o.b.y - 6 - Math.abs(Math.sin(t * 2.6 + o.b.x)) * 3);
