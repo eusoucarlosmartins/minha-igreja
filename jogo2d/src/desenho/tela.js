@@ -80,7 +80,7 @@ function pessoa(g, M, p, t, ui) {
 const violaoNaMao = g => { g.save(); g.translate(8, -12); g.rotate(-1.05); g.scale(.78, .78); por(g, movel('violao'), 0, 12); g.restore(); };
 function falas(g, M, t, ui, ve) {
   ditas = []; let n = 0; for (const p of M.gente) if (p.falaT > 0 && p.fala && ve(p.x, p.y) && n++ < 5) balao(g, p.x, p.y - P.altura(p.x, p.y) - (p.crianca ? 54 : 76), p.fala); if (ui.balao && ui.balao.t > 0) { ui.balao.t -= 1 / 60; balao(g, M.heroi.x, M.heroi.y - P.altura(M.heroi.x, M.heroi.y) - 78, ui.balao.x); }
-  for (const p of M.gente) if ((p.area || p.equipe) && p.area !== 'prof' && !(p.falaT > 0) && ve(p.x, p.y)) texto(g, p.nome, p.x, p.y - P.altura(p.x, p.y) + 11, 11, '#fff8e8', { borda: 2 });
+  for (const p of M.gente) if ((p.area || p.equipe) && p.area !== 'prof' && !(p.falaT > 0) && ve(p.x, p.y)) texto(g, p.nome || p.equipe, p.x, p.y - P.altura(p.x, p.y) + 11, 11, '#fff8e8', { borda: 2 });
 }
 function luzes(g, M, t, dt, x0, x1, y0, y1) {
   luz += ((M.culto ? 1 : 0) - luz) * Math.min(1, dt * 2.4); if (luz < .02) return; g.save(); g.globalAlpha = luz; const e = g.createRadialGradient(0, -710 - P.recuo / .62, 120, 0, -710 - P.recuo / .62, 760 + P.recuo * .6); e.addColorStop(.28, '#14284a00'); e.addColorStop(.6, '#14284a52'); e.addColorStop(1, '#101f3a8c'); g.save(); g.scale(1, .62); g.fillStyle = e; g.fillRect(x0, y0 / .62, x1 - x0, (y1 - y0) / .62); g.restore(); g.globalCompositeOperation = 'lighter';

@@ -375,7 +375,7 @@ export function acharVaga(s, t, perto) {
   const P = planta(s), cadeira = !!ITENS[t].lugar, ideal = ALTAR[t]?.map(([x, u]) => ({ t, x, z: -P.z + u, r: 0 })), grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
   for (let z = cadeira ? P.palcoZ + 1.6 : -P.z + .5; z <= P.z - 2; z += pz) for (let x = .5; x <= P.x - .25; x += px) for (const l of [1, -1]) grade.push({ t, x: x * l, z, r: t === 'lojinha' || t === 'kids' ? (l < 0 ? 3 : 1) : 0 });
   const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ideal ? ideal[0] : t === 'midia' ? { x: 2, z: P.z - 1 } : t === 'kids' ? { x: P.x - 1, z: P.z - 4.2 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
-  const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z) + (ideal && i.z > P.palcoZ ? 20 : 0); // a banda só desce do altar se não houver outro jeito
+  const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z) + (ideal && i.z > P.palcoZ ? 20 : 0) + (cadeira || perto ? 0 : s.itens.some(o => (o.t === 'lojinha') !== (t === 'lojinha') && !ITENS[o.t].lugar && !DE_PE[o.t] && ITENS[o.t].camada !== 'chao' && (o.t === 'lojinha' || i.t === 'lojinha') && Math.hypot(o.x - i.x, o.z - i.z) < 2.1) ? 12 : 0); // a frente do balcão da loja fica livre para a fila // a banda só desce do altar se não houver outro jeito
   grade.sort((a, b) => dist(a) - dist(b));
   if (!cadeira) { // primeiro, sem ocupar o lugar de quem conduz nem o dos itens da banda que ainda não chegaram
     const faltam = ['microfone', 'violao', 'teclado', 'bateria'].filter(k => k !== t && !s.itens.some(i => i.t === k)).map(k => ({ t: k, x: ALTAR[k][0][0], z: -P.z + ALTAR[k][0][1], r: 0 })), q = { ...s, itens: [...s.itens, ...faltam] }, rege = regencia(P);
