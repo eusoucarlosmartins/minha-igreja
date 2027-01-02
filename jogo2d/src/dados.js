@@ -8,7 +8,10 @@ export const MAOS = 4;               // quantos cafés ou pacotes cabem nas mão
 export const ESTOQUE = 12;           // quanto cabe em cada balcão
 export const MIN_CULTO = 4;          // pessoas sentadas para começar um culto
 // um culto por dia, às 20h: cada parte do dia tem um horário e dura alguns segundos de jogo. O culto só termina quando quem joga encerra
-export const DIA = { convidar: { de: 14, ate: 19, dura: 64 }, chegada: { de: 19, ate: 20, dura: 30 }, culto: { de: 20, ate: 21.25, dura: 60 }, depois: { de: 21.25, ate: 22.5, dura: 38 } };
+export const DIA = { convidar: { de: 14, ate: 19, dura: 64 }, chegada: { de: 19, ate: 20, dura: 30 }, culto: { de: 20, ate: 21.25, dura: 60 }, depois: { de: 21.25, ate: 22.5, dura: 38 }, semluz: { de: 14, ate: 20, dura: 40 } };
+// contas atrasadas: multa pequena por dia, corte de luz no terceiro dia (um dia sem culto) e taxa para religar
+export const ATRASO = { multa: .05, corte: 3, religar: .25 };
+export const PEDIDO = { porPessoa: 14, intervalo: 3, ref: '2 Coríntios 9:7', texto: "Cada um dê conforme determinou em seu coração, não com relutância nem por obrigação, pois Deus ama quem dá com alegria." };
 export const CUSTO = { cantina: 3, loja: 18 }; // o que a igreja paga para repor cada café e cada produto
 export const CAIXA = 12, DEPOSITO = 48; // unidades em cada caixa comprada no computador e quanto cabe guardado
 // contas do dia: crescem com a igreja. O primeiro dia é por conta de quem emprestou a sala
