@@ -4,16 +4,18 @@ import { movel } from './moveis.js';
 import { desenhar, aparenciaDoHeroi } from './pessoa.js';
 import { pintar, portal } from './chao.js';
 import * as P from '../mapa.js';
+import { nomeEm } from '../nomes.js';
 import { COMPRAS, AJUDANTES, ESTOQUE, DIA, TAREFAS, emDias, pessoaDe } from '../dados.js';
 import { abertas, falta, alvo, podeCulto, biblias, serve, ondeTarefa } from '../sim.js';
 
 export const cam = { x: 0, y: 420, z: 1 }; let chao = null, L = 0, A = 0, dpr = 1, moveis = [], nasceu = {}, efeitos = [], alfaPortal = 1, luz = 0;
+let bairro = 'inicio'; const VERDE = { praia: { arvore: 'coqueiro', ipe: 'coqueiro' }, serra: { arvore: 'pinheiro', ipe: 'pinheiro' }, centro: { ipe: 'arvore' } }; // o verde de cada bairro
 let maximo = 2; export const nitidez = n => { maximo = n; };
 export const real = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
 export function medir(cv) { L = cv.clientWidth || innerWidth; A = cv.clientHeight || innerHeight; dpr = Math.min(window.devicePixelRatio || 1, maximo); cam.z = Math.max(1, Math.min(L / 520, A / 620, 1.7)); cv.width = Math.round(L * dpr); cv.height = Math.round(A * dpr); definirEscala(dpr * cam.z); }
 export function refazer(M, t = 0, nova) {
-  const esc = Math.min(dpr * cam.z, 2.2); chao = null; chao = pintar(M.tem, esc); if (nova) nasceu[nova] = t;
-  moveis = P.arranjo(M.tem).sort((a, b) => a.y - b.y);
+  const esc = Math.min(dpr * cam.z, 2.2); chao = null; bairro = M.s.rede.atual; chao = pintar(M.tem, esc, bairro); if (nova) nasceu[nova] = t;
+  moveis = P.arranjo(M.tem).sort((a, b) => a.y - b.y).map(o => { const id = bairro === 'centro' && o.id === 'arvore' && o.y < -500 ? 'predio' : VERDE[bairro]?.[o.id]; return id ? { ...o, id } : o; });
 }
 export const mundo = (px, py) => ({ x: (px - L / 2) / cam.z + cam.x, y: (py - A / 2) / cam.z + cam.y });
 export const naTela = (x, y) => ({ x: (x - cam.x) * cam.z + L / 2, y: (y - cam.y) * cam.z + A / 2 });
@@ -27,7 +29,7 @@ const TURMA = { cantina: [[-380, 60, 3], [-360, 190, 8]], loja: [[380, 60, 5], [
 const pedreiro = (id, n) => GENTE_DA_OBRA[id] ||= { estado: 'obra', id: n, dir: n % 2 ? 'baixo' : 'cima', fase: 0, anda: 0, ap: { ...pessoaDe(n * 37, { cor: '#f08a24' }), mulher: false, cabelo: 'curto', bone: 'capacete' } };
 const CAPA = {}; // textos das placas viram imagem; só refaz quando o valor muda
 function placa(g, M, k, t, H) {
-  const q = P.PLACAS[k], c = COMPRAS[k], f = falta(M, k), pode = M.s.caixa >= f, perto = M.naPlaca === k, feito = 1 - f / c.preco, h = k.startsWith('a') || AJUDANTES[k]; const id = k + f + pode; let im = CAPA[k]; if (!im || im.id !== id || im.e !== cam.z) { if (im) esquecer('placa:' + im.id); const p = assar('placa:' + id, 84, 64, 42, 32, g => { bloco(g, -37, -25, 74, 52, 11, '#10241f33', 0); bloco(g, -37, -28, 74, 52, 11, pode ? '#fff3d9' : '#f1e3c4'); g.save(); caixa(g, -37, -28, 74, 52, 11); g.clip(); g.fillStyle = pode ? '#8fd3a1' : '#cfd9b8'; g.fillRect(-37, 24 - 52 * feito, 74, 52 * feito); g.restore(); caixa(g, -37, -28, 74, 52, 11); pinta(g, null); g.setLineDash([5, 4]); g.strokeStyle = h ? '#8d5a97' : '#2f7d6b'; g.lineWidth = 1.8; caixa(g, -32.5, -23.5, 65, 43, 7); g.stroke(); g.setLineDash([]); texto(g, h && AJUDANTES[k] ? AJUDANTES[k].nome : c.nome, 0, -12, 12, '#16544f', { max: 60 }); texto(g, real(f), 0, 6, 16.5, pode ? '#b9431a' : '#7d6a4c', { max: 62 }); }); im = CAPA[k] = { id, e: cam.z, p }; }
+  const q = P.PLACAS[k], c = COMPRAS[k], f = falta(M, k), pode = M.s.caixa >= f, perto = M.naPlaca === k, feito = 1 - f / c.preco, h = k.startsWith('a') || AJUDANTES[k]; const id = k + f + pode + bairro; let im = CAPA[k]; if (!im || im.id !== id || im.e !== cam.z) { if (im) esquecer('placa:' + im.id); const p = assar('placa:' + id, 84, 64, 42, 32, g => { bloco(g, -37, -25, 74, 52, 11, '#10241f33', 0); bloco(g, -37, -28, 74, 52, 11, pode ? '#fff3d9' : '#f1e3c4'); g.save(); caixa(g, -37, -28, 74, 52, 11); g.clip(); g.fillStyle = pode ? '#8fd3a1' : '#cfd9b8'; g.fillRect(-37, 24 - 52 * feito, 74, 52 * feito); g.restore(); caixa(g, -37, -28, 74, 52, 11); pinta(g, null); g.setLineDash([5, 4]); g.strokeStyle = h ? '#8d5a97' : '#2f7d6b'; g.lineWidth = 1.8; caixa(g, -32.5, -23.5, 65, 43, 7); g.stroke(); g.setLineDash([]); texto(g, h && AJUDANTES[k] ? nomeEm(bairro, AJUDANTES[k].nome) : c.nome, 0, -12, 12, '#16544f', { max: 60 }); texto(g, real(f), 0, 6, 16.5, pode ? '#b9431a' : '#7d6a4c', { max: 62 }); }); im = CAPA[k] = { id, e: cam.z, p }; }
   const s = perto ? 1.06 : pode ? 1 + Math.sin(t * 4) * .025 : 1; g.save(); g.translate(q.x, q.y); g.scale(s, s); por(g, im.p, 0, 0); g.restore();
 }
 function pilha(g, x, y, v, t) { const n = Math.min(18, 1 + Math.floor(v / 16)); bloco(g, x - 22, y - 9, 44, 24, 6, '#10241f22', 0); for (let i = 0; i < n; i++) por(g, movel('nota'), x + (i % 2 ? 11 : -11), y + 5 - Math.floor(i / 2) * 4.2); const a = y - 14 - Math.floor((n - 1) / 2) * 4.2; texto(g, real(v), x, a - Math.sin(t * 3) * 1.5, 13, '#fff8e8', { borda: 2.4 }); }

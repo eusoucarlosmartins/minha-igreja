@@ -1,8 +1,8 @@
 {
   "name": "casa-cheia-2d",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Protótipo 2D do Casa Cheia. Reaproveita textos, músicas, voz e som de ../jogo.",
-  "scripts": { "empacotar": "node empacotar.mjs", "test": "node testes/regras.test.js && node testes/eventos.test.js && node testes/equipe.test.js && node testes/simulacao.mjs" }
+  "scripts": { "empacotar": "node empacotar.mjs", "test": "node testes/regras.test.js && node testes/eventos.test.js && node testes/equipe.test.js && node testes/rede.test.js && node testes/simulacao.mjs" }
 }

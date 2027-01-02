@@ -17,8 +17,8 @@ export function robo(M, { esperto = true } = {}) {
     while (rota.length && D(rota[0].x - H.x, rota[0].y - H.y) < 7) rota.shift(); if (!rota.length) return { x: 0, y: 0 }; if (sai > 0) { sai -= dt; return foge; } parado = D(H.x - ux, H.y - uy) < .3 ? parado + dt : 0; ux = H.x; uy = H.y; if (parado > .5) { parado = 0; sai = .35; const a = M.r() * 6.28; foge = { x: Math.cos(a), y: Math.sin(a) }; } const q = rota[0], d = D(q.x - H.x, q.y - H.y); return { x: (q.x - H.x) / d, y: (q.y - H.y) / d }; };
 }
 // joga até o fim das compras. culto = segundos que a pessoa gasta em cada culto
-export function partida(semente, { limite = 1800, culto = 42, acerto = .75, certo = .6, aoPasso, ...op } = {}) {
-  const M = S.criar(S.novoJogo(), semente), dedo = robo(M, op), marcos = {}; let t = 0, c = 0; const dt = 1 / 30; M.s.recebidos = 0;
+export function partida(semente, { limite = 1800, culto = 42, acerto = .75, certo = .6, aoPasso, jogo, ...op } = {}) {
+  const M = S.criar(jogo || S.novoJogo(), semente), dedo = robo(M, op), marcos = {}; let t = 0, c = 0; const dt = 1 / 30; M.s.recebidos = 0;
   while (t < limite) { t += dt; if (M.culto) { S.passo(M, dt); c += dt; if (c > culto) { M.culto.notas.forEach(n => { if (M.r() < acerto) n.nota = 1; }); S.fimDoLouvor(M); const i = M.culto.tema.op.findIndex(o => o.ok); S.pregar(M, M.r() < certo ? i : (i + 1) % 3); S.encerrar(M); c = 0; } } else { S.passo(M, dt, dedo(dt)); if (M.sobe >= 1) S.comecarCulto(M); }
     for (const e of M.eventos) if (e.tipo === 'comprou') marcos[e.k] = Math.round(t); else if (e.tipo === 'festa') marcos.festa = Math.round(t); M.eventos.length = 0; aoPasso?.(M, t); if (marcos.festa && Object.keys(marcos).length > 20) break; }
   return { M, t, marcos };

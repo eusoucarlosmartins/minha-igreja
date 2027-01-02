@@ -1,5 +1,6 @@
 // Quem divide o trabalho com o pastor: o gerente administrativo e o pastor auxiliar. Abrem conforme a igreja avança na jornada. Sem tela, testado em Node.
 import { FIM_DO_SALAO } from './dados.js';
+import { pessoaLocal } from './nomes.js';
 export const ABRE = { faxina: 25, gerente: 50, auxiliar: 70 }; // % das missões da primeira igreja, antes das ampliações
 export const avanco = s => Math.min(100, Math.floor(100 * s.missao / FIM_DO_SALAO));
 export const abriu = (s, q) => avanco(s) >= ABRE[q];
@@ -15,7 +16,8 @@ export const CHAMADOS = [
 ];
 export const DIVIDIR = { ref: 'Êxodo 18:18', texto: 'Certamente você se desgastará, tanto você quanto este povo que está com você; pois isso é pesado demais para você. Você não é capaz de realizá-lo sozinho.' };
 export const ENSINAR = { ref: '2 Timóteo 2:2', texto: 'As coisas que você ouviu de mim na presença de muitas testemunhas, confie-as a homens fiéis que sejam capazes de ensinar também a outros.' };
-export const quem = s => (s.auxiliar ? CHAMADOS.find(c => c.id === s.auxiliar.id) : null);
+export const chamados = s => CHAMADOS.map(c => pessoaLocal(s, c)), gerente = s => pessoaLocal(s, GERENTE), faxina = s => pessoaLocal(s, FAXINA);
+export const quem = s => (s.auxiliar ? chamados(s).find(c => c.id === s.auxiliar.id) : null);
 export const pronto = s => !!s.auxiliar && s.auxiliar.preparo >= ENCONTROS;
 export const titulo = s => { const q = quem(s); return q ? `${q.mulher ? 'Pastora' : 'Pastor'} ${q.nome}` : ''; };
 // a cada quatro cultos dirigidos, um ponto a mais em tudo
