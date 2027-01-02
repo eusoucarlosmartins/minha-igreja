@@ -323,4 +323,5 @@ console.log('cultos jogados', conta);
     for (const i of C_) { if (C_.some(o => o !== i && Math.abs(o.z - i.z) < .5 && o.x * i.x > 0 && Math.abs(o.x) < Math.abs(i.x))) continue; const q = R.vagaEmPe(s, x, z), { rota } = R.mapaChegada(s, R.frenteDe(i))({ x: q[0], z: q[1] + .45, r: 0 }); n++; for (let k = 1; k < rota.length - 1; k++) for (let u = 0; u <= 1; u += .02) { const X = rota[k - 1][0] + (rota[k][0] - rota[k - 1][0]) * u, Z = rota[k - 1][1] + (rota[k][1] - rota[k - 1][1]) * u; if (caixas.some(f => Math.abs(X - f.x) < f.w / 2 + .02 && Math.abs(Z - f.z) < f.d / 2 + .02)) corta++; } }
     console.log('caminho até o balcão', espaco, ampliado, '| saídas', n, '| cortes', corta); assert.ok(n > 3); assert.equal(corta, 0); }
 }
+for (const esp of ['sala', 'salao']) for (const ord of [['lojinha', 'cafe'], ['cafe', 'lojinha']]) { const s = { ...R.novoJogo(), espaco: esp, itens: [] }; for (const t of ord) { const v = R.acharVaga(s, t); assert.ok(v); s.itens.push(v); } const [a, b] = s.itens; assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 2, 'balcão da loja com a frente livre: ' + esp + ' ' + ord); }
 console.log('regras ok');

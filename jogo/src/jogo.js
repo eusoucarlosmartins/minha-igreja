@@ -422,7 +422,7 @@ function enquadrar() {
 // quem está na banda hoje e o que falta para ela crescer
 function formacao() {
   const b = culto.banda, nome = x => esc(x.p.nome), toca = b.tocam.map(x => `${nome(x)} (${ITENS[x.item.t].nome.toLowerCase()}${x.bom ? '' : ', aprendendo'})`), canta = b.cantam.map(nome), l = [canta.length && `${canta.join(', ')} na voz${b.cantam[0].item ? '' : ', sem microfone'}`, ...toca].filter(Boolean);
-  const falta = !l.length ? 'Ninguém serve no Louvor: escolha alguém em Equipe.' : !s.itens.some(i => i.t === 'microfone') ? 'Falta o microfone: compre um em Comprar.' : b.livres.length ? `${b.livres[0].t === 'bateria' ? 'A' : 'O'} ${ITENS[b.livres[0].t].nome.toLowerCase()} está sem ninguém: chame mais alguém para o Louvor.` : !b.tocam.length ? 'Para ter banda, compre um violão em Comprar e chame mais alguém para o Louvor.' : '';
+  const falta = !l.length ? 'Ninguém serve no Louvor: escolha alguém em Equipe.' : !s.itens.some(i => i.t === 'microfone') ? 'Falta o microfone: compre um em Comprar.' : b.livres.length && R.naArea(s, 'louvor').length >= R.vagasArea(s, 'louvor') ? (s.espaco === 'sala' ? 'A equipe do Louvor está completa. No salão cabe a banda inteira.' : 'A equipe do Louvor está completa.') : b.livres.length ? `${b.livres[0].t === 'bateria' ? 'A' : 'O'} ${ITENS[b.livres[0].t].nome.toLowerCase()} está sem ninguém: chame mais alguém para o Louvor.` : !b.tocam.length ? 'Para ter banda, compre um violão em Comprar e chame mais alguém para o Louvor.' : '';
   return `${l.length ? `<b>Louvor de hoje:</b> ${l.join(', ')}. ` : ''}${falta}`;
 }
 F.louvar = async id => {
