@@ -1,4 +1,5 @@
 // Junta tudo: dedo, regras (sim.js), desenho (desenho/tela.js), som e as telas de culto, roupas e menu.
+import { VERSO, TOTAL_DA_MANHA, BENCAO, manha, noite, lidasDeManha } from './palavras.js';
 import { PALAVRA, slug } from '../../jogo/src/palavra.js';
 import { CANCOES } from '../../jogo/src/cancoes.js';
 import { TEMAS } from '../../jogo/src/dados.js';
@@ -6,7 +7,7 @@ import * as Som from '../../jogo/src/som.js';
 import * as MARCA from '../../jogo/src/marca.js';
 import { TOTAL, refs, aprendidas } from '../../jogo/src/talentos.js';
 import * as P from './mapa.js';
-import { CHAVE, COMPRAS, AJUDANTES, PELES, CABELOS, CORES_CABELO, ROUPAS, BONES, TAREFAS, CUSTO, CAIXA, DEPOSITO, ATRASO, PEDIDO, emDias, PADRAO, MIN_CULTO } from './dados.js';
+import { CHAVE, COMPRAS, AJUDANTES, PELES, CABELOS, CORES_CABELO, ROUPAS, BONES, TAREFAS, CUSTO, CAIXA, DEPOSITO, ATRASO, PEDIDO, emDias, PRAZO, etapaDaObra, NOME_DA_ETAPA, PADRAO, MIN_CULTO } from './dados.js';
 import * as S from './sim.js';
 import * as K from './culto.js';
 import * as TL from './desenho/tela.js';
@@ -20,7 +21,7 @@ const ui = { ap: null, transito: [], topo: 112, base: 20, animo: .6, ritmo: 5, d
 // ---------- salvar ----------
 const ler = () => { try { return localStorage.getItem(CHAVE); } catch { return null; } };
 let etapa = null; // etapa da jornada vencida, à espera de mostrar o trecho da Bíblia
-let novaObra = null; // o chão é repintado uma vez só, mesmo com várias obras no mesmo instante
+let obraDeHoje = false, novaObra = null; // o chão é repintado uma vez só, mesmo com várias obras no mesmo instante
 function salvar() { if (!s) return; s.visto = Date.now(); try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch { /* sem espaço ou navegação privada */ } }
 addEventListener('pagehide', salvar); document.addEventListener('visibilitychange', () => { if (document.hidden) { salvar(); Som.silencio(); } else if (M && !M.culto) voltou(); antes = 0; });
 
@@ -64,10 +65,10 @@ const EV = {
   paga(e) { TL.efeito({ tipo: 'voa', x: M.heroi.x, y: M.heroi.y - 30, para: e, d: .3 }); if (t - comprasT > .1) { comprasT = t; Som.fx.passo(0); } },
   vendeu(e) { TL.efeito({ tipo: 'texto', tx: '+' + real(e.v), x: e.x, y: e.y - 74, tam: 14, d: .9 }); }, pegou() { Som.fx.caixa(); },
   computador() { computador(); }, contaAtrasada() { aviso('Há contas atrasadas. Pague no computador do escritório.'); },
-  tarefa(e) { Som.fx.bom(); TL.confete(e.x, e.y - 40, 12); if (e.mais) aviso(`${TAREFAS[e.id].feito}: mais ${e.mais} ${e.mais > 1 ? 'pessoas vêm' : 'pessoa vem'} hoje`); },
+  tarefa(e) { if (e.id === 'mensagem' && !folhaAberta) estudo(); Som.fx.bom(); TL.confete(e.x, e.y - 40, 12); if (e.mais) aviso(`${TAREFAS[e.id].feito}: mais ${e.mais} ${e.mais > 1 ? 'pessoas vêm' : 'pessoa vem'} hoje`); },
   preparado(e) { TL.efeito({ tipo: 'sobe', im: 'talento', x: e.x, y: e.y - 60, d: 1.4 }); pular('talentos'); setTimeout(() => aviso('Tudo pronto para as 20h! Você ganhou 1 talento.'), 1500); }, repos() { Som.fx.toque(); },
   arrumou(e) { TL.efeito({ tipo: 'voa', im: 'biblia', x: e.x, y: e.y, d: .35 }); Som.fx.toque(); if (e.fim) { Som.fx.bom(); TL.efeito({ tipo: 'sobe', im: 'talento', x: e.x, y: e.y - 60, d: 1.3 }); aviso('Salão arrumado. Servir vale 1 talento.'); pular('talentos'); } },
-  obra(e) { novaObra = 'obra'; Som.fx.bom(); TL.poeira(e.x, e.y, 14); aviso(`${COMPRAS[e.k].nome}: a obra começou! Fica pronta em ${e.dias} dias.`); salvar(); }, obraAndou() { novaObra = 'obra'; },
+  obra(e) { novaObra = 'obra'; Som.fx.bom(); TL.poeira(e.x, e.y, 14); aviso(`${COMPRAS[e.k].nome}: a obra começou! Fica pronta em ${e.dias} dias.`); salvar(); }, obraAndou() { novaObra = 'obra'; obraDeHoje = true; },
   comprou(e) { novaObra = e.k; Som.fx.festa(); const sala = COMPRAS[e.k].tipo === 'sala', q = { cantina: [-394, 100], loja: [394, 100], kids: [-394, -270], midia: [140, 190], estac: [330, 410] }[e.k] || [e.x, e.y]; TL.poeira(q[0], q[1], sala ? 22 : 12); TL.confete(e.x, e.y - 30, sala ? 60 : 24); if (AJUDANTES[e.k]) aviso(`${AJUDANTES[e.k].nome} agora serve com você.`); else if (e.k === 'musica') aviso('Davi no teclado e Lia no violão. Nasce a banda!'); else if (e.k === 'bateria') aviso('Caio agora toca bateria.'); else if (e.k === 'midia') aviso('Agora o culto aparece nas telas.'); else if (e.k === 'coral') aviso('O coral agora canta no louvor.'); else if (COMPRAS[e.k].tipo === 'obra') { aviso('A igreja cresceu! Cabem mais 4 bancos.'); TL.confete(0, e.y - 60, 60); } else if (sala) aviso(`${COMPRAS[e.k].nome}: portas abertas!`); salvar(); },
   missao(m) { pisca = 1; const q = $('missao'); q.classList.remove('feita'); void q.offsetWidth; q.classList.add('feita'); $('mTexto').textContent = 'Missão cumprida!'; $('mBarra').style.width = '100%'; $('mConta').textContent = ''; Som.fx.bom(); for (let i = 0; i < 5; i++) TL.efeito({ tipo: 'texto', tx: i ? '' : '+' + real(m.premio), x: M.heroi.x, y: M.heroi.y - 84, tam: 19, d: 1.3, cor: '#ffe08a' }); pular('caixa'); if (m.etapa) etapa = m; },
   festa() { setTimeout(() => { for (let i = 0; i < 4; i++) setTimeout(() => TL.confete(-120 + i * 80, 380, 40), i * 250); Som.fx.festa(); folha('festa', topo('Casa cheia!', false) + `<p>A ${esc(s.igreja)} encheu. Todas as salas estão abertas, e a equipe serve com alegria.</p><p class="sub">Agora dá para ampliar a igreja: o palco vai para trás e cabem mais bancos. São três ampliações, até 60 lugares.</p><div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`); }, 900); },
@@ -99,10 +100,10 @@ function fechamento(r) {
   if (!r.corte && !r.escuro) Som.fx.festa(); folha('fechamento', topo(`Fim do dia ${r.dia}`, false) + `<div class="placar"><div><b>${r.passaram}</b>pessoas passaram pela igreja${dif(r.passaram, r.antes?.passaram)}</div><div><b>${real(r.receitas)}</b>de receitas${dif(r.receitas, r.antes?.receitas, real)}</div></div>`
     + `<h3>Pessoas</h3>${li([['No culto', `${r.sentados} de ${r.lugares} lugares`], ['Da igreja', String(r.membros)], ['Visitantes', String(Math.max(0, r.sentados - r.membros))], ['Você convidou', r.convidados && String(r.convidados)], ['Decidiram ficar', r.novos && '+' + r.novos], ['Membros agora', String(r.igreja)]])}`
     + `<h3>Receitas e gastos</h3>${li([['Dízimos', r.dizimos && real(r.dizimos)], ['Ofertas', r.ofertas && real(r.ofertas)], ['Cantina', r.cantina && real(r.cantina)], ['Lojinha', r.loja && real(r.loja)], ['Ajuda para as contas', r.ajuda && real(r.ajuda)], ['Obras e compras', r.obras && '−' + real(r.obras)], ['Reposição', r.reposicao && '−' + real(r.reposicao)], ['Contas pagas', r.contas && '−' + real(r.contas)], ['Saldo do dia', (r.saldo < 0 ? '−' : '') + real(Math.abs(r.saldo))]])}`
-    + (r.andamento.length ? `<h3>Obras</h3>${li(r.andamento.map(([n, f]) => [n, f > 0 ? emDias(f) : 'Pronta!', f > 0 ? '' : 'ouro']))}` : '')
+    + (r.andamento.length ? `<h3>Obras: veja o que mudou hoje</h3>${r.andamento.map(([n, f, k]) => `<div class="obra"><b>${n}</b><span>${f > 0 ? emDias(f) : 'Pronta!'}</span><i><u style="width:${100 * (1 - f / PRAZO[k])}%"></u></i><small>${f > 0 ? NOME_DA_ETAPA(k, etapaDaObra(k, f)) : 'Portas abertas amanhã'}</small></div>`).join('')}` : '')
     + (r.corte ? '<div class="alerta"><b>A luz foi cortada</b>Três dias com conta atrasada. Amanhã não haverá culto. Pague as contas no computador.</div>' : r.devendo && r.atraso && !r.escuro ? `<div class="alerta"><b>${r.atraso === 1 ? '1 dia' : r.atraso + ' dias'} de atraso</b>${ATRASO.corte - r.atraso === 1 ? 'Se não pagar amanhã, a luz será cortada.' : 'A conta já tem multa. Com 3 dias de atraso, a luz é cortada.'}</div>` : r.escuro ? '<div class="alerta"><b>Dia sem culto</b>A luz volta amanhã.</div>' : '')
     + (r.aluguel ? `<h3>Contas que chegaram</h3>${li([['Aluguel', real(r.aluguel)], ['Luz e água', r.luz && real(r.luz)], ['Som e instrumentos', r.manutencao && real(r.manutencao)], ['Multa por atraso', r.multa && real(r.multa)], ['Taxa para religar a luz', r.religar && real(r.religar)], ['A pagar no computador', real(r.devendo)]])}` : '')
-    + (r.palavras || r.talentos ? `<h3>Palavra</h3>${li([['Palavras novas', r.palavras && '+' + r.palavras], ['Talentos', r.talentos && '+' + r.talentos, 'ouro']])}` : '') + '<div class="botoes"><button class="forte grande" data-f="novoDia">Próximo dia</button></div>'); salvar();
+    + (r.palavras || r.talentos ? `<h3>Palavra</h3>${li([['Palavras novas', r.palavras && '+' + r.palavras], ['Talentos', r.talentos && '+' + r.talentos, 'ouro']])}` : '') + '<h3>Para encerrar o dia</h3>' + trecho(noite(r)) + '<div class="botoes"><button class="forte grande" data-f="novoDia">Próximo dia</button></div>'); salvar();
 }
 // ---------- computador do escritório ----------
 function computador() {
@@ -113,21 +114,27 @@ function pedido() { const q = S.podePedir(M); return q === 'ninguem' ? '' : `<di
 F.pedir = () => folha('computador', topo('Pedir ajuda à igreja') + `<blockquote class="biblia"><b>${PEDIDO.ref}</b><p>${PEDIDO.texto}</p></blockquote><p>As contas ficam abertas para todos. Cada pessoa ajuda se puder e quiser, e todo o valor vai para as contas.</p><div class="res"><span>A pagar</span><b>${real(s.devendo)}</b><span>No caixa</span><b>${real(s.caixa)}</b><span>Falta</span><b>${real(s.devendo - s.caixa)}</b></div><div class="botoes"><button data-f="computador">Voltar</button><button class="forte" data-f="ajuda">Pedir ajuda</button></div>`);
 F.computador = () => computador(); F.ajuda = () => { const v = S.pedirAjuda(M); if (v) Som.fx.caixa(); salvar(); computador(); aviso(s.devendo ? `A igreja ajudou com ${real(v)}. Ainda faltam ${real(s.devendo)}.` : `A igreja ajudou com ${real(v)}. Contas pagas!`); };
 F.pagar = () => { if (S.pagarContas(M)) Som.fx.caixa(); salvar(); computador(); }; F.repor = v => { if (!S.comprarReposicao(M, v)) Som.fx.caixa(); salvar(); computador(); };
-F.novoDia = () => { fechar(); aviso(s.agenda.fase === 'semluz' ? 'Sem luz hoje. Pague as contas no computador do escritório.' : 'Novo dia. Prepare o culto das 20h!'); };
+// a manhã começa com um trecho da Bíblia
+F.novoDia = () => { const x = manha(s); lendo = x; ui.manha = x; if (s.agenda.fase !== 'semluz') s.manhas++; salvar(); folha('manha', topo('Palavra da manhã', false) + trecho(x) + `<p class="sub">${s.agenda.fase === 'semluz' ? 'Hoje a igreja está sem luz, mas não sem esperança.' : `Dia ${S.diaN(s) + 1}. Leve esta palavra com você hoje.`}</p><div class="botoes"><button class="leve" id="voz" data-f="ouvir">Ouvir</button><button class="forte" data-f="comecarDia">Amém</button></div>`); if (s.voz) ouvir(); };
+// quem mora na obra: a câmera passa por ela para mostrar o que mudou
+const ONDE = { cantina: [-394, 90], loja: [394, 90], kids: [-394, -290], estac: [330, 400] };
+F.comecarDia = () => { Som.silencio(); tocando = false; fechar(); const k = Object.keys(s.obras).find(k => s.obras[k].falta > 0) || ''; if (k && obraDeHoje) { const [x, y] = ONDE[k] || [0, P.NAVE.y0 - 100]; ui.foco = { x, y, t: 2.6 }; setTimeout(() => TL.poeira(x, y, 16), 700); aviso(`${COMPRAS[k].nome}: ${NOME_DA_ETAPA(k, etapaDaObra(k, s.obras[k].falta)).toLowerCase()}. ${emDias(s.obras[k].falta)}.`); obraDeHoje = false; return; } obraDeHoje = false; aviso(s.agenda.fase === 'semluz' ? 'Sem luz hoje. Pague as contas no computador do escritório.' : 'Novo dia. Prepare o culto das 20h!'); };
 
 // ---------- mensagem ----------
-const ARQ = x => `voz/${slug(PALAVRA[x][0])}-${s.ap.mulher ? 'm' : 'h'}.mp3`; let lendo = '', tocando = false;
-const trecho = x => { const [ref, , todo, fala] = PALAVRA[x]; return `<blockquote class="biblia"><b>${ref}</b><p>${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`; };
+function estudo() { const m = s.agenda.tema; if (!m) return; lendo = m.certa; folha('estudo', topo('Estudo da mensagem', false) + `<p>${m.caso}</p>${trecho(m.certa)}<p class="sub">Guarde esta passagem. Ela vai ajudar no culto de hoje.</p><div class="botoes"><button class="leve" id="voz" data-f="ouvir">Ouvir</button><button class="forte" data-f="fecharVoz">Continuar</button></div>`); if (s.voz) ouvir(); }
+F.fecharVoz = () => { Som.silencio(); tocando = false; fechar(); };
+const livro = x => PALAVRA[x] || VERSO[x], ARQ = x => `voz/${slug(livro(x)[0])}-${s.ap.mulher ? 'm' : 'h'}.mp3`; let lendo = '', tocando = false;
+const trecho = x => { const [ref, , todo, fala] = livro(x); return `<blockquote class="biblia"><b>${ref}</b><p>${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`; };
 function mensagem() { const c = M.culto; $('louvor').hidden = true; Object.assign(ui, { dePe: false, orando: false, telao: 'Mensagem' }); folha('mensagem', topo('O que falar hoje?', false) + `<p>${c.tema.caso}</p><div class="opcoes">${c.tema.op.map((o, i) => `<button data-f="pregar" data-v="${i}"><i>${PALAVRA[o.t][0]}</i><b>${o.t.replace(/ \(.*/, '')}</b><q>${PALAVRA[o.t][1]}</q><small>Fala sobre ${PALAVRA[o.t][3]}</small></button>`).join('')}</div>`); }
 F.pregar = i => {
   const c = M.culto; if (!c || c.fase !== 'mensagem') return; const r = S.pregar(M, +i), x = c.tema.op[i].t; r.ok ? Som.fx.bom() : Som.fx.toque(); ui.telao = PALAVRA[x][0]; ui.orando = true; S.sentados(M).slice(0, 4).forEach((p, k) => setTimeout(() => { p.fala = r.ok ? ['Amém!', 'Eu precisava ouvir isso', 'Glória a Deus', 'É verdade'][k] : ['Vou pensar nisso', 'Hum…', 'Amém', '…'][k]; p.falaT = 2.2; }, 300 + k * 450));
   folha('palavra', topo(r.ok ? 'A palavra certa para hoje' : 'Uma boa palavra, para outro dia', false) + trecho(x) + (r.ok ? '' : `<p>Para o que a igreja vive hoje, esta ajudaria mais:</p>${trecho(c.tema.certa)}`) + '<div class="botoes"><button class="leve" id="voz" data-f="ouvir">Ouvir</button><button class="forte" data-f="amem">Continuar</button></div>'); lendo = r.ok ? x : c.tema.certa; if (s.voz) ouvir();
 };
 const rotuloVoz = x => { const b = $('voz'); if (b) b.textContent = x; };
-function ouvir() { rotuloVoz('Parar'); tocando = true; const x = lendo; Som.ler(ARQ(x), PALAVRA[x][2], () => { tocando = false; rotuloVoz('Ouvir de novo'); }); } F.ouvir = () => { if (!tocando) return ouvir(); Som.silencio(); tocando = false; rotuloVoz('Ouvir'); };
+function ouvir() { rotuloVoz('Parar'); tocando = true; const x = lendo; Som.ler(ARQ(x), livro(x)[2], () => { tocando = false; rotuloVoz('Ouvir de novo'); }); } F.ouvir = () => { if (!tocando) return ouvir(); Som.silencio(); tocando = false; rotuloVoz('Ouvir'); };
 F.amem = () => {
   if (M.culto?.fase !== 'palavra') return; Som.silencio(); tocando = false; const r = S.encerrar(M); Object.assign(ui, { orando: false, dePe: false, telao: '' }); $('topo').hidden = false; Som.fx.festa(); TL.confete(0, P.PALCO.y1 + 60, 30);
-  for (const [x, v, n] of [[-60, r.dizimos, 'Dízimos'], [60, r.ofertas, 'Ofertas']]) if (v) TL.efeito({ tipo: 'texto', tx: `${n} +${real(v)}`, x, y: P.PALCO.y1 + 10, tam: 15, d: 2.2, cor: '#ffe08a' }); pular('caixa'); fechar(); salvar();
+  for (const [x, v, n] of [[-60, r.dizimos, 'Dízimos'], [60, r.ofertas, 'Ofertas']]) if (v) TL.efeito({ tipo: 'texto', tx: `${n} +${real(v)}`, x, y: P.PALCO.y1 + 10, tam: 15, d: 2.2, cor: '#ffe08a' }); pular('caixa'); fechar(); salvar(); ui.balao = { t: 4, x: `“${BENCAO[0]}” ${BENCAO[1]}` };
 };
 
 // ---------- roupas, palavras e menu ----------
@@ -138,7 +145,7 @@ F.armario = () => {
   for (const c of document.querySelectorAll('#folha canvas')) { c.width = 108; c.height = 116; const q = c.getContext('2d'), id = c.dataset.r, b = BONES[id]; q.scale(2, 2); q.translate(27, 54); q.scale(.78, .78); desenhar(q, { dir: 'baixo', fase: 0, id: 1, ap: aparenciaDoHeroi({ ...s.ap, ...(b ? { bone: id } : { roupa: id }) }) }, 0, 0, 1, { modo: 'normal' }); }
 };
 F.vestir = id => { const e = S.vestir(s, id); if (e) { aviso(e); return; } ui.ap = aparenciaDoHeroi(s.ap); Som.fx.compra(); salvar(); const y = $('folha').scrollTop; F.armario(); $('folha').scrollTop = y; };
-F.palavras = () => { const l = aprendidas(s); folha('palavras', topo(`Palavras aprendidas: ${refs(s).length} de ${TOTAL}`) + (l.length ? l.map(([ref, , todo, fala]) => `<blockquote class="biblia"><b>${ref}</b><p style="font-size:16px">${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`).join('') : '<p>Cada culto traz um trecho da Bíblia. Os que você ler ficam guardados aqui.</p>') + '<p class="sub">Bíblia Portuguesa Mundial, domínio público.</p>'); };
+F.palavras = () => { const l = aprendidas(s), cedo = lidasDeManha(s); folha('palavras', topo(`Palavras aprendidas: ${refs(s).length} de ${TOTAL}`) + (l.length ? l.map(([ref, , todo, fala]) => `<blockquote class="biblia"><b>${ref}</b><p style="font-size:16px">${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`).join('') : '<p>Cada culto traz um trecho da Bíblia. Os que você ler ficam guardados aqui.</p>') + (cedo.length ? `<h3>Palavras da manhã: ${cedo.length} de ${TOTAL_DA_MANHA}</h3>` + cedo.map(([ref, , todo, fala]) => `<blockquote class="biblia"><b>${ref}</b><p style="font-size:16px">${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`).join('') : '') + '<p class="sub">Bíblia Portuguesa Mundial, domínio público.</p>'); };
 F.menu = () => folha('menu', topo(esc(s.igreja)) + `<p>Ande com um dedo em qualquer ponto da tela. No computador, use as setas ou WASD. Para comprar, pare em cima da placa.</p><div class="botoes"><button class="leve" data-f="som">Som: ${s.som ? 'ligado' : 'desligado'}</button><button class="leve" data-f="voz">Leitura: ${s.voz ? 'automática' : 'ao tocar'}</button></div><div class="botoes"><button class="leve" data-f="mudar">Mudar aparência e placa</button><button class="leve" data-f="zerar">Recomeçar</button></div>${window.voltarAoInicio || /\/2d\//.test(location.pathname) ? '<div class="botoes"><button class="leve" data-f="trocarJogo">Trocar de jogo</button></div>' : ''}<p class="sub">Protótipo 2D, versão ${VERSAO}. O jogo é salvo neste aparelho.</p>`);
 F.som = () => { s.som = Som.alternar(); salvar(); F.menu(); }; F.voz = () => { s.voz = !s.voz; salvar(); F.menu(); };
 F.trocarJogo = () => { salvar(); if (window.voltarAoInicio) return window.voltarAoInicio(); location.href = '../'; };

@@ -67,7 +67,10 @@ export const COMPRAS = {
   banco20: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 19, depois: ['ampliar3'] },
 };
 // obra grande não surge de um dia para o outro: leva estes dias até abrir
-export const PRAZO = { cantina: 2, loja: 2, kids: 3, estac: 3, ampliar1: 3, ampliar2: 4, ampliar3: 5 };
+export const PRAZO = { cantina: 3, loja: 3, kids: 4, estac: 3, ampliar1: 3, ampliar2: 4, ampliar3: 5 };
+// a cada dia a obra muda de cara: terreno, paredes subindo, paredes prontas, acabamento
+export const etapaDaObra = (k, falta) => (falta <= 1 ? 3 : falta >= PRAZO[k] ? 0 : falta / PRAZO[k] > .7 ? 1 : 2);
+export const NOME_DA_ETAPA = (k, e) => (k === 'estac' ? ['Terreno aberto', 'Terreno plano', 'Base de pedra', 'Asfalto e pintura'] : ['Terreno preparado', 'Paredes subindo', 'Paredes prontas', 'Acabamento'])[e];
 export const emDias = n => (n > 1 ? `Abre em ${n} dias` : 'Abre amanhã');
 export const TOTAL_COMPRAS = Object.keys(COMPRAS).length;
 

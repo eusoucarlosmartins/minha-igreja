@@ -1,6 +1,8 @@
 // A planta da igreja: medidas, paredes, lugares e o caminho de quem anda. Sem tela, testado em Node.
 // Unidade: 1 = um ponto de tela no iPhone. y cresce para baixo (para a rua).
 
+import { etapaDaObra } from './dados.js';
+
 export const PAREDE = 84;  // altura da face das paredes do fundo
 export const NAVE = { x0: -220, x1: 220, y0: -464, y1: 250 }; // y0 recua a cada ampliação
 export const FACHADA = { y0: 250, y1: 330, porta: 50 };
@@ -53,11 +55,11 @@ export const POSTOS = { recepcao: P(-92, 366), aMidia: P(140, 234), louvor: P(-7
 // tudo o que fica no altar anda junto quando a igreja cresce
 const ALTAR = [NAVE, MUNDO].map(q => [q, 'y0']).concat([[PALCO, 'y1']], [PONTOS.pulpito, PONTOS.gazo, PONTOS.entrega, PONTOS.ensaio, ...['som', 'musica', 'bateria', 'louvor', 'coral', 'luzes', ...OBRAS].map(k => PLACAS[k]), ...FILAS.gazo, ...['louvor', 'teclado', 'violao', 'bateria', 'coral1', 'coral2', 'coral3', 'coral4'].map(k => POSTOS[k])].map(q => [q, 'y'])).map(([q, k]) => [q, k, q[k]]);
 export let recuo = 0;
-export function mede(tem) { recuo = OBRAS.filter(k => tem.has(k)).length * AMPLIA; for (const [q, k, v] of ALTAR) q[k] = v - recuo; }
+export function mede(tem) { recuo = OBRAS.filter(k => tem.has(k)).length * AMPLIA; for (const [q, k, v] of ALTAR) q[k] = v - recuo; if (OBRAS.some(k => tem.obras?.[k])) MUNDO.y0 -= 120; } // com obra atrás do palco, dá para ver um pouco mais
 
 // onde fica cada móvel, conforme o que já foi comprado. A tela desenha esta mesma lista
 export function arranjo(compras) {
-  mede(compras); const r = -recuo, l = [], p = (id, x, y, de, dy = 0) => l.push({ id, x, y, de, dy }), tem = k => compras.has(k), ob = k => !!compras.obras?.[k];
+  mede(compras); const r = -recuo, l = [], p = (id, x, y, de, dy = 0) => l.push({ id, x, y, de, dy }), tem = k => compras.has(k), ob = k => !!compras.obras?.[k], et = k => etapaDaObra(k, compras.obras[k].falta);
   BANCOS.forEach((b, i) => { const k = 'banco' + (i + 1); if (i < 2 || tem(k)) { p('bancoAtras', b.x, b.y - 8, k); p('banco', b.x, b.y + 12, k); } });
   p('pulpito', 0, r - 345); p('gazo', PONTOS.gazo.x, PONTOS.gazo.y + 2); p('estante', -186, 236); p('escrivaninha', 424, -322); p('estante', 292, -392); p('estante', 352, -392); p('poltrona', 388, -176); p('vaso', 516, -388); p('vaso', 268, -146); p('flores', -40, r - 322); p('flores', 66, r - 322); if (!tem('midia')) p('vaso', 198, 236); if (!tem('loja')) p('vaso', 198, 84);
   if (tem('som')) { p('caixaSom', -196, r - 324, 'som'); p('caixaSom', 196, r - 324, 'som'); } if (tem('musica')) p('teclado', -166, r - 404, 'musica'); if (tem('louvor')) p('microfone', -78, r - 350, 'louvor'); if (tem('bateria')) p('bateria', -82, r - 408, 'bateria');
@@ -65,12 +67,14 @@ export function arranjo(compras) {
   if (tem('loja')) { p('estoqueLoja', 394, -10, 'loja'); p('balcaoLoja', 452, 98, 'loja'); p('livros', 366, 212, 'loja'); p('arara', 486, 212, 'loja'); p('vaso', 528, 168, 'loja'); }
   if (tem('kids')) { p('escorrega', -506, -302, 'kids'); p('mesinha', -310, -162, 'kids'); p('nichos', -470, -390, 'kids'); p('vaso', -262, -378, 'kids'); } if (tem('midia')) { p('mesaMidia', 140, 210, 'midia'); p('camera', 190, 78, 'midia'); }
   // terrenos ainda vazios
-  if (ob('cantina')) { p('andaime', -470, 30); p('tijolos', -312, 196); p('betoneira', -440, 176); } else if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); }
-  if (ob('loja')) { p('andaime', 470, 30); p('tijolos', 312, 196); p('betoneira', 440, 176); } else if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); }
-  if (ob('kids')) { p('andaime', -470, -350); p('tijolos', -312, -184); p('betoneira', -440, -204); } else if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); }
+  // o que há no canteiro muda com a etapa: material, andaime e, por fim, tinta
+  const canteiro = (k, x, y, s) => { const e = et(k); if (e < 3) p('tijolos', x - s * 82, y + 126); if (e < 2) p('betoneira', x + s * 46, y + 110); if (e === 1 || e === 2) p('andaime', x + s * 76, y + 22); if (e === 3) { p('tintas', x - s * 82, y + 126); p('tintas', x + s * 60, y + 60); } };
+  if (ob('cantina')) canteiro('cantina', -394, 66, -1); else if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); }
+  if (ob('loja')) canteiro('loja', 394, 66, 1); else if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); }
+  if (ob('kids')) canteiro('kids', -394, -314, -1); else if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); }
   if (OBRAS.some(ob)) { p('andaime', -196, r - 452); p('andaime', 196, r - 452); p('obra', -176, 222); }
-  JARDIM.forEach(([x, y]) => p('canteiro', x, y + 6)); p('arvore', -560, 400); p('ipe', -256, 352); p('bancoPraca', -400, 410); p('poste', -124, 462); p('poste', 84, 462); p('arbusto', -400, 352); p('arbusto', -520, 352); if (tem('estac')) p('placaEstac', 122, 440, 'estac'); else if (ob('estac')) { p('obra', 250, 444); p('obra', 380, 444); p('obra', 510, 444); p('betoneira', 330, 400); p('tijolos', 470, 396); } else { p('canteiro', 300, 410); p('arvore', 430, 420); p('arbusto', 200, 356); p('arbusto', 540, 380); p('ipe', 566, 440); }
-  for (const x of [-560, -380, -190, -95, 210, 390, 560]) p(x % 3 ? 'arbusto' : 'arvore', x, 786); for (const x of [-600, -300, 300, 600]) p('arvore', x, -528); p('ipe', -430, -524); p('ipe', 450, -524); p('arbusto', -150, r - 572); p('arbusto', 140, r - 572); if (recuo) for (let y = -520; y > r - 470; y -= 104) { p(y % 208 ? 'arvore' : 'ipe', -300, y - 60); p(y % 208 ? 'arbusto' : 'arvore', 300, y - 70); }
+  JARDIM.forEach(([x, y]) => p('canteiro', x, y + 6)); p('arvore', -560, 400); p('ipe', -256, 352); p('bancoPraca', -400, 410); p('poste', -124, 462); p('poste', 84, 462); p('arbusto', -400, 352); p('arbusto', -520, 352); if (tem('estac')) p('placaEstac', 122, 440, 'estac'); else if (ob('estac')) { p('obra', 250, 444); p('obra', 380, 444); p('obra', 510, 444); if (et('estac') < 3) { p('betoneira', 330, 400); p('tijolos', 470, 396); } else p('tintas', 470, 400); } else { p('canteiro', 300, 410); p('arvore', 430, 420); p('arbusto', 200, 356); p('arbusto', 540, 380); p('ipe', 566, 440); }
+  for (const x of [-560, -380, -190, -95, 210, 390, 560]) p(x % 3 ? 'arbusto' : 'arvore', x, 786); for (const x of [-600, -300, 300, 600]) p('arvore', x, -528); p('ipe', -430, -524); p('ipe', 450, -524); if (!OBRAS.some(ob)) { p('arbusto', -150, r - 572); p('arbusto', 140, r - 572); }  if (recuo) for (let y = -520; y > r - 470; y -= 104) { p(y % 208 ? 'arvore' : 'ipe', -300, y - 60); p(y % 208 ? 'arbusto' : 'arvore', 300, y - 70); }
   return l;
 }
 const PE = { obra: [72, 12], estante: [54, 18], vaso: [26, 14], flores: [18, 10], poste: [14, 10], bancoPraca: [72, 16], placaEstac: [12, 8], arvore: [22, 14], ipe: [22, 14], arbusto: [52, 16], camera: [34, 14], luzMidia: [30, 12] }; // o que também barra o caminho
