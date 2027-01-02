@@ -12,6 +12,8 @@ export const DIA = { convidar: { de: 14, ate: 19, dura: 64 }, chegada: { de: 19,
 // contas atrasadas: multa pequena por dia, corte de luz no terceiro dia (um dia sem culto) e taxa para religar
 export const ATRASO = { multa: .05, corte: 3, religar: .25 };
 export const PEDIDO = { porPessoa: 14, intervalo: 3, ref: '2 Coríntios 9:7', texto: "Cada um dê conforme determinou em seu coração, não com relutância nem por obrigação, pois Deus ama quem dá com alegria." };
+// ajuda ao bairro: cestas básicas entregues a famílias, uma vez por dia, com dinheiro do caixa. Não dá talento nem bênção: é cuidado
+export const CESTA = { preco: 95, ref: 'Atos 20:35' }; export const cestasDoDia = lugares => Math.round(lugares / 2);
 export const CUSTO = { cantina: 3, loja: 18 }; // o que a igreja paga para repor cada café e cada produto
 export const CAIXA = 12, DEPOSITO = 48; // unidades em cada caixa comprada no computador e quanto cabe guardado
 // contas do dia: crescem com a igreja. O primeiro dia é por conta de quem emprestou a sala
@@ -21,7 +23,7 @@ export function contasDoDia(tem, lugares, cultos) { if (cultos < 2) return { alu
 export const TAREFAS = {
   convites: { nome: 'Convidar', feito: 'Convites feitos' }, arrumar: { nome: 'Arrumar o salão', feito: 'Salão arrumado' },
   cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: 330, y: -186 },
-  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 0, get y() { return PONTOS.ensaio.y; } }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição comprada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
+  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 52, get y() { return PONTOS.ensaio.y; } }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição comprada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
 };
 export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
 
@@ -128,7 +130,7 @@ export const MISSOES = [
 ];
 export const FIM_DO_SALAO = MISSOES.findIndex(m => m.festa) + 1; // daqui em diante vêm as ampliações
 // Jornada: depois das obras, as missões não acabam. Cada etapa pede um pouco mais e termina com um trecho da Bíblia
-const PASSOS = [['convites', n => 12 + n * 2, v => `Convide ${v} pessoas`], ['cheios', n => 2 + Math.floor(n / 6), v => `Faça ${v} cultos com a casa cheia`, 'pulpito'], ['preparos', n => 2 + Math.floor(n / 6), v => `Prepare tudo para o culto em ${v} dias`], ['acolhidos', n => 4 + Math.floor(n / 3), v => `Receba ${v} novos membros`, 'pulpito'], ['certas', n => 2 + Math.floor(n / 6), v => `Escolha a palavra certa em ${v} cultos`, 'pulpito']];
+const PASSOS = [['convites', n => 12 + n * 2, v => `Convide ${v} pessoas`], ['cheios', n => 2 + Math.floor(n / 6), v => `Faça ${v} cultos com a casa cheia`, 'pulpito'], ['preparos', n => 2 + Math.floor(n / 6), v => `Prepare tudo para o culto em ${v} dias`], ['cestas', n => 30 + n * 6, v => `Entregue ${v} cestas básicas no bairro`, 'computador'], ['acolhidos', n => 4 + Math.floor(n / 3), v => `Receba ${v} novos membros`, 'pulpito'], ['certas', n => 2 + Math.floor(n / 6), v => `Escolha a palavra certa em ${v} cultos`, 'pulpito']];
 export function jornada(n) { const [conta, quanto, t, alvo = 'passante'] = PASSOS[n % PASSOS.length], meta = quanto(n); return { t: t(meta), conta, meta, premio: 800 + Math.min(n, 30) * 60, alvo, etapa: n + 1 }; }
 
 // ---- aparência ----

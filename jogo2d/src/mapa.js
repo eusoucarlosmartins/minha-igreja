@@ -55,7 +55,7 @@ export const POSTOS = { recepcao: P(-92, 366), aMidia: P(140, 234), louvor: P(-7
 // tudo o que fica no altar anda junto quando a igreja cresce
 const ALTAR = [NAVE, MUNDO].map(q => [q, 'y0']).concat([[PALCO, 'y1']], [PONTOS.pulpito, PONTOS.gazo, PONTOS.entrega, PONTOS.ensaio, ...['som', 'musica', 'bateria', 'louvor', 'coral', 'luzes', ...OBRAS].map(k => PLACAS[k]), ...FILAS.gazo, ...['louvor', 'teclado', 'violao', 'bateria', 'coral1', 'coral2', 'coral3', 'coral4'].map(k => POSTOS[k])].map(q => [q, 'y'])).map(([q, k]) => [q, k, q[k]]);
 export let recuo = 0;
-export function mede(tem) { recuo = OBRAS.filter(k => tem.has(k)).length * AMPLIA; for (const [q, k, v] of ALTAR) q[k] = v - recuo; if (OBRAS.some(k => tem.obras?.[k])) MUNDO.y0 -= 120; } // com obra atrás do palco, dá para ver um pouco mais
+export function mede(tem) { recuo = OBRAS.filter(k => tem.has(k)).length * AMPLIA; for (const [q, k, v] of ALTAR) q[k] = v - recuo; if (OBRAS.some(k => tem.obras?.[k])) MUNDO.y0 -= 190; } // com obra atrás do palco, dá para ver um pouco mais
 
 // onde fica cada móvel, conforme o que já foi comprado. A tela desenha esta mesma lista
 export function arranjo(compras) {
