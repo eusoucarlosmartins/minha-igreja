@@ -50,9 +50,12 @@ export const noCorpo = s => Object.keys(PRODUTOS).filter(id => ROUPAS[id]).flatM
 // quem comprou volta usando: cada rosto fica guardado com o que levou. Quem serve guarda na própria ficha
 export const donos = s => s.lojinha?.donos || [], GUARDA = 150;
 const tipoDe = id => (ROUPAS[id] ? 'roupa' : id);
+export function embaralhar(l, r = Math.random) { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
+// o povo compra primeiro, começando por quem sai da fileira sem passar por ninguém; depois quem serve
+const vez = g => (g.pessoa ? (g.pessoa.area === 'lojinha' ? 3 : 2) : g.preso ? 1 : 0);
 export function entregar(s, itens, gente, r = Math.random) { // gente = [{ semente, pessoa }]; devolve quem levou o quê
-  const fila = [...gente].sort(() => r() - .5), levou = [], lista = Object.entries(itens).flatMap(([id, n]) => Array(n).fill(id)).sort(() => r() - .5);
-  for (const id of lista) { const t = tipoDe(id), usaDe = g => g.pessoa?.usa || donos(s).find(d => d.semente === g.semente)?.usa || {}, k = fila.findIndex(g => !usaDe(g)[t]), g = fila.splice(k < 0 ? 0 : k, 1)[0]; if (!g) break; fila.push(g);
+  const fila = embaralhar(gente, r).sort((a, b) => vez(a) - vez(b)), levou = [], lista = Object.entries(itens).flatMap(([id, n]) => Array(n).fill(id)), sorteados = embaralhar(lista, r);
+  for (const id of sorteados) { const t = tipoDe(id), usaDe = g => g.pessoa?.usa || donos(s).find(d => d.semente === g.semente)?.usa || {}, k = fila.findIndex(g => !usaDe(g)[t]), g = fila.splice(k < 0 ? 0 : k, 1)[0]; if (!g) break; fila.push(g);
     if (g.pessoa) (g.pessoa.usa ||= {})[t] = id; else { const l = s.lojinha.donos ||= []; let d = l.find(d => d.semente === g.semente); if (!d) { l.push(d = { semente: g.semente, usa: {} }); if (l.length > GUARDA) l.shift(); } d.usa[t] = id; }
     levou.push({ id, g }); }
   return levou;

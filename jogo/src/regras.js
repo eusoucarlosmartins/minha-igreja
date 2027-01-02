@@ -11,7 +11,7 @@ const lim = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 export const arred = (v, r) => Math.floor(v) + (r() < v - Math.floor(v) ? 1 : 0);
 
 // campos criados depois da primeira versão: jogos salvos antigos continuam valendo
-export function completar(s) { Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, estacionamento: s.estacionamento || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0), campanha: s.campanha || 0, bazar: s.bazar || 0 }); return EC.converter(s); }
+export function completar(s) { Object.assign(s, { ultimaVez: s.ultimaVez || {}, seguidos: s.seguidos || { tipo: '', n: 0 }, noivos: s.noivos || null, vistos: s.vistos || [], ultImprevisto: s.ultImprevisto || '', cantina: s.cantina || null, bairro: s.bairro || null, lojinha: s.lojinha || null, tocadas: s.tocadas || [], marca: s.marca || null, ambiente: s.ambiente || 'classico', ampliado: s.ampliado || 0, moderno: s.moderno || 0, estacionamento: s.estacionamento || 0, talentos: s.talentos || 0, aprendidas: s.aprendidas || [], convidados: s.convidados ?? (s.cultos > 0 ? 6 : 0), campanha: s.campanha || 0, bazar: s.bazar || 0 }); EC.converter(s); if (arrumarBanda(s)) s.avisoBanda = true; return s; }
 
 export function novoJogo(igreja = 'Casa Cheia', personagem = 0, r = Math.random) {
   const itens = [];
@@ -294,7 +294,7 @@ export function vagaEmPe(s, x, z, usados = []) {
   return null;
 }
 export function postoDe(s, area, k = 0) { const P = planta(s), l = k % 2 ? 1 : -1, pr = s.itens.find(i => i.t === area); if (pr && area === 'lojinha') { const a = -pr.r * Math.PI / 2, lx = -l * 1.12; return [pr.x + lx * Math.cos(a), pr.z - lx * Math.sin(a)]; } if (pr) return [pr.x + (area === 'midia' ? l * .5 : -Math.sign(pr.x) * 1.5), pr.z + (area === 'midia' ? .9 : l * .6)]; return {
-  louvor: [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area] || [-P.x + .6, 1.6]; }
+  louvor: s.itens.some(i => DE_PE[i.t]) ? [1.7 + k * .7, P.palcoZ - .8] : [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area] || [-P.x + .6, 1.6]; }
 
 // ---- posição dos móveis ----
 // aceita o jogo (com as ampliações feitas) ou só o nome do espaço
@@ -320,7 +320,7 @@ export function mapaChegada(s, porta = [-.1, planta(s).z - 1.6]) {
   let de;
   function calcular() { // menor caminho da porta a todos os pontos; baldes por custo, porque os custos são inteiros
     const custo = new Float64Array(W * H).fill(Infinity), peso = new Uint16Array(W * H), baldes = [[celula(...porta)]]; de = new Int32Array(W * H).fill(-1); custo[baldes[0][0]] = 0;
-    for (let k = 0; k < W * H; k++) peso[k] = ocupado(px(k), pz(k)) ? GRADE : 1;
+    for (let k = 0; k < W * H; k++) peso[k] = !ocupado(px(k), pz(k)) ? 1 : ocupado(px(k), pz(k), .12) ? GRADE : 3; // entre fileiras apertadas passa de lado, sem cortar cadeira
     for (let c = 0; c < baldes.length; c++) for (const k of baldes[c] || []) { if (custo[k] < c) continue; const x = k % W, z = (k - x) / W;
       for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const X = x + a, Z = z + b; if ((!a && !b) || X < 0 || Z < 0 || X >= W || Z >= H) continue; const q = Z * W + X, n = c + (a && b ? 7 : 5) * peso[q]; if (n < custo[q]) { custo[q] = n; de[q] = k; (baldes[n] ??= []).push(q); } } } }
   return lugar => {
@@ -331,7 +331,37 @@ export function mapaChegada(s, porta = [-.1, planta(s).z - 1.6]) {
   };
 }
 
-export function cabe(s, item, ignora) {
+// ---- a banda no altar ----
+// quem canta ou toca fica atrás do item: distância do centro do item até a pessoa
+export const DE_PE = { microfone: .47, violao: .55, teclado: .55, bateria: .5 };
+const FOLGA_GENTE = .7, CORPO = .44, naPessoa = (f, [x, z]) => Math.abs(x - f.x) < (f.w + CORPO) / 2 - .01 && Math.abs(z - f.z) < (f.d + CORPO) / 2 - .01;
+export const lugarDe = i => frenteDe(i, DE_PE[i.t]);
+// lugar sugerido de cada item: [x, distância da parede do fundo]. Voz à frente, violão ao lado, teclado na ponta e bateria atrás
+const ALTAR = { microfone: [[-1, 2.4], [1.9, 2.4]], violao: [[-2, 2.45], [2.9, 2.45]], teclado: [[-3, 2.05]], bateria: [[-1.5, .8]], caixa: [[3.5, 2.55], [-3.55, 2.6]], telao: [[2.6, .35]], refletor: [[3.6, .4], [-3.6, .4]] };
+const regencia = P => [.9, P.pulpito.z + .1];
+// quem conduz o louvor fica ao lado do púlpito; se ali houver móvel ou alguém da banda, vai para o ponto livre mais perto
+export const lugarDeReger = s => { const r = regencia(planta(s)); return vagaEmPe(s, ...r, s.itens.filter(i => DE_PE[i.t]).map(lugarDe)) || r; };
+// o item deixa espaço para quem canta ou toca, e não ocupa o lugar de outra pessoa da banda
+export function cabeGente(s, item, ignora) {
+  if (ITENS[item.t].camada === 'chao') return true; const P = planta(s), outros = s.itens.filter(o => o !== ignora && o !== item), banda_ = outros.filter(o => DE_PE[o.t]).map(lugarDe);
+  const c = caixaDe(item); if (banda_.some(p => naPessoa(c, p))) return false; if (!DE_PE[item.t]) return true;
+  const p = lugarDe(item), [x, z] = p; if (Math.abs(x) > P.x - .25 || z < -P.z + .2 || z > P.z - .25 || (z > P.z - 1.4 && Math.abs(x) < 1)) return false;
+  if (item.z < P.palcoZ ? z > P.palcoZ - .2 : z < P.palcoZ + .2) return false; // no mesmo piso do item
+  if ([...fixos(s), { ...P.prega, w: .8, d: .7 }, ...outros.filter(o => ITENS[o.t].camada !== 'chao').map(caixaDe)].some(f => naPessoa(f, p))) return false;
+  return !banda_.some(q => Math.hypot(q[0] - x, q[1] - z) < FOLGA_GENTE);
+}
+// jogos salvos com a banda amontoada: só os itens de louvor em conflito mudam de lugar. Devolve quantos mudaram
+export function arrumarBanda(s) {
+  const ordem = ['bateria', 'teclado', 'microfone', 'violao', 'caixa'], ruins = s.itens.filter(i => ordem.includes(i.t) && !cabe(s, i, i)); if (!ruins.length) return 0;
+  const tenta = l => { // lugares novos para estes itens, sem mexer nos outros
+    const fica = { ...s, itens: s.itens.filter(i => !l.includes(i)) }, para = []; for (const i of [...l].sort((a, b) => ordem.indexOf(a.t) - ordem.indexOf(b.t))) { const q = acharVaga(fica, i.t); para.push([i, q]); fica.itens.push(q || i); } return para; };
+  const P = planta(s), fora = l => l.filter(([i, q]) => !q || (i.z < P.palcoZ && q.z > P.palcoZ)).length; let para = tenta(ruins);
+  if (fora(para)) { const q = tenta([...new Set([...ruins, ...s.itens.filter(i => i.t === 'caixa')])]); if (fora(q) < fora(para)) para = q; } // a caixa de som dá lugar quando alguém ficaria fora do altar
+  let n = 0; for (const [i, q] of para) if (q && (q.x !== i.x || q.z !== i.z || q.r !== i.r)) { i.x = q.x; i.z = q.z; i.r = q.r; n++; } return n;
+}
+
+export const cabe = (s, item, ignora) => cabeMovel(s, item, ignora) && cabeGente(s, item, ignora);
+export function cabeMovel(s, item, ignora) {
   const P = planta(s), c = caixaDe(item), chao = ITENS[item.t].camada === 'chao';
   if (Math.abs(c.x) + c.w / 2 > P.x - .05 || Math.abs(c.z) + c.d / 2 > P.z - .05) return false;
   if (c.z - c.d / 2 < P.palcoZ && c.z + c.d / 2 > P.palcoZ) return false; // metade no degrau
@@ -342,11 +372,14 @@ export function cabe(s, item, ignora) {
 }
 
 export function acharVaga(s, t, perto) {
-  const P = planta(s), cadeira = !!ITENS[t].lugar, grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
+  const P = planta(s), cadeira = !!ITENS[t].lugar, ideal = ALTAR[t]?.map(([x, u]) => ({ t, x, z: -P.z + u, r: 0 })), grade = [], px = cadeira ? .75 : .25, pz = cadeira ? .9 : .25;
   for (let z = cadeira ? P.palcoZ + 1.6 : -P.z + .5; z <= P.z - 2; z += pz) for (let x = .5; x <= P.x - .25; x += px) for (const l of [1, -1]) grade.push({ t, x: x * l, z, r: t === 'lojinha' || t === 'kids' ? (l < 0 ? 3 : 1) : 0 });
-  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ITENS[t].louvor && !ITENS[t].unico ? { x: -2.5, z: -P.z + 1.5 } : t === 'midia' ? { x: 2, z: P.z - 1 } : t === 'kids' ? { x: P.x - 1, z: P.z - 4.2 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
-  const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z);
+  const alvo = perto || (cadeira ? { x: 0, z: P.palcoZ + 1.4 } : ideal ? ideal[0] : t === 'midia' ? { x: 2, z: P.z - 1 } : t === 'kids' ? { x: P.x - 1, z: P.z - 4.2 } : { x: -P.x + (t === 'lojinha' ? .4 : 1), z: P.z - 4 });
+  const dist = i => Math.hypot((i.x - alvo.x) * (cadeira ? .6 : 1), i.z - alvo.z) + (ideal && i.z > P.palcoZ ? 20 : 0); // a banda só desce do altar se não houver outro jeito
   grade.sort((a, b) => dist(a) - dist(b));
+  if (!cadeira) { // primeiro, sem ocupar o lugar de quem conduz nem o dos itens da banda que ainda não chegaram
+    const faltam = ['microfone', 'violao', 'teclado', 'bateria'].filter(k => k !== t && !s.itens.some(i => i.t === k)).map(k => ({ t: k, x: ALTAR[k][0][0], z: -P.z + ALTAR[k][0][1], r: 0 })), q = { ...s, itens: [...s.itens, ...faltam] }, rege = regencia(P);
+    const v = [...(perto ? [] : ideal || []), ...grade].find(i => !naPessoa(caixaDe(i), rege) && !(DE_PE[t] && Math.hypot(lugarDe(i)[0] - rege[0], lugarDe(i)[1] - rege[1]) < FOLGA_GENTE) && cabe(q, i)); if (v) return v; }
   // cadeiras deixam o corredor do meio livre quando há outro lugar
   return (cadeira && grade.find(i => cabe(s, i) && Math.abs(i.x) > .8)) || grade.find(i => cabe(s, i)) || null;
 }
