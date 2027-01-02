@@ -4,7 +4,7 @@ import { movel } from './moveis.js';
 import { desenhar, aparenciaDoHeroi } from './pessoa.js';
 import { pintar, portal } from './chao.js';
 import * as P from '../mapa.js';
-import { COMPRAS, AJUDANTES, ESTOQUE } from '../dados.js';
+import { COMPRAS, AJUDANTES, ESTOQUE, DIA, TAREFAS } from '../dados.js';
 import { abertas, falta, alvo, podeCulto, biblias } from '../sim.js';
 
 export const cam = { x: 0, y: 420, z: 1 }; let chao = null, L = 0, A = 0, dpr = 1, moveis = [], nasceu = {}, efeitos = [], alfaPortal = 1, luz = 0;
@@ -41,6 +41,7 @@ export function quadro(g, M, t, dt, ui) {
   // círculos no chão
   const pc = podeCulto(M); if (!M.culto) { const q = P.PONTOS.pulpito; if (!pc) anel(g, q.x, q.y - 14, 27, M.sobe || 0, C.laranja, t); }
   const rq = P.PONTOS.recepcao; if (!M.tem.has('recepcao') && (M.filas.porta.length || s.recebidos || s.convites >= 3)) { anel(g, rq.x, rq.y, 38, M.naPorta ? M.recebe : 0, '#2f8a6b', t, M.naPorta); if (!M.naPorta) texto(g, 'RECEBER', rq.x, rq.y, 11, '#fff8e8', { borda: 2 }); }
+  if (s.agenda.fase === 'convidar') for (const q of s.agenda.tarefas || []) { const o = TAREFAS[q.id]; if (o.chao && !q.feita) { const a = P.altura(o.x, o.y); anel(g, o.x, o.y - a, 36, q.v / q.meta, C.laranja, t, M.fazendo === q.id); if (M.fazendo !== q.id) texto(g, o.chao, o.x, o.y - a, 11, '#fff8e8', { borda: 2 }); } }
   for (const [f, q] of [['cantina', P.PONTOS.cafe], ['loja', P.PONTOS.estoque]]) if (M.tem.has(f)) anel(g, q.x, q.y + 6, 32, 0, '#f6c650', t, H.maos === f);
   const ab = abertas(M); if (!M.culto) for (const k of ab) { const q = P.PLACAS[k]; if (ve(q.x, q.y)) { const a = P.altura(q.x, q.y); if (a) { g.save(); g.translate(0, -a); placa(g, M, k, t); g.restore(); } else placa(g, M, k, t); } }
   // ordem de profundidade
@@ -52,7 +53,14 @@ export function quadro(g, M, t, dt, ui) {
     if (o.p) pessoa(g, M, o.p, t, ui); else if (o.portal) { if (alfaPortal > .02) { g.globalAlpha = alfaPortal; por(g, portal(s.igreja, s.marca), 0, 331); g.globalAlpha = 1; } } else if (o.pilha) { const q = P.PILHAS[o.pilha]; pilha(g, q.x, q.y, s.pilhas[o.pilha], t); } else if (o.b) por(g, movel('bibliaAberta'), o.b.x, o.b.y - 6 - Math.abs(Math.sin(t * 2.6 + o.b.x)) * 3);
     else { const a = P.altura(o.x, o.y), n = o.de && nasceu[o.de] !== undefined ? t - nasceu[o.de] : 9; if (n < .7) { const k = Math.max(.02, mola(n / .7)); g.save(); g.translate(o.x, o.y - a + (o.dy || 0)); g.scale(2 - k > 0 ? Math.min(1.3, 2 - k) : 1, k); por(g, movel(o.id), 0, 0); g.restore(); } else if (o.flip) { g.save(); g.translate(o.x, o.y); g.scale(-1, 1); por(g, movel(o.id), 0, 0); g.restore(); } else por(g, movel(o.id), o.x, o.y - a + (o.dy || 0)); if (o.id === 'balcao' || o.id === 'balcaoLoja') estoque(g, M, o); }
   }
-  luzes(g, M, t, dt, x0, x1, y0, y1); falas(g, M, t, ui, ve); particulas(g, M, dt); seta(g, M, t, ui);
+  ceu(g, M, x0, x1, y0, y1); luzes(g, M, t, dt, x0, x1, y0, y1); falas(g, M, t, ui, ve); particulas(g, M, dt); seta(g, M, t, ui);
+}
+// a tarde cai: do lado de fora escurece; dentro fica a luz acesa
+let noite = 0;
+function ceu(g, M, x0, x1, y0, y1) {
+  const d = M.s.agenda, alvo = d.fase === 'convidar' ? 0 : d.fase === 'chegada' ? .5 * Math.min(1, d.t / DIA.chegada.dura) : 1; noite += (alvo - noite) * .03; if (noite < .02) return; const fora = () => { g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); const sala = (a, b, c, e) => g.rect(a, b, c - a, e - b); sala(-244, -504, 244, 331); for (const [id, q] of Object.entries(P.SALAS)) if (M.tem.has(id)) sala(q.lado < 0 ? q.x0 - 12 : 244, q.y0 - 84, q.lado < 0 ? -244 : q.x1 + 12, q.y1 + (q.y1 > 0 ? 81 : 0)); };
+  fora(); g.fillStyle = `rgba(255,140,60,${.2 * Math.max(0, 1 - Math.abs(noite - .45) * 2.2)})`; g.fill('evenodd'); g.fillStyle = `rgba(18,28,74,${.44 * noite})`; g.fill('evenodd');
+  for (const x of [-124, 84]) { const h = g.createRadialGradient(x, 390, 4, x, 410, 105); h.addColorStop(0, `rgba(255,214,130,${.5 * noite})`); h.addColorStop(1, 'rgba(255,214,130,0)'); g.fillStyle = h; g.fillRect(x - 110, 300, 220, 220); }
 }
 function estoque(g, M, o) { const f = o.id === 'balcao' ? 'cantina' : 'loja', n = M.s.est[f]; for (let i = 0; i < n; i++) { const x = o.x - 78 + (i % 6) * 25 + (f === 'cantina' ? 14 : 8), y = o.y - 36 - Math.floor(i / 6) * 7; por(g, movel(f === 'cantina' ? 'copo' : ['biblia', 'pacote', 'camisetaDobrada'][i % 3]), x, y); } if (!n) texto(g, 'VAZIO', o.x + 10, o.y - 39, 11, '#7d3b1d'); void ESTOQUE; }
 function pessoa(g, M, p, t, ui) {

@@ -4,16 +4,17 @@ import * as P from '../src/mapa.js';
 import { COMPRAS } from '../src/dados.js';
 const D = Math.hypot;
 export function robo(M, { esperto = true } = {}) {
-  let rota = [], alvo = null, calc = 0, para = 0; const H = M.heroi;
+  let sai = 0, foge, parado = 0, ux = 0, uy = 0, rota = [], alvo = null, calc = 0, para = 0; const H = M.heroi;
   const escolhe = () => { const s = M.s, pr = S.abertas(M).filter(k => S.falta(M, k) <= s.caixa).sort((a, b) => COMPRAS[a].preco - COMPRAS[b].preco)[0];
     if (pr) return P.PLACAS[pr]; if (s.pilhas.cantina > 30) return P.PILHAS.cantina; if (s.pilhas.loja > 60) return P.PILHAS.loja;
     if (S.biblias(M).length) return S.biblias(M)[0];
-    if (!S.podeCulto(M) && S.sentados(M).length >= Math.min(S.lugares(M).length * (esperto ? .6 : .4), 18)) return P.PONTOS.pulpito;
+    if (!S.podeCulto(M)) return P.PONTOS.pulpito;
+    if (!H.maos && S.tarefaAlvo(M) && M.s.agenda.tarefas.some(q => !q.feita && q.id !== 'convites')) return S.tarefaAlvo(M);
     for (const [f, fonte, b, aj] of [['cantina', P.PONTOS.cafe, P.PONTOS.balcaoCafe, 'aCantina'], ['loja', P.PONTOS.estoque, P.PONTOS.balcaoLoja, 'aLoja']]) if (M.tem.has(f) && !M.tem.has(aj)) { if (H.maos === f && (H.n >= 4 || alvo === b)) return Object.assign(b, { dy: -40 }); if (s.est[f] < 3) return fonte; }
     if (H.maos) return Object.assign(H.maos === 'cantina' ? P.PONTOS.balcaoCafe : P.PONTOS.balcaoLoja, { dy: -40 });
-    if (M.filas.porta.length && !M.tem.has('recepcao')) return P.PONTOS.recepcao; const a = S.alvo(M); let b = null, d = 1e9; for (const p of M.gente) if (p.estado === 'passeio' && !p.recusou) { const q = D(p.x - H.x, p.y - H.y); if (q < d) { d = q; b = p; } } return b && S.lugares(M).length > S.sentados(M).length + M.filas.porta.length ? b : a || P.PONTOS.recepcao; };
-  return dt => { calc -= dt; if (calc <= 0) { const a = escolhe(); calc = .35; alvo = a; rota = P.caminho(M.grade, H.x, H.y, a.x, a.y + (a.dy || 0)) || []; }
-    while (rota.length && D(rota[0].x - H.x, rota[0].y - H.y) < 7) rota.shift(); if (!rota.length) return { x: 0, y: 0 }; const q = rota[0], d = D(q.x - H.x, q.y - H.y); return { x: (q.x - H.x) / d, y: (q.y - H.y) / d }; };
+    if (M.filas.porta.length && !M.tem.has('recepcao')) return P.PONTOS.recepcao; const a = S.alvo(M); let b = null, d = 1e9; for (const p of M.gente) if (p.estado === 'passeio' && !p.recusou) { const q = D(p.x - H.x, p.y - H.y); if (q < d) { d = q; b = p; } } return b && S.livres(M) > 0 && ['convidar', 'chegada'].includes(M.s.agenda.fase) ? b : a || P.PONTOS.recepcao; };
+  return dt => { calc -= dt; if (calc <= 0) { const a = escolhe(); calc = .35; alvo = a; rota = P.caminho(M.grade, H.x, H.y, a.x, a.y + (a.dy || 0)) || []; if (rota.length > 1 && P.avista(M.grade, H, rota[1])) rota.shift(); }
+    while (rota.length && D(rota[0].x - H.x, rota[0].y - H.y) < 7) rota.shift(); if (!rota.length) return { x: 0, y: 0 }; if (sai > 0) { sai -= dt; return foge; } parado = D(H.x - ux, H.y - uy) < .3 ? parado + dt : 0; ux = H.x; uy = H.y; if (parado > .5) { parado = 0; sai = .35; const a = M.r() * 6.28; foge = { x: Math.cos(a), y: Math.sin(a) }; } const q = rota[0], d = D(q.x - H.x, q.y - H.y); return { x: (q.x - H.x) / d, y: (q.y - H.y) / d }; };
 }
 // joga até o fim das compras. culto = segundos que a pessoa gasta em cada culto
 export function partida(semente, { limite = 1800, culto = 42, acerto = .75, certo = .6, aoPasso, ...op } = {}) {

@@ -56,3 +56,8 @@ input{width:100%;font:700 19px/1.2 "Baloo 2",sans-serif;padding:10px 14px;border
 @media (min-width:900px) and (max-height:800px){#criar{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;column-gap:20px}#criar>*{max-width:none}.vitrine{grid-row:1/4}#criar>.abas,#criar>#campos,#criar>.fim{max-width:520px;justify-self:start}.abas{padding-top:40px}}
 @media (max-height:700px){#campos{gap:5px;min-height:270px}.cores button{min-height:34px}}
 #folha h3{margin:14px 0 8px;font-size:18px;line-height:1.1}
+#dia{position:relative;overflow:hidden;display:flex;align-items:center;gap:9px;margin-top:6px;min-height:34px;padding:3px 12px;background:var(--creme);border:2.5px solid var(--t);border-radius:12px;color:#1d3f39;font-size:14.5px;line-height:1.1;font-weight:700}
+#dia>*{position:relative}#dia i{position:absolute;inset:0 auto 0 0;width:0;background:#f6c65073}#dia b{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}#dia span{flex:1}#dia small{font-size:13.5px;font-weight:700;white-space:nowrap}
+#dia.pronto{background:#ffd98a}#dia.pronto span{font-weight:800}
+.placar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}.placar div{background:var(--fundo2);border-radius:12px;padding:8px 12px 10px;font-size:14.5px;line-height:1.15}.placar b{display:block;font-size:30px;line-height:1.05;color:#f6c650}.placar small{display:block;margin-top:4px;font-size:13px;opacity:.85}
+#tarefas{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0;padding:0;list-style:none}#tarefas li{background:var(--fundo);border:2px solid var(--t);border-radius:10px;padding:3px 9px;font-size:13.5px;line-height:1.2;font-weight:700}#tarefas li.feita{background:#2f8a6b}#tarefas li.agora{background:var(--forte);color:#fff}

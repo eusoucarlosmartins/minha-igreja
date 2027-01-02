@@ -5,31 +5,39 @@ export const VEL = { heroi: 176, gente: 92, ajudante: 112 };
 export const MAOS = 4;               // quantos cafés ou pacotes cabem nas mãos
 export const ESTOQUE = 12;           // quanto cabe em cada balcão
 export const MIN_CULTO = 4;          // pessoas sentadas para começar um culto
-export const PAUSA_CULTO = 30;       // segundos entre um culto e outro
+// um culto por dia, às 20h: cada parte do dia tem um horário e dura alguns segundos de jogo. O culto só termina quando quem joga encerra
+export const DIA = { convidar: { de: 14, ate: 19, dura: 64 }, chegada: { de: 19, ate: 20, dura: 30 }, culto: { de: 20, ate: 21.25, dura: 60 }, depois: { de: 21.25, ate: 22.5, dura: 38 } };
+export const CUSTO = { cantina: 3, loja: 18 }; // o que a igreja paga para repor cada café e cada produto
+// tarefas que preparam o culto do dia. Cada uma pronta traz mais gente
+export const TAREFAS = {
+  convites: { nome: 'Convidar', feito: 'Convites feitos' }, arrumar: { nome: 'Arrumar o salão', feito: 'Salão arrumado' },
+  cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: -146, y: 200 },
+  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 0, y: -258 }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
+};
 export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
 
 // Compras feitas parando em cima da placa. tipo diz o que aparece; depois = o que precisa existir antes; cultos = quantos cultos antes.
 export const COMPRAS = {
-  banco3:  { nome: 'Banco',            preco: 60,   tipo: 'banco', n: 2, cultos: 1 },
-  som:     { nome: 'Caixas de som',    preco: 80,  tipo: 'palco', depois: ['banco3'] },
-  recepcao:{ nome: 'Recepção',         preco: 110,  tipo: 'ajudante', depois: ['som'] },
-  banco4:  { nome: 'Banco',            preco: 90,  tipo: 'banco', n: 3, depois: ['som'] },
-  cantina: { nome: 'Cantina',          preco: 230,  tipo: 'sala', depois: ['recepcao', 'banco4'] },
-  aCantina:{ nome: 'Ajuda na cantina', preco: 170,  tipo: 'ajudante', depois: ['cantina'] },
-  banco5:  { nome: 'Banco',            preco: 150,  tipo: 'banco', n: 4, depois: ['cantina'] },
-  musica:  { nome: 'Violão e teclado', preco: 220,  tipo: 'palco', depois: ['aCantina'] },
-  louvor:  { nome: 'Louvor',           preco: 190,  tipo: 'ajudante', depois: ['musica'] },
-  banco6:  { nome: 'Banco',            preco: 230,  tipo: 'banco', n: 5, depois: ['musica'] },
-  loja:    { nome: 'Lojinha',          preco: 390,  tipo: 'sala', depois: ['louvor'] },
-  bolo:    { nome: 'Bolo caseiro',     preco: 270,  tipo: 'melhoria', depois: ['aCantina', 'louvor'] },
-  aLoja:   { nome: 'Ajuda na loja',    preco: 300,  tipo: 'ajudante', depois: ['loja'] },
-  kids:    { nome: 'Sala Kids',        preco: 510, tipo: 'sala', depois: ['loja'] },
-  banco7:  { nome: 'Banco',            preco: 330,  tipo: 'banco', n: 6, depois: ['loja'] },
-  bateria: { nome: 'Bateria',          preco: 330,  tipo: 'palco', depois: ['kids'] },
-  midia:   { nome: 'Sala de mídia',    preco: 620, tipo: 'sala', depois: ['kids'] },
-  aMidia:  { nome: 'Equipe de mídia',  preco: 350,  tipo: 'ajudante', depois: ['midia'] },
-  banco8:  { nome: 'Banco',            preco: 430,  tipo: 'banco', n: 7, depois: ['kids'] },
-  estac:   { nome: 'Estacionamento',   preco: 740, tipo: 'sala', depois: ['aMidia'] },
+  banco3:  { nome: 'Banco',            preco: 150, tipo: 'banco', n: 2, cultos: 1 },
+  som:     { nome: 'Caixas de som',    preco: 250, tipo: 'palco', depois: ['banco3'] },
+  recepcao:{ nome: 'Recepção',         preco: 350, tipo: 'ajudante', depois: ['som'] },
+  banco4:  { nome: 'Banco',            preco: 450, tipo: 'banco', n: 3, depois: ['som'] },
+  cantina: { nome: 'Cantina',          preco: 800, tipo: 'sala', depois: ['recepcao', 'banco4'] },
+  aCantina:{ nome: 'Ajuda na cantina', preco: 700, tipo: 'ajudante', depois: ['cantina'] },
+  banco5:  { nome: 'Banco',            preco: 800, tipo: 'banco', n: 4, depois: ['cantina'] },
+  musica:  { nome: 'Violão e teclado', preco: 1100, tipo: 'palco', depois: ['aCantina'] },
+  louvor:  { nome: 'Louvor',           preco: 950, tipo: 'ajudante', depois: ['musica'] },
+  banco6:  { nome: 'Banco',            preco: 1200, tipo: 'banco', n: 5, depois: ['musica'] },
+  loja:    { nome: 'Lojinha',          preco: 1800, tipo: 'sala', depois: ['louvor'] },
+  bolo:    { nome: 'Bolo caseiro',     preco: 1100, tipo: 'melhoria', depois: ['aCantina', 'louvor'] },
+  aLoja:   { nome: 'Ajuda na loja',    preco: 1300, tipo: 'ajudante', depois: ['loja'] },
+  kids:    { nome: 'Sala Kids',        preco: 2400, tipo: 'sala', depois: ['loja'] },
+  banco7:  { nome: 'Banco',            preco: 1700, tipo: 'banco', n: 6, depois: ['loja'] },
+  bateria: { nome: 'Bateria',          preco: 1800, tipo: 'palco', depois: ['kids'] },
+  midia:   { nome: 'Sala de mídia',    preco: 3000, tipo: 'sala', depois: ['kids'] },
+  aMidia:  { nome: 'Equipe de mídia',  preco: 2000, tipo: 'ajudante', depois: ['midia'] },
+  banco8:  { nome: 'Banco',            preco: 2200, tipo: 'banco', n: 7, depois: ['kids'] },
+  estac:   { nome: 'Estacionamento',   preco: 3800, tipo: 'sala', depois: ['aMidia'] },
 };
 export const TOTAL_COMPRAS = Object.keys(COMPRAS).length;
 
@@ -44,9 +52,9 @@ export const AJUDANTES = {
 
 // Missões em fila, uma por vez. conta = contador do jogo salvo; compra = item da lista de compras.
 export const MISSOES = [
-  { t: 'Convide 3 pessoas na calçada', conta: 'convites', meta: 3, premio: 20, alvo: 'passante' },
-  { t: 'Receba 3 pessoas na porta', conta: 'recebidos', meta: 3, premio: 20, alvo: 'recepcao' },
-  { t: 'Com 4 pessoas sentadas, suba ao púlpito e comece o culto', conta: 'cultos', meta: 1, premio: 30, alvo: 'pulpito' },
+  { t: 'Convide 5 pessoas para o culto de hoje', conta: 'convites', meta: 5, premio: 20, alvo: 'passante' },
+  { t: 'Às 19h, receba 3 pessoas na porta', conta: 'recebidos', meta: 3, premio: 20, alvo: 'recepcao' },
+  { t: 'Às 20h, suba ao púlpito e comece o culto', conta: 'cultos', meta: 1, premio: 30, alvo: 'pulpito' },
   { t: 'Guarde as Bíblias que ficaram nos bancos', conta: 'arrumadas', meta: 2, premio: 20, alvo: 'biblia' },
   { t: 'Coloque mais um banco', compra: 'banco3', premio: 30 },
   { t: 'Compre as caixas de som', compra: 'som', premio: 40 },

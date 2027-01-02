@@ -25,4 +25,4 @@ export function sortearTema(s, r) {
 // lidas = as que apareceram inteiras na tela. Palavra nova dá talentos; repetir a mesma passagem não
 export function aprender(s, tema, k) { const o = tema.op[k], lidas = o.ok ? [o.t] : [o.t, tema.certa], antes = TA.refs(s).length, tal = TA.doCulto(s, { palavras: lidas, certas: o.ok ? 1 : 0 }, 0, true); s.palavras = TA.refs(s).length; return { ok: o.ok, lidas, talentos: tal, novas: s.palavras - antes }; }
 // visitantes que decidem voltar: depende do acolhimento e do culto, nunca de dinheiro
-export const chanceDeVoltar = (q, kids) => .2 + q * .3 + (kids ? .1 : 0);
+export const chanceDeVoltar = (q, kids) => .1 + q * .2 + (kids ? .08 : 0);

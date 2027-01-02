@@ -5,7 +5,7 @@ import { TEMAS } from '../../jogo/src/dados.js';
 import * as Som from '../../jogo/src/som.js';
 import * as MARCA from '../../jogo/src/marca.js';
 import { TOTAL, refs, aprendidas } from '../../jogo/src/talentos.js';
-import { CHAVE, COMPRAS, AJUDANTES, PELES, CABELOS, CORES_CABELO, ROUPAS, BONES, PADRAO, MIN_CULTO } from './dados.js';
+import { CHAVE, COMPRAS, AJUDANTES, PELES, CABELOS, CORES_CABELO, ROUPAS, BONES, TAREFAS, PADRAO, MIN_CULTO } from './dados.js';
 import * as S from './sim.js';
 import * as K from './culto.js';
 import * as TL from './desenho/tela.js';
@@ -47,6 +47,8 @@ function medirUi() { const a = $('topo').hidden ? 0 : $('topo').offsetHeight + 8
 let vis = { caixa: -1 }, pisca = 0;
 function topoDaTela() {
   const c = Math.round(s.caixa); if (vis.caixa !== c) { const dif = c - vis.caixa; vis.caixa = vis.caixa < 0 || Math.abs(dif) < 3 ? c : vis.caixa + Math.trunc(dif * .22) + Math.sign(dif); $('caixa').textContent = real(vis.caixa); } if (vis.m !== s.membros) { vis.m = s.membros; $('membros').textContent = s.membros; } if (vis.ta !== s.talentos) { vis.ta = s.talentos; $('talentos').textContent = s.talentos; }
+  const d = S.agenda(M), di = d.hora + d.t + d.n; if (vis.di !== di) { vis.di = di; $('dHora').textContent = d.hora; $('dTexto').textContent = d.t; $('dGente').textContent = d.n; $('dia').classList.toggle('pronto', S.podeCulto(M) === ''); } $('dBarra').style.width = Math.min(100, d.k * 100) + '%';
+  const q = d.fase === 'convidar' && s.cultos ? s.agenda.tarefas || [] : [], ti = q.map(q => q.id + Math.floor(q.v) + +!!q.feita).join() + M.fazendo; if (vis.ti !== ti) { vis.ti = ti; $('tarefas').hidden = !q.length; $('tarefas').innerHTML = q.map(q => `<li class="${q.feita ? 'feita' : M.fazendo === q.id ? 'agora' : ''}">${q.feita ? '✓ ' + TAREFAS[q.id].feito : TAREFAS[q.id].nome + (['convites', 'cantina', 'loja'].includes(q.id) ? ` ${Math.floor(q.v)}/${q.meta}` : '')}</li>`).join(''); medirUi(); }
   if (pisca > 0) return; const m = S.missao(M), id = m ? s.missao + '.' + m.v + '.' + m.falta : 'fim'; if (vis.mi === id) return; vis.mi = id; $('missao').hidden = !m; if (!m) return; const p = m.k ? COMPRAS[m.k].preco : 0; $('mTexto').textContent = m.t; $('mBarra').style.width = (m.k ? 100 * (1 - m.falta / p) : 100 * m.v / m.de) + '%'; $('mConta').textContent = m.k ? (m.falta ? `Faltam ${real(m.falta)}` : 'Já dá! Pare em cima da placa') : `${m.v} de ${m.de}`; $('mPremio').innerHTML = `<small>Prêmio</small>${m.dom ? m.dom + ' talentos' : real(m.premio)}`; medirUi();
 }
 const pular = id => { const e = $(id).closest('.ficha'); e.classList.remove('pula'); void e.offsetWidth; e.classList.add('pula'); };
@@ -58,11 +60,15 @@ const EV = {
   recebeu(e) { Som.fx.porta(); for (let i = 0; i < 3; i++) TL.efeito({ tipo: 'sobe', im: 'coracao', x: e.x - 14 + i * 14, y: e.y - 62, d: .9, t: -i * .1 }); }, sentou() {},
   nota(e) { TL.efeito({ tipo: 'voa', x: e.x, y: e.y - 10, d: .34 }); if (t - moedaT > .07) { moedaT = t; Som.fx.moeda(); } pular('caixa'); }, recolheu() {}, entregou() {},
   paga(e) { TL.efeito({ tipo: 'voa', x: M.heroi.x, y: M.heroi.y - 30, para: e, d: .3 }); if (t - comprasT > .1) { comprasT = t; Som.fx.passo(0); } },
-  vendeu(e) { TL.efeito({ tipo: 'texto', tx: '+' + real(e.v), x: e.x, y: e.y - 74, tam: 14, d: .9 }); }, pegou() { Som.fx.caixa(); }, repos() { Som.fx.toque(); },
+  vendeu(e) { TL.efeito({ tipo: 'texto', tx: '+' + real(e.v), x: e.x, y: e.y - 74, tam: 14, d: .9 }); }, pegou(e) { Som.fx.caixa(); TL.efeito({ tipo: 'texto', tx: '−' + real(e.v), x: e.x, y: e.y - 60, tam: 13, d: .8 }); },
+  tarefa(e) { Som.fx.bom(); TL.confete(e.x, e.y - 40, 12); if (e.mais) aviso(`${TAREFAS[e.id].feito}: mais ${e.mais} ${e.mais > 1 ? 'pessoas vêm' : 'pessoa vem'} hoje`); },
+  preparado(e) { TL.efeito({ tipo: 'sobe', im: 'talento', x: e.x, y: e.y - 60, d: 1.4 }); pular('talentos'); setTimeout(() => aviso('Tudo pronto para as 20h! Você ganhou 1 talento.'), 1500); }, repos() { Som.fx.toque(); },
   arrumou(e) { TL.efeito({ tipo: 'voa', im: 'biblia', x: e.x, y: e.y, d: .35 }); Som.fx.toque(); if (e.fim) { Som.fx.bom(); TL.efeito({ tipo: 'sobe', im: 'talento', x: e.x, y: e.y - 60, d: 1.3 }); aviso('Salão arrumado. Servir vale 1 talento.'); pular('talentos'); } },
   comprou(e) { novaObra = e.k; Som.fx.festa(); const sala = COMPRAS[e.k].tipo === 'sala', q = { cantina: [-394, 100], loja: [394, 100], kids: [-394, -270], midia: [394, -270], estac: [330, 410] }[e.k] || [e.x, e.y]; TL.poeira(q[0], q[1], sala ? 22 : 12); TL.confete(e.x, e.y - 30, sala ? 60 : 24); if (AJUDANTES[e.k]) aviso(`${AJUDANTES[e.k].nome} agora serve com você.`); else if (sala) aviso(`${COMPRAS[e.k].nome}: portas abertas!`); salvar(); },
   missao(m) { pisca = 1; const q = $('missao'); q.classList.remove('feita'); void q.offsetWidth; q.classList.add('feita'); $('mTexto').textContent = 'Missão cumprida!'; $('mBarra').style.width = '100%'; $('mConta').textContent = ''; Som.fx.bom(); for (let i = 0; i < 5; i++) TL.efeito({ tipo: 'texto', tx: i ? '' : '+' + (m.dom ? m.dom + ' talentos' : real(m.premio)), x: M.heroi.x, y: M.heroi.y - 84, tam: 19, d: 1.3, cor: '#ffe08a' }); pular(m.dom ? 'talentos' : 'caixa'); },
   festa() { setTimeout(() => { for (let i = 0; i < 4; i++) setTimeout(() => TL.confete(-120 + i * 80, 380, 40), i * 250); Som.fx.festa(); folha('festa', topo('Casa cheia!', false) + `<p>A ${esc(s.igreja)} encheu. Todas as salas estão abertas, e a equipe serve com alegria.</p><p class="sub">Este é o fim do protótipo, mas dá para continuar: ainda há palavras para aprender.</p><div class="botoes"><button class="forte grande" data-f="fechar">Continuar</button></div>`); }, 900); },
+  fase(e) { if (e.fase === 'convidar') return; aviso({ chegada: M.tem.has('recepcao') ? '19h: portas abertas. A Cida recebe o povo.' : '19h: portas abertas. Receba o povo na porta!', pronto: 'O povo está sentado. Suba ao púlpito!', depois: M.tem.has('cantina') ? 'Culto encerrado. A cantina está aberta!' : 'Culto encerrado. Até amanhã!' }[e.fase]); if (e.fase === 'chegada' || e.fase === 'pronto') Som.fx.porta(); salvar(); },
+  fechamento(r) { fechamento(r); },
   culto() {}, fimCulto() {},
 };
 
@@ -83,6 +89,16 @@ function pista(dt) {
   if (l && tt > 0) { const x = K.verso(l.c.cancao, tt); if (x && $('verso').textContent !== x) $('verso').textContent = x; if (tt > K.LOUVOR + .6) { louvando = null; Som.calar(); S.fimDoLouvor(M); mensagem(); } }
 }
 
+// ---------- fechamento do dia ----------
+function fechamento(r) {
+  const li = l => `<div class="res">${l.filter(x => x[1]).map(([a, b, c]) => `<span>${a}</span><b${c ? ` class="${c}"` : ''}>${b}</b>`).join('')}</div>`, dif = (a, b, f = x => x) => (r.antes && a !== b ? ` <small>${a > b ? 'Mais' : 'Menos'} ${f(Math.abs(a - b))} que ontem</small>` : '');
+  Som.fx.festa(); folha('fechamento', topo(`Fim do dia ${r.dia}`, false) + `<div class="placar"><div><b>${r.passaram}</b>pessoas passaram pela igreja${dif(r.passaram, r.antes?.passaram)}</div><div><b>${real(r.receitas)}</b>de receitas${dif(r.receitas, r.antes?.receitas, real)}</div></div>`
+    + `<h3>Pessoas</h3>${li([['No culto', `${r.sentados} de ${r.lugares} lugares`], ['Da igreja', String(r.membros)], ['Visitantes', String(Math.max(0, r.sentados - r.membros))], ['Você convidou', r.convidados && String(r.convidados)], ['Decidiram ficar', r.novos && '+' + r.novos], ['Membros agora', String(r.igreja)]])}`
+    + `<h3>Receitas e gastos</h3>${li([['Dízimos', r.dizimos && real(r.dizimos)], ['Ofertas', r.ofertas && real(r.ofertas)], ['Cantina', r.cantina && real(r.cantina)], ['Lojinha', r.loja && real(r.loja)], ['Obras e compras', r.obras && '−' + real(r.obras)], ['Reposição', r.reposicao && '−' + real(r.reposicao)], ['Saldo do dia', (r.saldo < 0 ? '−' : '') + real(Math.abs(r.saldo))]])}`
+    + (r.palavras || r.talentos ? `<h3>Palavra</h3>${li([['Palavras novas', r.palavras && '+' + r.palavras], ['Talentos', r.talentos && '+' + r.talentos, 'ouro']])}` : '') + '<div class="botoes"><button class="forte grande" data-f="novoDia">Próximo dia</button></div>'); salvar();
+}
+F.novoDia = () => { fechar(); aviso('Novo dia. Prepare o culto das 20h!'); };
+
 // ---------- mensagem ----------
 const ARQ = x => `voz/${slug(PALAVRA[x][0])}-${s.ap.mulher ? 'm' : 'h'}.mp3`; let lendo = '', tocando = false;
 const trecho = x => { const [ref, , todo, fala] = PALAVRA[x]; return `<blockquote class="biblia"><b>${ref}</b><p>${todo}</p><small>Fala sobre ${fala}.</small></blockquote>`; };
@@ -95,8 +111,7 @@ const rotuloVoz = x => { const b = $('voz'); if (b) b.textContent = x; };
 function ouvir() { rotuloVoz('Parar'); tocando = true; const x = lendo; Som.ler(ARQ(x), PALAVRA[x][2], () => { tocando = false; rotuloVoz('Ouvir de novo'); }); } F.ouvir = () => { if (!tocando) return ouvir(); Som.silencio(); tocando = false; rotuloVoz('Ouvir'); };
 F.amem = () => {
   if (M.culto?.fase !== 'palavra') return; Som.silencio(); tocando = false; const r = S.encerrar(M); Object.assign(ui, { orando: false, dePe: false, telao: '' }); $('topo').hidden = false; Som.fx.festa(); TL.confete(0, -250, 30);
-  const L = [[`Pessoas no culto`, r.pessoas]]; if (r.novos) L.push(['Decidiram voltar', '+' + r.novos]); if (r.palavras) L.push([r.palavras > 1 ? 'Palavras novas' : 'Palavra nova', '+' + r.palavras]); if (r.talentos) L.push(['Talentos', '+' + r.talentos]); if (r.dizimos) L.push(['Dízimos', real(r.dizimos)]); L.push(['Ofertas', real(r.ofertas)]);
-  folha('resumo', topo('Culto encerrado', false) + `<div class="res">${L.map(([a, b]) => `<span>${a}</span><b${a === 'Talentos' ? ' class="ouro"' : ''}>${b}</b>`).join('')}</div><p class="sub">Dízimos e ofertas entram direto no caixa da igreja. Cada um entrega o que quer.</p><div class="botoes"><button class="forte grande" data-f="fechar">Amém</button></div>`); salvar();
+  for (const [x, v, n] of [[-60, r.dizimos, 'Dízimos'], [60, r.ofertas, 'Ofertas']]) if (v) TL.efeito({ tipo: 'texto', tx: `${n} +${real(v)}`, x, y: -300, tam: 15, d: 2.2, cor: '#ffe08a' }); pular('caixa'); fechar(); salvar();
 };
 
 // ---------- roupas, palavras e menu ----------
@@ -139,7 +154,7 @@ let salvaT = 0, passoT = 0, ruaT = 2, lento = 0, medida = 0; ui.modo = p => { co
 function laco(agora) {
   requestAnimationFrame(laco); const dt = antes ? Math.min(.1, (agora - antes) / 1000) : 1 / 60; antes = agora; t += dt; if (!$('criar').hidden) { TL.retrato($('retrato'), rascunho.ap, rascunho.igreja, rascunho.marca, t); return; } if (!M) return;
   const para = folhaAberta && !M.culto; if (!para) { const e = direcao(dt); let r = dt; while (r > 1e-4) { const q = Math.min(r, 1 / 45); S.passo(M, q, e); r -= q; } } for (const e of M.eventos.splice(0)) EV[e.tipo]?.(e); if (novaObra) { TL.refazer(M, t, novaObra); novaObra = null; } if (!M.culto) ui.bracosHeroi = 'solto';
-  if (M.sobe >= 1) comecar(); else if (M.noPulpito && M.parado > .4 && !M.culto && S.podeCulto(M) && !(ui.balao?.t > 0)) ui.balao = { t: 1.5, x: S.podeCulto(M) === 'poucos' ? `Espero ${MIN_CULTO} pessoas sentadas` : 'O próximo culto já vem' }; if (!$('louvor').hidden) pista(dt);
+  if (M.sobe >= 1) comecar(); else if (M.noPulpito && M.parado > .4 && !M.culto && S.podeCulto(M) && !(ui.balao?.t > 0)) ui.balao = { t: 1.5, x: { poucos: `Espero ${MIN_CULTO} pessoas sentadas`, chegando: 'Ainda tem gente chegando', cedo: M.s.agenda.fase === 'depois' ? 'O culto de hoje já foi' : 'O culto é às 20h' }[S.podeCulto(M)] }; if (!$('louvor').hidden) pista(dt);
   if (M.heroi.anda && (passoT -= dt) < 0) { passoT = .31; Som.fx.passo(M.heroi.y > 300); } if ((ruaT -= dt) < 0) { ruaT = 5 + Math.random() * 7; ui.transito.push({ x: 720, y: 697, v: -(120 + Math.random() * 50), cor: Math.floor(Math.random() * 6) }); if (Math.random() < .4) Som.fx.passaro(); } for (const c of ui.transito) c.x += c.v * dt; ui.transito = ui.transito.filter(c => c.x > -720);
   if (pisca > 0) pisca -= dt; topoDaTela(); document.querySelector('[data-f=armario]').classList.toggle('novo', [...Object.entries(ROUPAS), ...Object.entries(BONES)].some(([k, r]) => !s.roupas.includes(k) && r.talentos <= s.talentos)); TL.seguir(M, dt, ui); TL.quadro(g, M, t, dt, ui); if ((salvaT += dt) > 5) { salvaT = 0; if (!M.culto) salvar(); }
   // aparelho lento: baixa a nitidez uma vez
