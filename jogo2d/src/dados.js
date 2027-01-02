@@ -88,7 +88,7 @@ export const AJUDANTES = {
 // Quem toca e canta junto com a Keila. Chegam com os instrumentos; de = compra que traz a pessoa
 export const BANDA = [
   { posto: 'teclado', de: 'musica', nome: 'Davi', semente: 61, cor: '#3f8f78', toca: 'teclado' }, { posto: 'violao', de: 'musica', nome: 'Lia', semente: 44, cor: '#e0a02f', toca: 'violao', mulher: true }, { posto: 'bateria', de: 'bateria', nome: 'Caio', semente: 83, cor: '#4a7fb5', toca: 'bateria' },
-  ...[21, 32, 47, 58].map((semente, i) => ({ posto: 'coral' + (i + 1), de: 'coral', nome: '', semente, cor: '#8c2f45', toca: 'voz', mulher: i % 2 === 0 })),
+  ...[21, 32, 47, 58].map((semente, i) => ({ posto: 'coral' + (i + 1), de: 'coral', nome: ['Alice', 'Otávio', 'Míriam', 'Edson'][i], semente, cor: '#8c2f45', toca: 'voz', mulher: i % 2 === 0 })),
 ];
 
 // Missões em fila, uma por vez. conta = contador do jogo salvo; compra = item da lista de compras.

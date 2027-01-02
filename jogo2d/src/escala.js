@@ -6,9 +6,10 @@ export const EQUIPE = {
   recepcao: [e('Cida', 11, 1), e('Jonas', 101), e('Marta', 102, 1)], aCantina: [e('Tião', 29), e('Rute', 103, 1), e('Beto', 104)], louvor: [e('Keila', 35, 1), e('Mateus', 105), e('Sara', 106, 1)],
   aLoja: [e('Samuel', 53), e('Débora', 107, 1), e('Nando', 108)], aMidia: [e('Renan', 77), e('Priscila', 109, 1), e('Igor', 110)],
   teclado: [e('Davi', 61), e('Elisa', 111, 1)], violao: [e('Lia', 44, 1), e('Hugo', 112)], bateria: [e('Caio', 83), e('Noemi', 113, 1)],
+  coral1: [e('Alice', 21, 1), e('Vera', 114, 1)], coral2: [e('Otávio', 32), e('Simão', 115)], coral3: [e('Míriam', 47, 1), e('Raquel', 116, 1)], coral4: [e('Edson', 58), e('Tales', 117)],
 };
 export const FUNCAO = { recepcao: 'a recepção', aCantina: 'a cantina', louvor: 'o louvor', aLoja: 'a lojinha', aMidia: 'a mídia' };
-export const NA = { recepcao: 'na recepção', aCantina: 'na cantina', louvor: 'no louvor', aLoja: 'na lojinha', aMidia: 'na mídia', teclado: 'no teclado', violao: 'no violão', bateria: 'na bateria' };
+export const NA = { recepcao: 'na recepção', aCantina: 'na cantina', louvor: 'no louvor', aLoja: 'na lojinha', aMidia: 'na mídia', teclado: 'no teclado', violao: 'no violão', bateria: 'na bateria', coral1: 'no coral', coral2: 'no coral', coral3: 'no coral', coral4: 'no coral' };
 export const FALTA = { desde: 5, chance: .2 };
 const GENTE = new Map(Object.values(EQUIPE).flat().map(p => [p.semente, p])), LONGOS = ['longo', 'coque', 'rabo', 'trancas', 'chanel'];
 export const daEquipe = semente => GENTE.get(semente);
