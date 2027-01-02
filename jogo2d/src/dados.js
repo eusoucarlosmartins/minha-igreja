@@ -23,7 +23,7 @@ export function contasDoDia(tem, lugares, cultos) { if (cultos < 2) return { alu
 export const TAREFAS = {
   convites: { nome: 'Convidar', feito: 'Convites feitos' }, arrumar: { nome: 'Arrumar o salão', feito: 'Salão arrumado' },
   cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: 330, y: -186 },
-  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 52, get y() { return PONTOS.ensaio.y; } }, ouvir: { nome: 'Ouvir alguém', feito: 'Alguém foi ouvido', chao: 'OUVIR', x: 150, y: 484 }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição comprada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
+  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 52, get y() { return PONTOS.ensaio.y; } }, ouvir: { nome: 'Ouvir alguém', feito: 'Alguém foi ouvido', chao: 'OUVIR', x: 150, y: 484 }, escala: { nome: 'Chamar quem cubra', feito: 'Lugar coberto', chao: 'CHAMAR' }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição comprada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
 };
 export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
 
@@ -169,7 +169,7 @@ export const PRODUTOS = ['biblia', ...FRASES, ...Object.keys(BONES)];
 export const veste = (ap, l = []) => { const n = { ...ap }; delete n.k; delete n.comBone; for (const id of l) { if (BONES[id]) n.bone = id; else if (ROUPAS[id]) n.veste = ROUPAS[id]; } return n; };
 export const PADRAO = { mulher: false, pele: 3, cabelo: 'curto', corCabelo: 0, roupa: 'camisa' };
 
-const CORES_ROUPA = ['#d9573a', '#3f8f78', '#4a7fb5', '#e0a02f', '#8d5a97', '#c9547a', '#5d8f3c', '#f2e3c4', '#37596b', '#b5723c'], CALCAS = ['#33414f', '#4a3b33', '#5b6b7a', '#2e5148', '#6b4a3a'];
+export const CORES_ROUPA = ['#d9573a', '#3f8f78', '#4a7fb5', '#e0a02f', '#8d5a97', '#c9547a', '#5d8f3c', '#f2e3c4', '#37596b', '#b5723c'], CALCAS = ['#33414f', '#4a3b33', '#5b6b7a', '#2e5148', '#6b4a3a'];
 // a mesma semente dá sempre a mesma pessoa: quem volta é reconhecido
 export function pessoaDe(semente, { crianca = false, cor } = {}) {
   let n = (semente * 48271 + 11) % 2147483647; const r = k => (n = (n * 16807) % 2147483647) % k; r(9); r(9);

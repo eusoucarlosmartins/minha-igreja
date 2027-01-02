@@ -52,6 +52,11 @@ export const FILAS = {
   loja: [0, 1, 2, 3, 4].map(i => ({ x: 504 - i * 40, y: 124 })),
 };
 export const POSTOS = { recepcao: P(-92, 366), aMidia: P(140, 234), louvor: P(-78, -354), professora: P(-366, -366), teclado: P(-166, -430), violao: P(-136, -350), bateria: P(-82, -440), coral1: P(76, -400), coral2: P(118, -412), coral3: P(160, -412), coral4: P(200, -400) };
+// quem fica em pé quando a igreja lota: primeiro o fundo, depois as laterais, sem fechar o corredor nem as portas
+export function emPe(tem, solidos) {
+  const portas = Object.entries(SALAS).filter(([id]) => aberta(tem, id)).map(([, q]) => q), l = [], poe = (x, y) => { const s = Math.sign(x); if (Math.abs(x) > 140 && portas.some(q => q.lado === s && y > q.porta[0] - 24 && y < q.porta[1] + 24)) return; if (solidos.some(q => x + 15 > q.x0 && x - 15 < q.x1 && y + 10 > q.y0 && y - 10 < q.y1)) return; l.push({ pe: true, x, y }); };
+  for (const y of [122, 158, 194]) for (const x of [84, -84, 124, -124, 164, -164, 202, -202]) poe(x, y); BANCOS.forEach((b, i) => { if (i < 2 || tem.has('banco' + (i + 1))) poe(Math.sign(b.x) * 205, b.y - 6); }); return l;
+}
 // tudo o que fica no altar anda junto quando a igreja cresce
 const ALTAR = [NAVE, MUNDO].map(q => [q, 'y0']).concat([[PALCO, 'y1']], [PONTOS.pulpito, PONTOS.gazo, PONTOS.entrega, PONTOS.ensaio, ...['som', 'musica', 'bateria', 'louvor', 'coral', 'luzes', ...OBRAS].map(k => PLACAS[k]), ...FILAS.gazo, ...['louvor', 'teclado', 'violao', 'bateria', 'coral1', 'coral2', 'coral3', 'coral4'].map(k => POSTOS[k])].map(q => [q, 'y'])).map(([q, k]) => [q, k, q[k]]);
 export let recuo = 0;
