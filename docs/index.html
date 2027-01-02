@@ -6,6 +6,7 @@
 <meta name="description" content="Um jogo sobre cuidar de uma igreja. Escolha a versão em 3D ou em 2D.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa Cheia"><meta name="theme-color" content="#0e3f3b">
+<link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
 <style>
 @font-face{font-family:"Baloo 2";src:url(baloo2-latin.woff2) format("woff2");font-weight:500 800;font-display:swap}
@@ -36,6 +37,20 @@ a:active b{transform:translateY(2px)}
 <a href="2d/" id="j2"><img src="capa2d.jpg" alt=""><h2>Em 2D</h2><p>Visto de cima, com um dedo só. Mais leve e rápido. Ainda é um teste.</p><b>Jogar em 2D</b></a>
 </main>
 <script>
+// Cada jogo abre dentro desta mesma página. Se fosse outra página, o iPhone mostraria a barra do navegador no jogo aberto pelo ícone.
+{
+  const abrir = async pasta => {
+    document.body.style.opacity = .5;
+    try {
+      const r = await fetch(pasta + '/index.html', { cache: 'no-cache' }); if (!r.ok) throw 0; let t = await r.text();
+      const volta = `<base href="${pasta}/"><script>{const sair=()=>{history.replaceState(null,'',location.pathname);location.reload()};window.voltarAoInicio=sair;addEventListener('popstate',()=>{if(!location.hash)location.reload()})}<\/script>`;
+      t = t.replace(/<head[^>]*>/i, h => h + volta); if (location.hash !== '#' + pasta) history.pushState(null, '', '#' + pasta);
+      document.open(); document.write(t); document.close();
+    } catch { location.href = pasta + '/'; }
+  };
+  for (const p of ['3d', '2d']) document.getElementById('j' + p[0]).addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); abrir(p); });
+  const h = location.hash.slice(1); if (h === '3d' || h === '2d') abrir(h); // recarregou no meio do jogo: volta para ele
+}
 // quem já tem uma igreja salva vê o nome dela; cada versão guarda o próprio progresso
 for (const [id, chave] of [['j3', 'casa-cheia-1'], ['j2', 'casa-cheia-2d']]) try {
   const s = JSON.parse(localStorage.getItem(chave)); if (!s?.igreja) continue;
