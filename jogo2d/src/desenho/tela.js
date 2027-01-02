@@ -44,6 +44,7 @@ export function quadro(g, M, t, dt, ui) {
   // círculos no chão
   const pc = podeCulto(M); if (!M.culto) { const q = P.PONTOS.pulpito; if (!pc) anel(g, q.x, q.y - 14, 27, M.sobe || 0, C.laranja, t); }
   const rq = P.PONTOS.recepcao; if (!serve(M, 'recepcao') && !(s.agenda.falta && s.agenda.fase === 'convidar') && (M.filas.porta.length || s.recebidos || s.convites >= 3)) { anel(g, rq.x, rq.y, 38, M.naPorta ? M.recebe : 0, '#2f8a6b', t, M.naPorta); if (!M.naPorta) texto(g, 'RECEBER', rq.x, rq.y, 11, '#fff8e8', { borda: 2 }); }
+  for (const q of s.sujo) if (ve(q[0], q[1])) marcaNoChao(g, q);
   if (s.agenda.fase === 'convidar') for (const q of s.agenda.tarefas || []) { const o = { ...TAREFAS[q.id], ...ondeTarefa(q) }; if (o.chao && !q.feita) { const a = P.altura(o.x, o.y); anel(g, o.x, o.y - a, 36, q.v / q.meta, C.laranja, t, M.fazendo === q.id); if (M.fazendo !== q.id) texto(g, o.chao, o.x, o.y - a, 11, '#fff8e8', { borda: 2 }); } }
   for (const [f, q] of [['cantina', P.PONTOS.cafe], ['loja', P.PONTOS.estoque]]) if (M.tem.has(f)) anel(g, q.x, q.y + 6, 32, 0, '#f6c650', t, H.maos === f);
   if (!M.culto) { const q = P.PONTOS.computador; anel(g, q.x, q.y, 32, 0, C.laranja, t, s.devendo > 0); texto(g, 'COMPUTADOR', q.x, q.y, 10.5, '#fff8e8', { borda: 2 }); for (const [f, k] of [['cantina', 'cafe'], ['loja', 'estoque']]) if (M.tem.has(f)) texto(g, s.dep[f] ? `${s.dep[f]} guardados` : 'SEM REPOSIÇÃO', P.PONTOS[k].x, P.PONTOS[k].y + 8, 10.5, s.dep[f] ? '#fff8e8' : '#ffd0b8', { borda: 2 }); }
@@ -74,9 +75,21 @@ function pessoa(g, M, p, t, ui) {
   if (p.estado === 'sentado') { const k = p.lugar?.pe ? (p.pe = 1) : M.culto && ui.dePe ? Math.min(1, (p.pe = Math.min(1, (p.pe || 0) + .05))) : (p.pe = Math.max(0, (p.pe || 0) - .05)); y += 9 - k * 9; p.bracos = M.culto ? (ui.dePe ? ((p.id * 7) % 5 < ui.animo * 5 ? 'alto' : 'palma') : ui.orando ? 'ora' : 'solto') : p.id % 4 === 0 ? 'ora' : 'solto'; op.mexe = M.culto && ui.dePe ? Math.sin(t * ui.ritmo + p.id) * 2 : 0; op.semSombra = !p.lugar?.pe; }
   else if (p.n) { p.bracos = 'leva'; op.carga = carga(p.maos, p.n); } else if (p.estado === 'comPai' || p.estado === 'brinca') { p.bracos = p.pula ? 'alto' : 'solto'; if (p.pula) { y -= Math.abs(Math.sin(t * 7 + p.id)) * 7; op.modo = 'feliz'; } } else if (p.toca && p.toca !== 'voz') { p.bracos = { violao: 'violao', bateria: 'toca', teclado: 'toca' }[p.toca]; p.ritmo = p.canta ? (p.toca === 'bateria' ? 11 : 7) : 0; op.modo = 'feliz'; if (p.canta) op.mexe = Math.sin(t * 5 + p.id) * 1.5; if (p.toca === 'violao') op.carga = violaoNaMao; } else if (p.toca === 'voz') { p.bracos = p.canta ? (Math.sin(t * .7 + p.id) > .3 ? 'alto' : 'palma') : 'solto'; op.modo = p.canta && Math.sin(t * 5) > 0 ? 'canta' : 'feliz'; op.mexe = p.canta ? Math.sin(t * 4) * 2 : 0; }
   else if (p.area === 'louvor') { p.bracos = p.canta ? 'aceno' : 'solto'; op.modo = p.canta && Math.sin(t * 5) > 0 ? 'canta' : 'feliz'; } else if (p.area === 'recepcao' && M.filas.porta.length) { p.bracos = 'aceno'; op.modo = 'feliz'; } else p.bracos = p.copo ? 'leva' : p.falaT > 0 && p.estado !== 'fila' ? 'aceno' : 'solto';
+  if (p.lider === 'faxina') { p.bracos = 'toca'; p.ritmo = p.varre ? 7 : 0; op.carga = vassoura(p.varre ? t : 0); }
   if (p.copo) op.carga = q => por(q, movel('copo'), 0, -18); if (p.sacola && p.estado === 'indo') op.carga = q => por(q, movel(p.sacola === 'biblia' ? 'biblia' : 'sacolinha'), 9, -6); desenhar(g, p, p.x, y, t, op);
   if (p.convite > 0 && p.estado === 'passeio') anel(g, p.x, p.y, 24, p.convite, C.laranja, t, true);
 }
+// sujeira: papel amassado, copo caído, pegadas e migalhas
+function marcaNoChao(g, [x, y, k]) {
+  g.save(); g.translate(x, y - P.altura(x, y)); g.lineWidth = 1.6; g.lineJoin = 'round'; g.strokeStyle = T; const f = (...l) => { g.beginPath(); l.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fill(); g.stroke(); };
+  g.fillStyle = '#5b36192e'; bola(g, 0, 2, 19, 9); g.fill();
+  if (k === 0) { g.fillStyle = '#fffdf4'; f([-8, -2], [-3, -8], [4, -6], [9, -1], [5, 5], [-4, 6]); g.beginPath(); g.moveTo(-3, -8); g.lineTo(0, 0); g.lineTo(5, 5); g.moveTo(0, 0); g.lineTo(-8, -2); g.stroke(); }
+  else if (k === 1) { g.rotate(.5); g.fillStyle = '#fff'; f([-8, -4], [5, -6], [5, 5], [-8, 3]); g.fillStyle = C.laranja; g.fillRect(-4, -4, 5, 7.5); g.fillStyle = '#6b3f1f'; bola(g, 13, 2, 8, 4); g.fill(); }
+  else if (k === 2) { g.fillStyle = '#5a3719b8'; for (const [a, b] of [[-9, 3], [1, -3], [11, 3]]) { bola(g, a, b, 3.6, 5.4); g.fill(); bola(g, a, b + 7, 2.6, 2.4); g.fill(); } }
+  else { g.fillStyle = '#c98a3c'; for (const [a, b, r] of [[-8, 0, 3], [-2, -4, 2.2], [3, 2, 3.4], [9, -2, 2.4], [-4, 5, 2], [11, 4, 1.8]]) { bola(g, a, b, r, r * .8); g.fill(); g.stroke(); } }
+  g.restore();
+}
+const vassoura = t => g => { g.save(); g.translate(10 + Math.sin(t * 7) * 4, -4); g.rotate(-.35 + Math.sin(t * 7) * .22); g.lineCap = 'round'; g.strokeStyle = T; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, 4); g.stroke(); g.strokeStyle = '#c98a4a'; g.lineWidth = 2.6; g.stroke(); g.fillStyle = '#f2c14e'; g.strokeStyle = T; g.lineWidth = 2; g.beginPath(); g.moveTo(-5, 3); g.lineTo(5, 3); g.lineTo(9, 13); g.lineTo(-9, 13); g.closePath(); g.fill(); g.stroke(); g.restore(); };
 const violaoNaMao = g => { g.save(); g.translate(8, -12); g.rotate(-1.05); g.scale(.78, .78); por(g, movel('violao'), 0, 12); g.restore(); };
 function falas(g, M, t, ui, ve) {
   ditas = []; let n = 0; for (const p of M.gente) if (p.falaT > 0 && p.fala && ve(p.x, p.y) && n++ < 5) balao(g, p.x, p.y - P.altura(p.x, p.y) - (p.crianca ? 54 : 76), p.fala); if (ui.balao && ui.balao.t > 0) { ui.balao.t -= 1 / 60; balao(g, M.heroi.x, M.heroi.y - P.altura(M.heroi.x, M.heroi.y) - 78, ui.balao.x); }

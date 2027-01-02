@@ -51,7 +51,7 @@ export const FILAS = {
   cantina: [0, 1, 2, 3, 4].map(i => ({ x: -504 + i * 40, y: 124 })),
   loja: [0, 1, 2, 3, 4].map(i => ({ x: 504 - i * 40, y: 124 })),
 };
-export const POSTOS = { recepcao: P(-92, 366), aMidia: P(140, 234), louvor: P(-78, -354), professora: P(-366, -366), teclado: P(-166, -430), violao: P(-136, -350), bateria: P(-82, -440), coral1: P(76, -400), coral2: P(118, -412), coral3: P(160, -412), coral4: P(200, -400) };
+export const POSTOS = { recepcao: P(-92, 366), aMidia: P(140, 234), louvor: P(-78, -354), professora: P(-366, -366), gerente: P(492, -318), faxina: P(-196, 196), auxiliar: P(322, -326), teclado: P(-166, -430), violao: P(-136, -350), bateria: P(-82, -440), coral1: P(76, -400), coral2: P(118, -412), coral3: P(160, -412), coral4: P(200, -400) };
 // quem fica em pé quando a igreja lota: primeiro o fundo, depois as laterais, sem fechar o corredor nem as portas
 export function emPe(tem, solidos) {
   const portas = Object.entries(SALAS).filter(([id]) => aberta(tem, id)).map(([, q]) => q), l = [], poe = (x, y, l2 = 15) => { const s = Math.sign(x); if (Math.abs(x) > 140 && portas.some(q => q.lado === s && y > q.porta[0] - 24 && y < q.porta[1] + 24)) return; if (solidos.some(q => x + l2 > q.x0 && x - l2 < q.x1 && y + 10 > q.y0 && y - 10 < q.y1)) return; l.push({ pe: true, x, y }); };
