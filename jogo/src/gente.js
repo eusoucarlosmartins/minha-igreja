@@ -13,14 +13,21 @@ export function camisetasDoPovo(ids) { vendidas = ids.map(id => ROUPAS[id]); } /
 export function aparencia(semente = Math.floor(Math.random() * 1e6) + 1, mulher) {
   let n = semente; const r = () => (n = (n * 16807) % 2147483647) / 2147483647, um = a => a[Math.floor(r() * a.length)]; r(); r();
   const fixa = mulher !== undefined; mulher ??= r() < .55; const crianca = !fixa && r() < .14;
-  const ap = { mulher, crianca, pele: um(PELES), corCabelo: um(CABELOS), cabelo: mulher ? um(['longo', 'crespo', 'coque']) : um(['curto', 'curto', 'crespo', 'careca']), barba: !mulher && !crianca && r() < .4, oculos: !crianca && r() < .22, escala: crianca ? .68 : (mulher ? .93 : .98) + r() * .07, corpo: .94 + r() * .22,
+  const ap = { semente, mulher, crianca, pele: um(PELES), corCabelo: um(CABELOS), cabelo: mulher ? um(['longo', 'crespo', 'coque']) : um(['curto', 'curto', 'crespo', 'careca']), barba: !mulher && !crianca && r() < .4, oculos: !crianca && r() < .22, escala: crianca ? .68 : (mulher ? .93 : .98) + r() * .07, corpo: .94 + r() * .22,
     roupa: mulher && r() < .6 ? { tipo: 'vestido', a: um(TONS), b: '#fff', calca: um(TONS) } : { tipo: um(['camisa', 'polo', 'polo', 'xadrez']), a: um(TONS), b: '#e6ddcb', calca: um(['#3b4250', '#2f4a6d', '#57493c', '#25232b']) } };
   if (!fixa && ap.roupa.tipo !== 'vestido' && r() < .08 + Math.min(.32, vendidas.length * .015)) ap.roupa = { ...um(vendidas.length ? vendidas : FRASES), calca: ap.roupa.calca }; // algumas pessoas vêm de camiseta com frase
   return ap;
 }
 
+// o que a pessoa comprou na loja: camiseta no corpo, boné na cabeça, Bíblia ou livro na mão
+export function vestir(ap, usa) {
+  if (!usa) return ap; const q = { ...ap }, escuro = ['#3b4250', '#2f4a6d', '#57493c', '#25232b'];
+  if (usa.roupa && ROUPAS[usa.roupa]) q.roupa = { ...ROUPAS[usa.roupa], calca: ap.roupa.tipo === 'vestido' ? escuro[(ap.semente || 0) % 4] : ap.roupa.calca };
+  if (usa.bone) q.bone = (ap.semente || 0) % 2 ? '#22335c' : '#1b1b1e'; if (usa.biblia || usa.livro) q.leva = usa.biblia ? 'biblia' : 'livro'; return q;
+}
+
 const mat = materia({ side: T.DoubleSide });
-const [CORPO, CAB, BD, AD, BE, AE, PD, JD, PE, JE, PEITO] = Array(11).keys();
+export const [CORPO, CAB, BD, AD, BE, AE, PD, JD, PE, JE, PEITO] = Array(11).keys();
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const PELE = [.56, 0, 3], PANO = [.9, 0, 2], LA = [.82, 0, 2], COURO = [.38, 0, 0], FIO = [.5, 0, 4];
 
@@ -61,6 +68,8 @@ function cabelo(ap) {
   return sai;
 }
 
+// emblema bordado na frente do boné
+const remendoBone = (a, b, y) => new T.SphereGeometry(1, 8, 4, 4.45, .53, .95, .22).scale(a * 1.03, .15, b * 1.03).translate(0, y - .035, .007);
 function pecas(ap, r) {
   const s = ap.pele, k = ap.corpo || 1, saia = ['vestido', 'tunica', 'noiva'].includes(r.tipo), terno = r.tipo === 'terno' || r.tipo === 'jaqueta', t0 = TRONCO(ap), folga = terno ? .014 : r.tipo === 'camiseta' ? .012 : .004, t = t0.map(a => [a[0], a[1] + folga, a[2] + folga, 0, a[4]]), L = [], pano = r.tipo === 'xadrez' ? [.9, 0, 6] : terno ? LA : PANO;
   const tor = (x, y) => [CORPO, PEITO, sm(.98, 1.14, y)];
@@ -101,6 +110,9 @@ function pecas(ap, r) {
     if (ap.oculos) L.push([new T.TorusGeometry(.0185, .0018, 5, 18).translate(l * .031, CY + .006, -.1065), '#1b1b20', CAB, [.3, .4, 0]], [new T.BoxGeometry(.002, .003, .09).translate(l * .068, CY + .01, -.05), '#1b1b20', CAB, [.3, .4, 0]]); }
   if (ap.mulher) for (const l of [-1, 1]) L.push([bola(.0045, .0045, .0045, l * .083, CY - .032, .006, 6, 5), '#c9a45a', CAB, [.25, 1, 0]]);
   L.push(...cabelo(ap));
+  if (ap.bone) { const v = { careca: .012, crespo: .05, longo: .027 }[ap.cabelo] || .022, a = .079 + v, b = .098 + v, h = .118 + v * .75, c = new T.SphereGeometry(1, Math.round(26 * Q), Math.round(12 * Q), 0, 6.2832, 0, 1.3).scale(a, h, b).rotateX(.05).translate(0, CY + .012, .007), y = CY + .042;
+    L.push([c, ap.bone, CAB, PANO], [bola(.009, .005, .009, 0, CY + .012 + h, .007, 8, 6), ap.bone, CAB, PANO], [new T.SphereGeometry(1, 20, 5, Math.PI, Math.PI, 0, 1.5708).scale(.082, .012, .1).rotateX(-.12).translate(0, y, -b * .72), new T.Color(ap.bone).multiplyScalar(.8).getStyle(), CAB, PANO], [remendoBone(a, b, y), '#e9dfc6', CAB, PANO]); }
+  if (ap.leva && !ap.cracha) { const c = ap.leva === 'biblia' ? '#241a17' : ['#b5532f', '#c98a2e', '#2f6a62'][(ap.semente || 0) % 3], x = -.177 + .034; L.push([new T.BoxGeometry(.034, .2, .145).translate(x, .8, -.02), c, AE, COURO], [new T.BoxGeometry(.026, .204, .138).translate(x, .8, -.024), '#e6d6a4', AE, PANO]); }
   if (r.tipo === 'noiva') L.push([tubo([[CY + .13, .03, .03, 0, .02], [CY + .1, .1, .09, 0, .05], [CY - .02, .14, .07, 0, .11], [1.35, .2, .07, 0, .17], [1.0, .27, .07, 0, .23]], 20, false), '#fdfbf5', (x, y) => [CAB, PEITO, sm(1.5, 1.3, y)], [.7, 0, 2]], [new T.TorusGeometry(.088, .006, 6, 26).rotateX(1.45).translate(0, CY + .085, .0), '#c9a45a', CAB, [.25, 1, 0]]);
   return L;
 }
@@ -154,6 +166,10 @@ export class Pessoa {
     if (m === 'orarSentado') { sentar(); bD = bE = .75; eD = eE = 1.35; zD = -.3; zE = .3; cx = -.42; px = -.3; }
     if (m === 'pregar') { const a = Math.sin(f * 2.1), b = Math.sin(f * 1.3 + 2); bD = .7 + a * .32; eD = 1.1 - a * .35; zD = .2 + b * .15; bE = .5 + b * .2; eE = 1.15 + b * .25; zE = -.12; cz = Math.sin(f * .8) * .3; py = Math.sin(f * .8) * .12; px = -.03 + a * .02; }
     if (m === 'tocar') { bD = .55 + Math.sin(t * 8.4) * .07; eD = 1.3 + Math.sin(t * 8.4) * .12; bE = .75; eE = 1.25; zD = -.22; zE = .05; cx = -.25; rz = Math.sin(t * 2.1) * .02; }
+    if (m === 'violao') { const a = Math.sin(t * 8.4); bD = .32 + a * .05; eD = 1.5 + a * .14; zD = -.42; bE = .62; eE = 1.35; zE = -.5; cx = -.12; cz = -.2 + Math.sin(t * 1.05) * .08; rz = Math.sin(t * 2.1) * .025; }
+    if (m === 'teclar') { const a = Math.sin(t * 8.4), b = Math.sin(t * 6.3 + 1); bD = .5 + a * .04; eD = 1.02 + a * .07; zD = .02 + b * .06; bE = .5 - b * .04; eE = 1.02 + b * .07; zE = -.02 + a * .06; cx = -.22; rz = Math.sin(t * 2.1) * .02; }
+    if (m === 'bater') { sentar(); y += .065 / esc; const a = Math.sin(t * 8.4), b = Math.sin(t * 8.4 + 2.4); bD = .55 + a * .16; eD = 1.02 + a * .3; zD = .1; bE = .55 + b * .16; eE = 1.02 + b * .3; zE = -.1; cx = -.1 + Math.abs(a) * .05; cz = Math.sin(t * 2.1) * .18; }
+    if (m === 'cantar') { const a = Math.sin(t * 2.1); bD = .92; eD = 1.5; zD = -.3; bE = .5 + a * .22; eE = 1.15 - a * .3; zE = -.28 - a * .12; cx = .08 + a * .04; cz = Math.sin(t * .9) * .08; rz = a * .025; y = Math.abs(a) * .006; }
     if (m === 'acenar') { bD = .38; eD = 1.95; zD = .34 + Math.sin(t * 8) * .12; cx = .04; } // mão na altura do ombro
     if (m === 'apertar') { // as duas mãos se encontram no meio, na altura média dos dois
       const h = 1.1 * (esc + (this.outro || 1)) / 2, v = 1.4 - h / esc, fr = (this.dist || .84) / 2 / esc, A = .256, B = .33, D = Math.min(.575, Math.hypot(v, fr)), e = Math.acos(Math.max(-1, Math.min(1, (D * D - A * A - B * B) / (2 * A * B))));

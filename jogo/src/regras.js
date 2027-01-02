@@ -83,6 +83,16 @@ export function crescer(s, c) {
 export function trocarAmbiente(s) { if (s.moderno) s.ambiente = s.ambiente === 'moderno' ? 'classico' : 'moderno'; }
 // a arrumação acompanha o altar; loja, Kids e mídia voltam a encostar na parede quando há lugar
 function reposiciona(s, dz) { s.itens.forEach(i => { i.z -= dz; }); for (const b of s.itens.filter(i => ITENS[i.t].unico)) { s.itens.splice(s.itens.indexOf(b), 1); s.itens.push(acharVaga(s, b.t) || b); } }
+// a banda do culto: quem toca bem assume os melhores instrumentos; sobrando gente, alguém vai ao microfone;
+// quem ainda está aprendendo pega o instrumento que ficou livre. Nada fica parado se há gente no louvor
+export function banda(s, fora = null) {
+  const inst = s.itens.filter(i => ITENS[i.t].instrumento).sort((a, b) => ITENS[b.t].louvor - ITENS[a.t].louvor), mics = s.itens.filter(i => i.t === 'microfone');
+  const g = naArea(s, 'louvor').filter(p => p !== fora).sort((a, b) => b.q.instrumento - a.q.instrumento), bons = g.filter(p => p.q.instrumento >= NOTA_BOA).slice(0, inst.length);
+  const resto = g.filter(p => !bons.includes(p)), cantam = mics.length && resto.length ? resto.splice(resto.indexOf(resto.reduce((a, b) => (b.q.canto > a.q.canto ? b : a))), 1) : [];
+  const tocam = [...bons, ...resto.splice(0, inst.length - bons.length)].map((p, i) => ({ p, item: inst[i], bom: p.q.instrumento >= NOTA_BOA })); cantam.push(...resto);
+  return { tocam, cantam: cantam.map((p, i) => ({ p, item: mics[i] || null })), livres: inst.slice(tocam.length), mics: mics.slice(cantam.length) };
+}
+export const APRENDIZ = .6; // parte do instrumento que rende com quem está aprendendo
 export function totais(s) {
   const t = { lugares: 0, louvor: 0, conforto: 0, acolhida: 0, instrumentos: 0 };
   for (const c of CRESCER) if (feita(s, c)) { t.louvor += c.louvor || 0; t.conforto += c.conforto || 0; }
@@ -91,10 +101,9 @@ export function totais(s) {
     t.lugares += d.lugar || 0; if (!d.instrumento) t.louvor += d.louvor || 0; t.conforto += d.conforto || 0;
     t.acolhida += d.acolhida || 0; t.instrumentos += d.instrumento ? 1 : 0;
   }
-  // instrumento só rende tudo com alguém do louvor tocando; os melhores são tocados primeiro
-  const inst = s.itens.map(i => ITENS[i.t]).filter(d => d.instrumento).sort((a, b) => b.louvor - a.louvor);
-  t.musicos = Math.min(inst.length, naArea(s, 'louvor').filter(p => p.q.instrumento >= NOTA_BOA).length);
-  inst.forEach((d, i) => { t.louvor += d.louvor * (i < t.musicos ? 1 : .3); });
+  // instrumento só rende tudo com alguém do louvor que toque bem
+  const b = banda(s); t.musicos = b.tocam.length;
+  for (const x of b.tocam) t.louvor += ITENS[x.item.t].louvor * (x.bom ? 1 : APRENDIZ); for (const i of b.livres) t.louvor += ITENS[i.t].louvor * .3;
   t.louvor = Math.round(t.louvor + forcaArea(s, 'louvor') * 2.5 + forcaArea(s, 'midia') * 1.5);
   return t;
 }
@@ -202,7 +211,7 @@ export function fecharCulto(s, povo, n, r = Math.random) {
 
   const entrou = EC.entradas(s, povo, C.oferta, extra), { dizimos, ofertas } = entrou, contas = fecha ? contasDe(s).total : 0;
   s.caixa += dizimos + ofertas + entrou.obra - contas;
-  const loja = venderNoCulto(s, extra ? 0 : arred(presentes / 2, r), r); // a loja abre aos domingos e metade do povo passa por ela
+  const loja = venderNoCulto(s, extra ? 0 : presentes, r); // a loja abre aos domingos, para quem veio naquele dia
 
   const ficaram = Math.min(povo.visitantes, arred(povo.visitantes * lim(.1 + .5 * qualidade + Math.min(.15, t.conforto / 300) + forcaArea(s, 'kids') * .02 + (temItem(s, 'kids') ? .08 : 0), 0, .88) * FICA, r));
   const tipo = povo.tipo || 'celebracao';
@@ -284,7 +293,7 @@ export function vagaEmPe(s, x, z, usados = []) {
   for (let r = 0; r < 7; r += .25) for (let k = 0, n = r ? Math.ceil(r * 14) : 1; k < n; k++) { const a = x + Math.cos(k / n * 6.283) * r, b = z + Math.sin(k / n * 6.283) * r; if (ok(a, b)) return [a, b]; }
   return null;
 }
-export function postoDe(s, area, k = 0) { const P = planta(s), l = k % 2 ? 1 : -1, pr = s.itens.find(i => i.t === area); if (pr) return [pr.x + (area === 'midia' ? l * .5 : -Math.sign(pr.x) * 1.5), pr.z + (area === 'midia' ? .9 : l * .6)]; return {
+export function postoDe(s, area, k = 0) { const P = planta(s), l = k % 2 ? 1 : -1, pr = s.itens.find(i => i.t === area); if (pr && area === 'lojinha') { const a = -pr.r * Math.PI / 2, lx = -l * 1.12; return [pr.x + lx * Math.cos(a), pr.z - lx * Math.sin(a)]; } if (pr) return [pr.x + (area === 'midia' ? l * .5 : -Math.sign(pr.x) * 1.5), pr.z + (area === 'midia' ? .9 : l * .6)]; return {
   louvor: [l * 1.35, P.palcoZ - .75], recepcao: [l * 1.5, P.z - 1.3], midia: [P.x - .6, P.palcoZ + .9], gestao: [P.mesa.x - 1.1, P.mesa.z], kids: [-P.x + .6, .3], cantina: [-P.x + 1.4, P.z - 1.3], social: [P.x - .6, 1] }[area] || [-P.x + .6, 1.6]; }
 
 // ---- posição dos móveis ----
@@ -303,12 +312,12 @@ const bate = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - .01 && Math.abs(a
 
 // caminho de quem chega até o lugar, contornando os móveis. Se não houver passagem, cruza o mínimo possível.
 export const frenteDe = (a, l = .45) => { const r = a.r * Math.PI / 2; return [a.x + Math.sin(r) * l, a.z - Math.cos(r) * l]; };
-export function mapaChegada(s) {
+export function mapaChegada(s, porta = [-.1, planta(s).z - 1.6]) {
   const P = planta(s), E = .1, W = Math.round(P.x * 2 / E) + 1, H = Math.round(P.z * 2 / E) + 1, L = [...fixos(s), ...s.itens.filter(i => ITENS[i.t].camada !== 'chao').map(caixaDe)], GRADE = 40;
   const px = k => (k % W) * E - P.x, pz = k => Math.floor(k / W) * E - P.z, celula = (x, z) => Math.max(0, Math.min(H - 1, Math.round((z + P.z) / E))) * W + Math.max(0, Math.min(W - 1, Math.round((x + P.x) / E)));
   const ocupado = (x, z, r = .19) => Math.abs(x) > P.x - .25 || Math.abs(z) > P.z - .25 || L.some(f => Math.abs(x - f.x) < f.w / 2 + r && Math.abs(z - f.z) < f.d / 2 + r);
   const livre = (a, b, r) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .05)); for (let i = 0; i <= n; i++) if (ocupado(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, r)) return false; return true; };
-  const porta = [-.1, P.z - 1.6]; let de;
+  let de;
   function calcular() { // menor caminho da porta a todos os pontos; baldes por custo, porque os custos são inteiros
     const custo = new Float64Array(W * H).fill(Infinity), peso = new Uint16Array(W * H), baldes = [[celula(...porta)]]; de = new Int32Array(W * H).fill(-1); custo[baldes[0][0]] = 0;
     for (let k = 0; k < W * H; k++) peso[k] = ocupado(px(k), pz(k)) ? GRADE : 1;

@@ -4,7 +4,7 @@ import { materia, supDe } from './visual.js';
 import { estampa } from './estampas.js';
 import { PRODUTOS } from './lojinha.js';
 import { ROUPAS } from './dados.js';
-export { Pessoa, aparencia, camisetasDoPovo } from './gente.js';
+export { Pessoa, aparencia, vestir, camisetasDoPovo } from './gente.js';
 
 const mat = materia(), folhas = materia({ side: T.DoubleSide });
 const cor = new T.Color(), v = new T.Vector3();
@@ -57,6 +57,11 @@ export const MOVEIS = {
   microfone: () => unir([[C(.15, .17, .03), metal, 0, .015, 0], [C(.013, .013, 1.3, 6), metal, 0, .66, 0], [C(.012, .012, .3, 6), metal, 0, 1.33, -.1, .9], [S(.05, 10, 8), claro, 0, 1.43, -.24]]),
   violao: () => { const c = [[0, -.24], [.13, -.22], [.19, -.11], [.16, 0], [.115, .07], [.135, .15], [.12, .225], [0, .25], [-.12, .225], [-.135, .15], [-.115, .07], [-.16, 0], [-.19, -.11], [-.13, -.22]], i = -.14;
     return unir([[C(.012, .012, .5, 8), metal, 0, .3, .14, i], ...[-1, 1].map(l => [C(.011, .011, .42, 8), metal, l * .12, .16, .03, -.9, 0, l * .3]), [B(.26, .03, .05), metal, 0, .25, .0], [forma(c, .085), '#d9913f', 0, .52, .03, i], [C(.045, .045, .004, 22), '#15171b', 0, .6, -.03, 1.57 + i], [new T.TorusGeometry(.05, .006, 6, 24), '#3a2314', 0, .6, -.031, i], [B(.11, .02, .012), '#3a2314', 0, .42, -.008, i], [B(.046, .6, .022), '#3a2314', 0, .95, .035, i], [B(.07, .15, .018), '#6d4223', 0, 1.3, .09, i - .15], ...[-1, 1].flatMap(l => [0, 1, 2].map(k => [C(.006, .006, .02, 6), claro, l * .042, 1.25 + k * .045, .084 + k * .008, 0, 0, 1.57])), ...[-2, -1, 0, 1, 2].map(k => [B(.0014, .84, .0014), claro, k * .007, .84, .0, i])]); },
+  violaoNaMao: () => { const c = [[0, -.24], [.13, -.22], [.19, -.11], [.16, 0], [.115, .07], [.135, .15], [.12, .225], [0, .25], [-.12, .225], [-.135, .15], [-.115, .07], [-.16, 0], [-.19, -.11], [-.13, -.22]];
+    return unir([[forma(c, .085), '#d9913f', 0, 0, .0425], [C(.045, .045, .004, 22), '#15171b', 0, .07, -.046, 1.57], [B(.11, .02, .012), '#3a2314', 0, -.1, -.048], [B(.046, .5, .022), '#3a2314', 0, .42, -.03], [B(.07, .15, .018), '#6d4223', 0, .74, -.02], ...[-1, 1].flatMap(l => [0, 1, 2].map(k => [C(.006, .006, .02, 6), claro, l * .042, .7 + k * .045, -.02, 0, 0, 1.57])), ...[-2, -1, 0, 1, 2].map(k => [B(.0014, .8, .0014), claro, k * .007, .3, -.052])]); },
+  // o que a pessoa acabou de comprar, na mão
+  compra: id => unir([[B(...({ caneca: [.08, .09, .08, .01], bone: [.17, .1, .2, .04] }[id] || [.05, .2, .15, .008])), ROUPAS[id]?.a || { biblia: '#241a17', livro: '#b5532f', caneca: '#f4efe4', bone: '#22335c' }[id], .03, -.34, -.02]]),
+  baqueta: () => unir([[C(.009, .012, .36, 6), '#dcb37c', 0, 0, -.13, 1.57]]),
   caixa: () => unir([[C(.012, .012, 1, 6), metal, 0, .5, 0], ...[0, 2.1, 4.2].map(a => [C(.01, .01, .5, 5), metal, Math.sin(a) * .13, .19, Math.cos(a) * .13, Math.cos(a) * -.75, 0, Math.sin(a) * .75]), [B(.38, .6, .34), '#23262c', 0, 1.3, 0], [C(.13, .13, .02, 20), '#4a4f59', 0, 1.2, .175, 1.57], [C(.05, .05, .025, 14), '#8e96a3', 0, 1.2, .18, 1.57], [B(.22, .1, .02), '#4a4f59', 0, 1.47, .172]]),
   teclado: () => unir([[B(1.1, .09, .32), '#22252b', 0, .88, 0], [B(.98, .02, .16), '#f7f7f2', 0, .935, -.06], ...Array.from({ length: 12 }, (_, i) => [B(.03, .03, .09), '#15171b', -.44 + i * .08, .945, -.03]), [B(.05, 1.02, .05), metal, 0, .44, 0, 0, 0, .95], [B(.05, 1.02, .05), metal, 0, .44, 0, 0, 0, -.95]]),
   bateria: () => unir([[C(.3, .3, .4, 22), '#b32e35', 0, .31, .1, 1.57], [C(.305, .305, .02, 22), '#f4f1e6', 0, .31, .31, 1.57], [C(.17, .17, .2, 18), '#b32e35', -.22, .78, .05, -.2], [C(.172, .172, .01, 18), '#f4f1e6', -.24, .885, .03, -.2], [C(.17, .17, .2, 18), '#b32e35', .22, .78, .05, -.2], [C(.172, .172, .01, 18), '#f4f1e6', .24, .885, .03, -.2],
@@ -75,12 +80,13 @@ export const MOVEIS = {
   tapete: () => unir([[B(1.36, .015, 2.36), '#8f2f33', 0, .012, 0], [B(1.16, .016, 2.16), '#e3b96a', 0, .014, 0], [B(1.06, .017, 2.06), '#a83b3a', 0, .016, 0], ...[-.7, 0, .7].map(z => [B(.4, .018, .4), '#e3b96a', 0, .018, z, 0, .785])]),
   // balcão com painel: mostra só o que há em estoque
   lojinha: () => {
-    const q = id => vitrine[id] || 0, L = [[B(1.56, .05, .5), madeira, 0, .92, .04], [B(1.5, .86, .44), '#1f5a52', 0, .46, .04], [B(1.52, .06, .46), escura, 0, .03, .04], [B(1.56, 1.2, .04), escura, 0, 1.52, -.27], [B(1.5, 1.14, .02), '#e8dcc2', 0, 1.52, -.245], [C(.012, .012, 1.44, 8), metal, 0, 2, -.19, 0, 0, 1.57]], artes = [];
-    const cam = Object.keys(PRODUTOS).filter(id => ROUPAS[id] && q(id)).slice(0, 6), vao = Math.min(.36, 1.42 / Math.max(1, cam.length)), k = Math.min(1, vao / .41);
-    cam.forEach((id, i) => { const r = ROUPAS[id], x = (i - (cam.length - 1) / 2) * vao, y = 1.97 - .22 * k, z = -.19, m = a => a.map(([u, v]) => [u * k, v * k]);
+    const q = id => vitrine[id] || 0, L = [[B(1.56, .05, .5), madeira, 0, .92, .04], [B(1.5, .86, .44), '#1f5a52', 0, .46, .04], [B(1.52, .06, .46), escura, 0, .03, .04], [B(1.56, 1.5, .04), escura, 0, 1.67, -.27], [B(1.5, 1.44, .02), '#e8dcc2', 0, 1.67, -.245]], artes = [];
+    const cam = Object.keys(PRODUTOS).filter(id => ROUPAS[id] && q(id)).slice(0, 6), duas = cam.length > 3, k = duas ? 1.2 : 1.32, linhas = duas ? [cam.slice(0, 3), cam.slice(3)] : [cam]; // tamanho de camiseta de verdade, em até duas fileiras
+    linhas.forEach((l, j) => L.push([C(.012, .012, 1.44, 8), metal, 0, (duas ? [2.06, 1.44][j] : 1.78) + .2 * k + .03, -.19, 0, 0, 1.57]));
+    cam.forEach((id, i) => { const r = ROUPAS[id], j = duas ? Math.floor(i / 3) : 0, x = (i % 3 - (linhas[j].length - 1) / 2) * .5, y = duas ? [2.06, 1.44][j] : 1.78, z = -.19, m = a => a.map(([u, v]) => [u * k, v * k]);
       const s = new T.Shape(m([[-.07, .2], [-.19, .13], [-.15, .04], [-.115, .07], [-.115, -.22], [.115, -.22], [.115, .07], [.15, .04], [.19, .13], [.07, .2], [.03, .175], [-.03, .175]]).map(a => new T.Vector2(...a)));
       L.push([new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: true, bevelSize: .006, bevelThickness: .006, bevelSegments: 2 }), r.a, x, y, z], [new T.TorusGeometry(.02, .004, 5, 12), metal, x, y + .2 * k + .012, z + .01]);
-      artes.push([r, x, y - .02 * k, z + .029, .19 * k]);
+      artes.push([r, x, y - .03 * k, z + .029, .21 * k]);
       for (let n = 0; n < Math.min(4, Math.ceil(q(id) / 5)); n++) L.push([B(.2, .03, .2, .012), r.a, -.64 + i * .135 + (i > 2 ? .01 : 0), .96 + n * .032, -.06]); });
     for (let n = 0; n < Math.min(4, Math.ceil(q('bone') / 3)); n++) { const x = -.62 + n * .2; L.push([new T.SphereGeometry(.082, 16, 8, 0, 6.283, 0, 1.57).scale(1, .95, 1.12), n % 2 ? '#22335c' : '#1b1b1e', x, .947, .14], [C(.075, .075, .008, 18).scale(1, 1, .95), n % 2 ? '#22335c' : '#1b1b1e', x, .951, .215]); }
     for (let n = 0; n < Math.min(5, q('livro')); n++) L.push([B(.15, .028, .21, .004), ['#b5532f', '#c98a2e', '#2f6a62'][n % 3], .24, .96 + n * .03, .13, 0, n * .09 - .1]);
