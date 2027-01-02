@@ -1,10 +1,10 @@
 // Tudo o que fica parado no chão: grama, rua, pisos, paredes e fachada. É desenhado uma vez e refeito só quando uma sala abre.
 import { T, C, tela, caixa, bloco, pinta, disco, bola, risco, linha, dentro, tom, texto, semente, assar } from './tinta.js';
 import { etapaDaObra } from '../dados.js';
-import { NAVE, SALAS, aberta, PALCO, RUA, ESTAC, VAGAS } from '../mapa.js';
+import { NAVE, SALAS, CORREDOR, aberta, PALCO, RUA, ESTAC, VAGAS } from '../mapa.js';
 import * as MARCA from '../../../jogo/src/marca.js';
 
-let oy = 634, H = 1444; const ox = 650, W = 1300; // canto do desenho no mundo
+let oy = 634, H = 1444; const ox = 694, W = 1388; // canto do desenho no mundo
 const tons = { creme: '#fff0d3', cremeE: '#f0d8ae', rodape: '#2f7d6b', topo: '#1b4a43' };
 
 // o chão de cada bairro: grama na Vila Nova, areia na praia, calçamento no centro e mata na serra
@@ -43,8 +43,8 @@ function nave(g, tem) {
   parede(g, n.x0 - 24, n.x1 + 24, n.y0, 84); const b = n.y0; bloco(g, -76, b - 82, 152, 82, 2, '#9a5a2e'); for (let x = -70; x < 72; x += 11) { g.fillStyle = (x / 11 & 1) ? '#b06b38' : '#a8642f'; g.fillRect(x, b - 79, 8, 80); } const l = g.createRadialGradient(0, b - 44, 4, 0, b - 44, 54); l.addColorStop(0, '#ffe9a8dd'); l.addColorStop(1, '#ffe9a800'); g.fillStyle = l; g.fillRect(-74, b - 82, 148, 80); const cruz = (q, cor) => { g.fillStyle = cor; caixa(g, -5 - q, b - 74 - q, 10 + q * 2, 58 + q * 2, 2); g.fill(); caixa(g, -19 - q, b - 58 - q, 38 + q * 2, 10 + q * 2, 2); g.fill(); }; cruz(2.4, T); cruz(0, '#fff8e8');
   for (const s of [-1, 1]) { vitral(g, s * 116, b - 14, 38, 60, ['#f6c650', '#e8622c', '#2f8a6b', '#f6c650', '#3c86a8', '#c9547a']); if (tem.has('midia')) { bloco(g, s * 180 - 34, b - 72, 68, 42, 4, '#22292d'); } else if (tem.has('som')) quadro(g, s * 180, b - 48, 50, 34, '#16544f', (x, y) => { texto(g, s < 0 ? 'PAZ' : 'AMOR', x, y, 13, '#ffe9a8'); }); }
   // palco
-  const y = PALCO.y1, a = PALCO.alt; tabuas(g, n.x0, n.y0 - 0, n.x1, y - a, '#c98a52', 18, 120); sombraDaParede(g, n.x0, n.x1, n.y0, 18); bloco(g, n.x0, y - a, 440, a + 10, 1, '#8a4f2b'); g.fillStyle = '#a5623a'; g.fillRect(n.x0 + 1, y - a + 1, 438, 4); for (let x = n.x0 + 22; x < n.x1; x += 36) if (Math.abs(x) > 64) { disco(g, x, y - 1, 3, 3, '#ffe7a0', 1.4); }
-  for (let i = 0; i < 3; i++) bloco(g, -PALCO.degrau, y - a + 1 + i * 8.5, PALCO.degrau * 2, 10, 1, ['#d49a62', '#c98a52', '#b97a45'][i], 2); risco(g, T, 2.4, [n.x0, y - a], [n.x1, y - a]); g.fillStyle = '#10241f30'; g.fillRect(n.x0, y + 11, 160, 8); g.fillRect(PALCO.degrau, y + 11, 160, 8);
+  const y = PALCO.y1, a = PALCO.alt; tabuas(g, n.x0, n.y0 - 0, n.x1, y - a, '#c98a52', 18, 120); sombraDaParede(g, n.x0, n.x1, n.y0, 18); bloco(g, n.x0, y - a, n.x1 - n.x0, a + 10, 1, '#8a4f2b'); g.fillStyle = '#a5623a'; g.fillRect(n.x0 + 1, y - a + 1, n.x1 - n.x0 - 2, 4); for (let x = n.x0 + 22; x < n.x1; x += 36) if (Math.abs(x) > 64) { disco(g, x, y - 1, 3, 3, '#ffe7a0', 1.4); }
+  for (let i = 0; i < 3; i++) bloco(g, -PALCO.degrau, y - a + 1 + i * 8.5, PALCO.degrau * 2, 10, 1, ['#d49a62', '#c98a52', '#b97a45'][i], 2); risco(g, T, 2.4, [n.x0, y - a], [n.x1, y - a]); g.fillStyle = '#10241f30'; for (const x of [n.x0, PALCO.degrau]) g.fillRect(x, y + 11, n.x1 - PALCO.degrau, 8);
   if (tem.has('musica')) bloco(g, -206, y - 148, 178, 104, 12, '#1f6f5f', 2); if (tem.has('coral')) for (const [k, q] of [[0, 0], [1, 9]]) bloco(g, 52 + q, y - 112 - k * 20, 166 - q * 2, 22, 3, k ? '#a5623a' : '#b97a45', 2); // tapete da banda e degraus do coral
 }
 const SALA = {
@@ -56,7 +56,7 @@ const SALA = {
 };
 function vidraDaFachada(g, x0, x1, lado, id) {
   const cor = { nave: tons.creme, cantina: '#ffd9a0', loja: '#cfe8e2' }[id], rod = { nave: tons.rodape, cantina: '#c9542c', loja: '#2f7f8f' }[id]; parede(g, x0, x1, 330, 68, cor, rod); const m = (x0 + x1) / 2;
-  if (id === 'nave') { for (const d of [-58, 42]) vitral(g, m + d * (lado || 1), 312, 32, 42, ['#f6c650', '#e8622c', '#2f8a6b', '#3c86a8', '#f6c650']); return; }
+  if (id === 'nave') { for (const d of [-74, 0, 70]) vitral(g, m + d * (lado || 1), 312, 32, 42, ['#f6c650', '#e8622c', '#2f8a6b', '#3c86a8', '#f6c650']); return; }
   for (const d of [-96, 0, 96]) { janela(g, m + d, 312, 54, 30); } const c = id === 'cantina' ? '#e8622c' : '#2f7f8f'; for (const d of [-96, 0, 96]) for (let i = 0; i < 6; i++) { linha(g, [m + d - 36 + i * 12, 270], [m + d - 24 + i * 12, 270], [m + d - 24 + i * 12, 283], [m + d - 30 + i * 12, 288], [m + d - 36 + i * 12, 283]); g.closePath(); pinta(g, i % 2 ? '#fff8e8' : c, 1.7); }
 }
 function cerca(g, x0, x1) { risco(g, T, 7, [x0, 312], [x1, 312]); risco(g, '#fff6e2', 3, [x0, 312], [x1, 312]); risco(g, T, 7, [x0, 322], [x1, 322]); risco(g, '#fff6e2', 3, [x0, 322], [x1, 322]); for (let x = x0 + 6; x < x1 - 4; x += 17) { linha(g, [x, 330], [x, 305], [x + 5, 299], [x + 10, 305], [x + 10, 330]); g.closePath(); pinta(g, '#fff6e2', 2); } }
@@ -84,15 +84,15 @@ export function pintar(tem, esc, b = 'inicio') {
   if (tem.has('estac')) { bloco(g, ESTAC.x0, ESTAC.y0, ESTAC.x1 - ESTAC.x0, 130, 8, '#74858b'); g.fillStyle = '#74858b'; g.fillRect(ESTAC.x0 + 4, 470, ESTAC.x1 - ESTAC.x0 - 8, 84); g.fillStyle = '#ffffff18'; g.fillRect(ESTAC.x0 + 4, 474, ESTAC.x1 - ESTAC.x0 - 8, 74); for (let i = 0; i <= VAGAS.length; i++) risco(g, '#fff6e2', 3.4, [VAGAS[0].x - 42 + i * 84, 358], [VAGAS[0].x - 42 + i * 84, 448]); }
   for (const [id, q] of Object.entries(SALAS)) if (!aberta(tem, id)) { const o = tem.obras?.[id]; if (o) canteiro(g, q.x0, q.y0, q.x1, q.y1, etapaDaObra(id, o.falta), { cantina: '#f3cf9a', loja: '#d8c3a0', kids: '#f9e0a0' }[id]); else terreno(g, q); }
   if (tem.obras?.estac) patio(g, etapaDaObra('estac', tem.obras.estac.falta));
-  for (const k of ['ampliar1', 'ampliar2', 'ampliar3']) if (tem.obras?.[k]) canteiro(g, -232, NAVE.y0 - 232, 232, NAVE.y0 - 92, etapaDaObra(k, tem.obras[k].falta), '#e0aa6c');
+  for (const k of ['ampliar1', 'ampliar2', 'ampliar3']) if (tem.obras?.[k]) canteiro(g, -276, NAVE.y0 - 232, 276, NAVE.y0 - 92, etapaDaObra(k, tem.obras[k].falta), '#e0aa6c');
   // casa: sombra no gramado e piso
-  g.fillStyle = '#10241f22'; g.fillRect(-262, 322, 524, 18); nave(g, tem); for (const id of ['kids', 'escritorio', 'cantina', 'loja']) if (aberta(tem, id)) { const q = SALAS[id]; SALA[id](g, q); tampo(g, q.lado < 0 ? q.x0 - 14 : q.x1, q.y0 - (id === 'kids' || id === 'escritorio' ? 98 : 90), 14, q.y1 - q.y0 + (q.y1 > 0 ? 102 : 90) + (q.y1 > 0 ? 0 : 14)); }
+  g.fillStyle = '#10241f22'; g.fillRect(-306, 322, 612, 18); nave(g, tem); for (const id of ['kids', 'escritorio', 'cantina', 'loja']) if (aberta(tem, id)) { const q = SALAS[id]; const d = q.lado * CORREDOR; g.save(); g.translate(d, 0); SALA[id](g, { ...q, x0: q.x0 - d, x1: q.x1 - d }); g.restore(); tampo(g, q.lado < 0 ? q.x0 - 14 : q.x1, q.y0 - (id === 'kids' || id === 'escritorio' ? 98 : 90), 14, q.y1 - q.y0 + (q.y1 > 0 ? 102 : 90) + (q.y1 > 0 ? 0 : 14)); }
   // fundo das salas de cima, visto do quintal quando a de baixo ainda não existe
   for (const [cima, baixo] of [['kids', 'cantina'], ['escritorio', 'loja']]) if (aberta(tem, cima) && !tem.has(baixo)) { const q = SALAS[cima]; parede(g, q.x0 - 14, q.x1 + 14, -40, 76); janela(g, (q.x0 + q.x1) / 2 - 60, -66, 40, 26); janela(g, (q.x0 + q.x1) / 2 + 60, -66, 40, 26); }
   // paredes do meio com as portas abertas
-  for (const s of [-1, 1]) { const x = s < 0 ? -244 : 220, ps = Object.entries(SALAS).filter(([id, q]) => q.lado === s && aberta(tem, id)).map(([, q]) => q).sort((a, b) => a.y0 - b.y0); let y = NAVE.y0 - 98; for (const q of ps) { const [a, b] = q.porta, piso = q.y0 > -100 ? (s < 0 ? '#f3cf9a' : '#d8c3a0') : (s < 0 ? '#f9e0a0' : '#c99763'); g.fillStyle = piso; g.fillRect(x - 1, a - 1, 26, b - a + 2); g.fillStyle = '#10241f22'; g.fillRect(x, a, 24, 12); tampo(g, x, y, 24, a - 38 - y); bloco(g, x, a - 38, 24, 38, 1, tons.cremeE); g.fillStyle = tons.rodape; g.fillRect(x + 1.2, a - 12, 21.6, 11); y = b; } tampo(g, x, y, 24, 262 - y); }
+  for (const s of [-1, 1]) { const x = s < 0 ? -288 : 264, ps = Object.entries(SALAS).filter(([id, q]) => q.lado === s && aberta(tem, id)).map(([, q]) => q).sort((a, b) => a.y0 - b.y0); let y = NAVE.y0 - 98; for (const q of ps) { const [a, b] = q.porta, piso = q.y0 > -100 ? (s < 0 ? '#f3cf9a' : '#d8c3a0') : (s < 0 ? '#f9e0a0' : '#c99763'); g.fillStyle = piso; g.fillRect(x - 1, a - 1, 26, b - a + 2); g.fillStyle = '#10241f22'; g.fillRect(x, a, 24, 12); tampo(g, x, y, 24, a - 38 - y); bloco(g, x, a - 38, 24, 38, 1, tons.cremeE); g.fillStyle = tons.rodape; g.fillRect(x + 1.2, a - 12, 21.6, 11); y = b; } tampo(g, x, y, 24, 262 - y); }
   // fachada
-  for (const s of [-1, 1]) { const id = s < 0 ? 'cantina' : 'loja', x0 = s < 0 ? -558 : 244, x1 = s < 0 ? -244 : 558; if (tem.has(id)) vidraDaFachada(g, x0, x1, s, id); else cerca(g, s < 0 ? -640 : 246, s < 0 ? -246 : 640); vidraDaFachada(g, s < 0 ? -244 : 50, s < 0 ? -50 : 244, s, 'nave'); }
+  for (const s of [-1, 1]) { const id = s < 0 ? 'cantina' : 'loja', x0 = s < 0 ? -602 : 288, x1 = s < 0 ? -288 : 602; if (tem.has(id)) vidraDaFachada(g, x0, x1, s, id); else cerca(g, s < 0 ? -694 : 290, s < 0 ? -290 : 694); vidraDaFachada(g, s < 0 ? -288 : 50, s < 0 ? -50 : 288, s, 'nave'); }
   g.fillStyle = '#e9bd82'; g.fillRect(-50, 250, 100, 82); g.fillStyle = '#17574b'; g.fillRect(-42, 250, 84, 66); g.fillStyle = '#1f6f5f'; g.fillRect(-37, 250, 74, 66); bloco(g, -36, 318, 72, 22, 4, C.laranja); for (const s of [-1, 1]) { bloco(g, s < 0 ? -62 : 50, 268, 12, 62, 2, '#a8602f', 2); } texto(g, 'BEM-VINDO', 0, 329, 11, '#fff8e8'); return { c, ox, oy, W, H };
 }
 // portal da igreja com o nome e o símbolo: fica por cima de quem passa pela porta
