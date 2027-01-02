@@ -1,6 +1,6 @@
 {
   "name": "casa-cheia",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Protótipo da fase 1. vendor/three.js é o three 0.188.0 empacotado.",
