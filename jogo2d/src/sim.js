@@ -161,11 +161,16 @@ function tarefas(M, dt) {
 }
 // alguém espera no jardim para conversar; depois de ouvido, vem ao culto
 function porQuemEspera(M) { for (const p of M.gente.filter(p => p.estado === 'espera')) sumir(M, p); if (!pendentes(M).some(q => q.id === 'ouvir')) return; const o = TAREFAS.ouvir, p = nascer(M, o.x + 46, o.y - 8, false); p.estado = 'espera'; p.fixo = true; p.dir = 'esq'; falar(p, 'Pode me ouvir um pouco?', 5); }
-// onde está a próxima tarefa, para a seta
-export function tarefaAlvo(M) {
-  if (M.s.agenda.fase === 'semluz' && M.s.devendo && (M.s.caixa > 0 || !podePedir(M))) return P.PONTOS.computador; if (M.s.agenda.fase !== 'convidar') return null; for (const q of pendentes(M)) { if (q.id === 'convites') continue; if (q.id === 'arrumar') { const b = biblias(M)[0]; if (b) return b; continue; } if (q.id === 'contas' || q.id === 'compras') { if (M.s.caixa > 0 || !podePedir(M)) return P.PONTOS.computador; continue; } const f = q.id; if (f === 'cantina' || f === 'loja') { if (!M.s.dep[f] && !M.heroi.n) return P.PONTOS.computador; return M.heroi.maos === f ? (f === 'cantina' ? P.PONTOS.balcaoCafe : P.PONTOS.balcaoLoja) : f === 'cantina' ? P.PONTOS.cafe : P.PONTOS.estoque; } return ondeTarefa(q); }
-  return pendentes(M).length ? passanteAlvo(M) : null;
+// a próxima tarefa e onde ela fica: a mesma para a seta e para a linha de tarefas. A falta vem primeiro; os convites ficam por último
+export function proximaTarefa(M) {
+  if (M.s.agenda.fase !== 'convidar') return null; const l = pendentes(M), computador = M.s.caixa > 0 || !podePedir(M) ? P.PONTOS.computador : null;
+  for (const q of [...l.filter(q => q.id === 'escala'), ...l.filter(q => q.id !== 'escala' && q.id !== 'convites')]) {
+    const f = q.id, onde = f === 'arrumar' ? biblias(M)[0] : f === 'contas' || f === 'compras' ? computador : f !== 'cantina' && f !== 'loja' ? ondeTarefa(q) : !M.s.dep[f] && !M.heroi.n ? P.PONTOS.computador : M.heroi.maos === f ? (f === 'cantina' ? P.PONTOS.balcaoCafe : P.PONTOS.balcaoLoja) : f === 'cantina' ? P.PONTOS.cafe : P.PONTOS.estoque;
+    if (onde) return { q, onde };
+  }
+  const q = l.find(q => q.id === 'convites') || l[0]; return q ? { q, onde: passanteAlvo(M) } : null;
 }
+export function tarefaAlvo(M) { if (M.s.agenda.fase === 'semluz' && M.s.devendo && (M.s.caixa > 0 || !podePedir(M))) return P.PONTOS.computador; return proximaTarefa(M)?.onde || null; }
 const passou = (M, p) => { M.s.hoje.passaram += p.filho ? 2 : 1; if (p.filho) M.s.hoje.criancas++; };
 const ganha = (M, n) => { dar(M.s, n); M.s.hoje.talentos += n; };
 const zerado = () => ({ convidados: 0, passaram: 0, naPorta: 0, doCulto: 0, criancas: 0, premios: 0, social: 0, cestas: 0, ouviu: 0, tarefas: 0, feitas: 0, membros: 0, lugares: 0, sentados: 0, emPe: 0, evento: '', novos: 0, dizimos: 0, ofertas: 0, cantina: 0, loja: 0, obras: 0, reposicao: 0, contas: 0, ajuda: 0, multa: 0, religar: 0, palavras: 0, talentos: 0 });

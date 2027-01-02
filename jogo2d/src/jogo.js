@@ -53,11 +53,11 @@ let vis = { caixa: -1 }, pisca = 0;
 function topoDaTela() {
   const c = Math.round(s.caixa); if (vis.caixa !== c) { const dif = c - vis.caixa; vis.caixa = vis.caixa < 0 || Math.abs(dif) < 3 ? c : vis.caixa + Math.trunc(dif * .22) + Math.sign(dif); $('caixa').textContent = real(vis.caixa); } if (vis.m !== s.membros) { vis.m = s.membros; $('membros').textContent = s.membros; } if (vis.co !== s.confianca) { vis.co = s.confianca; $('confianca').textContent = s.confianca + '%'; const f = $('confianca').closest('.ficha'); f.classList.toggle('baixa', s.confianca < 50); f.classList.toggle('media', s.confianca >= 50 && s.confianca < 75); } if (vis.ta !== s.talentos) { vis.ta = s.talentos; $('talentos').textContent = s.talentos; }
   const d = S.agenda(M), di = d.hora + d.t + d.n; if (vis.di !== di) { vis.di = di; $('dHora').textContent = d.hora; $('dTexto').textContent = d.t; $('dGente').textContent = d.n; $('dia').classList.toggle('pronto', S.podeCulto(M) === ''); } $('dBarra').style.width = Math.min(100, d.k * 100) + '%';
-  const q = d.fase === 'convidar' && s.cultos ? s.agenda.tarefas || [] : [], ti = q.map(q => q.id + Math.floor(q.v) + +!!q.feita).join() + M.fazendo + S.podeEncerrar(M) + !!ui.todas;
+  const q = d.fase === 'convidar' && s.cultos ? s.agenda.tarefas || [] : [], seg = q.length ? S.proximaTarefa(M)?.q : null, ti = q.map(q => q.id + Math.floor(q.v) + +!!q.feita).join() + M.fazendo + S.podeEncerrar(M) + !!ui.todas + seg?.id;
   if (vis.ti !== ti) {
     vis.ti = ti; const enc = S.podeEncerrar(M), nome = q => (q.feita ? '✓ ' + TAREFAS[q.id].feito : (q.id === 'escala' ? `Cobrir ${FUNCAO[q.area]}` : TAREFAS[q.id].nome) + (['convites', 'cantina', 'loja'].includes(q.id) ? ` ${Math.floor(q.v)}/${q.meta}` : ''));
     // no celular, uma linha só: quantas faltam e a próxima. Tocar abre a lista inteira
-    const abertas = q.filter(q => !q.feita), prox = abertas.find(q => q.id === M.fazendo) || abertas.find(q => q.id === 'escala') || abertas[0];
+    const abertas = q.filter(q => !q.feita), prox = abertas.find(q => q.id === M.fazendo) || seg;
     $('tarefas').hidden = !q.length && !enc; $('tarefas').classList.toggle('todas', !!ui.todas);
     $('tarefas').innerHTML = enc ? '<li class="botao"><button data-f="encerrarDia">Encerrar o dia</button></li>' : (q.length ? `<li class="resumo"><button data-f="tarefas" aria-expanded="${!!ui.todas}">Tarefas ${q.length - abertas.length}/${q.length}<svg viewBox="0 0 12 8"><path d="m1.500 1.500 4.500 4.500 4.500-4.500"/></svg></button></li>` : '') + q.map(q => `<li class="${q.feita ? 'feita' : M.fazendo === q.id ? 'agora' : ''}${q === prox ? ' prox' : ''}">${nome(q)}</li>`).join(''); medirUi();
   }
