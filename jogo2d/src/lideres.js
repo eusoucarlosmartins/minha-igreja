@@ -1,7 +1,7 @@
 // Quem divide o trabalho com o pastor: o gerente administrativo e o pastor auxiliar. Abrem conforme a igreja avança na jornada. Sem tela, testado em Node.
-import { MISSOES } from './dados.js';
-export const ABRE = { faxina: 25, gerente: 50, auxiliar: 70 }; // % das missões prontas
-export const avanco = s => Math.min(100, Math.floor(100 * s.missao / MISSOES.length));
+import { FIM_DO_SALAO } from './dados.js';
+export const ABRE = { faxina: 25, gerente: 50, auxiliar: 70 }; // % das missões da primeira igreja, antes das ampliações
+export const avanco = s => Math.min(100, Math.floor(100 * s.missao / FIM_DO_SALAO));
 export const abriu = (s, q) => avanco(s) >= ABRE[q];
 export const GERENTE = { nome: 'Helena', semente: 121, mulher: true, cor: '#3b6f8c', preparo: 1500 };
 export const FAXINA = { nome: 'Nair', semente: 122, mulher: true, cor: '#4f9a8b', preparo: 500 };
@@ -28,6 +28,7 @@ export const podeDirigir = (s, dia) => pronto(s) && !descansa(s, dia);
 export const folgaDoBairro = s => (pronto(s) ? Math.floor(nota(s, 'cuidado') / 3) : 0);
 // jogo salvo: o que vier estragado é ignorado
 export function confere(s) {
+  if (!s.novas || typeof s.novas !== 'object') s.novas = {};
   s.faxina = !!s.faxina;
   if (s.gerente) s.gerente = { contas: s.gerente.contas !== false, compras: s.gerente.compras !== false }; else s.gerente = null;
   const a = s.auxiliar; s.auxiliar = a && CHAMADOS.some(c => c.id === a.id) ? { id: a.id, preparo: Math.max(0, Math.min(ENCONTROS, a.preparo | 0)), dia: a.dia ?? -9, cultos: Math.max(0, a.cultos | 0), dirigiu: a.dirigiu ?? -9 } : null;

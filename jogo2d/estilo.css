@@ -79,3 +79,4 @@ input{width:100%;font:700 19px/1.2 "Baloo 2",sans-serif;padding:10px 14px;border
 
 .jornada{margin:4px 0 8px;font-size:15px;font-weight:700}.jornada i{display:block;height:12px;margin-top:4px;background:#06211f;border-radius:8px;overflow:hidden}.jornada u{display:block;height:100%;background:#63c39a;border-radius:8px}
 .chamado{display:flex;align-items:center;gap:10px;background:var(--fundo2);border-radius:14px;padding:10px 10px 10px 14px;margin:8px 0}.chamado>div{flex:1}.chamado>div>b{display:block;font-size:19px;line-height:1.1}.chamado small{display:block;font-size:14.5px;line-height:1.25;margin:2px 0 5px}.chamado span{display:inline-block;margin-right:12px;font-size:14px}.chamado button{flex:none;padding:10px 14px;font-size:16px}
+@media(max-height:680px){#folha:has(.chamado){max-height:84%}.chamado{padding:7px 9px 7px 12px;margin:5px 0}.chamado small{margin:0 0 2px;font-size:13.5px}}

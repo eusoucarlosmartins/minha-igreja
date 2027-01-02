@@ -5,7 +5,7 @@ export const perde = n => (n >= 9 ? 8 : n >= 5 ? 5 : n >= SUJO.incomoda ? 2 : 0)
 export const afasta = n => 1 - Math.max(0, n - SUJO.incomoda + 1) * .05; // quanto sobra da chance de o visitante ficar
 const livre = (M, x, y) => !P.bate(M.solidos, x, y, 17) && P.caminho(M.grade, 0, 200, x, y);
 export function sujar(M, pessoas) {
-  const s = M.s; if (s.cultos < SUJO.desde) return; const n = Math.min(SUJO.maximo - s.sujo.length, Math.max(1, Math.round(pessoas * .14)));
+  const s = M.s; if (s.cultos < SUJO.desde) return; const n = Math.min(SUJO.maximo - s.sujo.length, Math.max(1, Math.round(pessoas * .2)));
   for (let i = 0, k = 0; i < n && k < 200; k++) {
     const sala = M.tem.has('cantina') && M.r() < .25 ? P.SALAS.cantina : null, x = Math.round(sala ? sala.x0 + 30 + M.r() * (sala.x1 - sala.x0 - 60) : -200 + M.r() * 400), y = Math.round(sala ? 110 + M.r() * 120 : P.PALCO.y1 + 50 + M.r() * (230 - P.PALCO.y1 - 50));
     if (s.sujo.some(q => Math.hypot(q[0] - x, q[1] - y) < 34) || !livre(M, x, y)) continue; s.sujo.push([x, y, Math.floor(M.r() * SUJO.tipos)]); i++;
