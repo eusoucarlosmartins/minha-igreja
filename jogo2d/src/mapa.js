@@ -13,8 +13,9 @@ export const SALAS = {
   cantina: { ...oeste, y0: -40, y1: 250, porta: [92, 184], lado: -1 },
   kids:    { ...oeste, y0: -420, y1: -130, porta: [-298, -206], lado: -1 },
   loja:    { ...leste, y0: -40, y1: 250, porta: [92, 184], lado: 1 },
-  midia:   { ...leste, y0: -420, y1: -130, porta: [-298, -206], lado: 1 },
+  escritorio: { ...leste, y0: -420, y1: -130, porta: [-298, -206], lado: 1 },
 };
+export const aberta = (tem, id) => id === 'escritorio' || tem.has(id); // o escritório do pastor existe desde o primeiro dia
 export const ESTAC = { x0: 124, x1: 570, y0: 348, y1: 452 };
 export const VAGAS = [166, 250, 334, 418, 502].map(x => ({ x, y: 440 }));
 
@@ -25,7 +26,7 @@ export const ASSENTOS = BANCOS.flatMap((b, i) => [0, 1, 2].map(k => ({ banco: i,
 
 export const PONTOS = {
   pulpito: { x: 0, y: -376, r: 28 }, recepcao: { x: -92, y: 372, r: 46 }, gazo: { x: 128, y: -262 }, entrega: { x: 128, y: -236 },
-  ensaio: { x: 0, y: -258 }, cafe: { x: -470, y: 8, r: 40 }, balcaoCafe: { x: -452, y: 84 }, estoque: { x: 470, y: 8, r: 40 }, balcaoLoja: { x: 452, y: 84 },
+  ensaio: { x: 0, y: -258 }, computador: { x: 424, y: -290, r: 34 }, estudo: { x: 330, y: -186 }, cafe: { x: -470, y: 8, r: 40 }, balcaoCafe: { x: -452, y: 84 }, estoque: { x: 470, y: 8, r: 40 }, balcaoLoja: { x: 452, y: 84 },
 };
 // dinheiro no chão só onde se vende; no salão do culto, nunca
 export const PILHAS = { cantina: { x: -338, y: 88 }, loja: { x: 338, y: 88 } };
@@ -37,8 +38,8 @@ const P = (x, y) => ({ x, y });
 export const PLACAS = {
   ...Object.fromEntries(BANCOS.map((b, i) => ['banco' + (i + 1), P(b.x, b.y)])),
   som: P(-172, -352), musica: P(-110, -366), bateria: P(-84, -374), recepcao: P(84, 404), louvor: P(-54, -254), ampliar1: P(-54, -254), ampliar2: P(-54, -254), ampliar3: P(-54, -254), coral: P(122, -372), luzes: P(-152, -250),
-  cantina: P(-178, 138), loja: P(178, 138), kids: P(-178, -252), midia: P(190, -222),
-  aCantina: P(-330, 20), bolo: P(-400, 20), aLoja: P(330, 20), aMidia: P(330, -240), estac: P(176, 412),
+  cantina: P(-178, 138), loja: P(178, 138), kids: P(-178, -252), midia: P(140, 206),
+  aCantina: P(-330, 20), bolo: P(-400, 20), aLoja: P(330, 20), aMidia: P(140, 138), estac: P(176, 412),
 };
 
 // fila: lugares em ordem, do primeiro para trás
@@ -48,7 +49,7 @@ export const FILAS = {
   cantina: [0, 1, 2, 3, 4].map(i => ({ x: -504 + i * 40, y: 124 })),
   loja: [0, 1, 2, 3, 4].map(i => ({ x: 504 - i * 40, y: 124 })),
 };
-export const POSTOS = { recepcao: P(-92, 366), aMidia: P(400, -322), louvor: P(-78, -354), professora: P(-366, -366), teclado: P(-166, -430), violao: P(-136, -350), bateria: P(-82, -440), coral1: P(76, -400), coral2: P(118, -412), coral3: P(160, -412), coral4: P(200, -400) };
+export const POSTOS = { recepcao: P(-92, 366), aMidia: P(140, 234), louvor: P(-78, -354), professora: P(-366, -366), teclado: P(-166, -430), violao: P(-136, -350), bateria: P(-82, -440), coral1: P(76, -400), coral2: P(118, -412), coral3: P(160, -412), coral4: P(200, -400) };
 // tudo o que fica no altar anda junto quando a igreja cresce
 const ALTAR = [NAVE, MUNDO].map(q => [q, 'y0']).concat([[PALCO, 'y1']], [PONTOS.pulpito, PONTOS.gazo, PONTOS.entrega, PONTOS.ensaio, ...['som', 'musica', 'bateria', 'louvor', 'coral', 'luzes', ...OBRAS].map(k => PLACAS[k]), ...FILAS.gazo, ...['louvor', 'teclado', 'violao', 'bateria', 'coral1', 'coral2', 'coral3', 'coral4'].map(k => POSTOS[k])].map(q => [q, 'y'])).map(([q, k]) => [q, k, q[k]]);
 export let recuo = 0;
@@ -58,13 +59,13 @@ export function mede(tem) { recuo = OBRAS.filter(k => tem.has(k)).length * AMPLI
 export function arranjo(compras) {
   mede(compras); const r = -recuo, l = [], p = (id, x, y, de, dy = 0) => l.push({ id, x, y, de, dy }), tem = k => compras.has(k);
   BANCOS.forEach((b, i) => { const k = 'banco' + (i + 1); if (i < 2 || tem(k)) { p('bancoAtras', b.x, b.y - 8, k); p('banco', b.x, b.y + 12, k); } });
-  p('pulpito', 0, r - 345); p('gazo', PONTOS.gazo.x, PONTOS.gazo.y + 2); p('estante', -186, 236); p('flores', -40, r - 322); p('flores', 66, r - 322); p('vaso', 198, 236); if (!tem('loja')) p('vaso', 198, 84);
+  p('pulpito', 0, r - 345); p('gazo', PONTOS.gazo.x, PONTOS.gazo.y + 2); p('estante', -186, 236); p('escrivaninha', 424, -322); p('estante', 292, -392); p('estante', 352, -392); p('poltrona', 388, -176); p('vaso', 516, -388); p('vaso', 268, -146); p('flores', -40, r - 322); p('flores', 66, r - 322); if (!tem('midia')) p('vaso', 198, 236); if (!tem('loja')) p('vaso', 198, 84);
   if (tem('som')) { p('caixaSom', -196, r - 324, 'som'); p('caixaSom', 196, r - 324, 'som'); } if (tem('musica')) p('teclado', -166, r - 404, 'musica'); if (tem('louvor')) p('microfone', -78, r - 350, 'louvor'); if (tem('bateria')) p('bateria', -82, r - 408, 'bateria');
   if (tem('cantina')) { p('cozinha', -394, -10, 'cantina'); p('balcao', -452, 98, 'cantina'); MESAS.forEach(m => p('mesa', m.x, m.y + 6, 'cantina')); p('vaso', -528, 242, 'cantina'); if (tem('bolo')) { p('bolo', -508, 99, 'bolo', -40); p('bolo', -300, -9, 'bolo', -44); } }
   if (tem('loja')) { p('estoqueLoja', 394, -10, 'loja'); p('balcaoLoja', 452, 98, 'loja'); p('livros', 366, 212, 'loja'); p('arara', 486, 212, 'loja'); p('vaso', 528, 168, 'loja'); }
-  if (tem('kids')) { p('escorrega', -506, -302, 'kids'); p('mesinha', -310, -162, 'kids'); p('nichos', -470, -390, 'kids'); p('vaso', -262, -378, 'kids'); } if (tem('midia')) { p('mesaMidia', 400, -282, 'midia'); p('camera', 508, -192, 'midia'); p('luzMidia', 300, -392, 'midia'); p('luzMidia', 520, -380, 'midia'); p('camera', 190, 78, 'midia'); }
+  if (tem('kids')) { p('escorrega', -506, -302, 'kids'); p('mesinha', -310, -162, 'kids'); p('nichos', -470, -390, 'kids'); p('vaso', -262, -378, 'kids'); } if (tem('midia')) { p('mesaMidia', 140, 210, 'midia'); p('camera', 190, 78, 'midia'); }
   // terrenos ainda vazios
-  if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); } if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); } if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); } if (!tem('midia')) { p('arvore', 490, -210); p('arvore', 340, -310); p('arbusto', 400, -180); }
+  if (!tem('cantina')) { p('arvore', -470, 150); p('obra', -330, 200); p('arbusto', -380, 60); } if (!tem('loja')) { p('ipe', 470, 150); p('tijolos', 330, 200); p('arbusto', 390, 70); } if (!tem('kids')) { p('arvore', -340, -230); p('arbusto', -480, -190); p('ipe', -500, -300); }
   JARDIM.forEach(([x, y]) => p('canteiro', x, y + 6)); p('arvore', -560, 400); p('ipe', -256, 352); p('bancoPraca', -400, 410); p('poste', -124, 462); p('poste', 84, 462); p('arbusto', -400, 352); p('arbusto', -520, 352); if (tem('estac')) p('placaEstac', 122, 440, 'estac'); else { p('canteiro', 300, 410); p('arvore', 430, 420); p('arbusto', 200, 356); p('arbusto', 540, 380); p('ipe', 566, 440); }
   for (const x of [-560, -380, -190, -95, 210, 390, 560]) p(x % 3 ? 'arbusto' : 'arvore', x, 786); for (const x of [-600, -300, 300, 600]) p('arvore', x, -528); p('ipe', -430, -524); p('ipe', 450, -524); p('arbusto', -150, r - 572); p('arbusto', 140, r - 572); if (recuo) for (let y = -520; y > r - 470; y -= 104) { p(y % 208 ? 'arvore' : 'ipe', -300, y - 60); p(y % 208 ? 'arbusto' : 'arvore', 300, y - 70); }
   return l;
@@ -77,10 +78,10 @@ export function solidos(tem) {
   R(-700, -1300, 700, NAVE.y0); if (recuo) { R(-700, -1300, -220, -464); R(220, -1300, 700, -464); } R(-700, FACHADA.y0, -FACHADA.porta, FACHADA.y1); R(FACHADA.porta, FACHADA.y0, 700, FACHADA.y1);
   R(-700, 548, 700, 900); R(-800, -1300, -614, 900); R(614, -1300, 800, 900);
   for (const s of [-1, 1]) {
-    R(s < 0 ? -244 : 220, NAVE.y0, s < 0 ? -220 : 244, -420); const x0 = s < 0 ? -244 : 220, portas = Object.entries(SALAS).filter(([id, q]) => q.lado === s && tem.has(id)).map(([, q]) => q.porta).sort((a, b) => a[0] - b[0]);
+    R(s < 0 ? -244 : 220, NAVE.y0, s < 0 ? -220 : 244, -420); const x0 = s < 0 ? -244 : 220, portas = Object.entries(SALAS).filter(([id, q]) => q.lado === s && aberta(tem, id)).map(([, q]) => q.porta).sort((a, b) => a[0] - b[0]);
     let y = -420; for (const [a, b] of portas) { R(x0, y, x0 + 24, a); y = b; } R(x0, y, x0 + 24, 250);
     R(s < 0 ? -700 : 244, -130, s < 0 ? -244 : 700, -40); R(s < 0 ? -700 : 544, -700, s < 0 ? -544 : 700, 250);
-    for (const [id, q] of Object.entries(SALAS)) if (q.lado === s && !tem.has(id)) R(q.x0, q.y0, q.x1, q.y1);
+    for (const [id, q] of Object.entries(SALAS)) if (q.lado === s && !aberta(tem, id)) R(q.x0, q.y0, q.x1, q.y1);
   }
   R(-220, r - 314, -PALCO.degrau, r - 300); R(PALCO.degrau, r - 314, 220, r - 300); // beira do palco
   l.push(caixa(0, r - 346, 44, 12)); // púlpito
@@ -92,7 +93,7 @@ export function solidos(tem) {
   if (tem.has('cantina')) { l.push(caixa(-394, -16, 300, 26), caixa(-452, 96, 184, 26)); MESAS.forEach(m => l.push(caixa(m.x, m.y + 8, 44, 24))); }
   if (tem.has('loja')) { l.push(caixa(394, -16, 300, 26), caixa(452, 96, 184, 26), caixa(486, 214, 84, 30), caixa(366, 214, 84, 30)); }
   if (tem.has('kids')) l.push(caixa(-506, -300, 64, 70), caixa(-310, -160, 70, 34), caixa(-470, -388, 110, 28));
-  if (tem.has('midia')) l.push(caixa(400, -280, 130, 30));
+  if (tem.has('midia')) l.push(caixa(140, 212, 130, 26)); l.push(caixa(424, -318, 124, 28), caixa(388, -174, 46, 24));
   if (tem.has('estac')) R(ESTAC.x0, ESTAC.y0 - 20, ESTAC.x1 + 30, ESTAC.y1);
   for (const [x, y] of JARDIM) l.push(caixa(x, y + 8, 60, 20));
   for (const m of arranjo(tem)) if (PE[m.id]) l.push(caixa(m.x, m.y + 3, ...PE[m.id]));

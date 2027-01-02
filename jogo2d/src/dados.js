@@ -10,11 +10,15 @@ export const MIN_CULTO = 4;          // pessoas sentadas para começar um culto
 // um culto por dia, às 20h: cada parte do dia tem um horário e dura alguns segundos de jogo. O culto só termina quando quem joga encerra
 export const DIA = { convidar: { de: 14, ate: 19, dura: 64 }, chegada: { de: 19, ate: 20, dura: 30 }, culto: { de: 20, ate: 21.25, dura: 60 }, depois: { de: 21.25, ate: 22.5, dura: 38 } };
 export const CUSTO = { cantina: 3, loja: 18 }; // o que a igreja paga para repor cada café e cada produto
+export const CAIXA = 12, DEPOSITO = 48; // unidades em cada caixa comprada no computador e quanto cabe guardado
+// contas do dia: crescem com a igreja. O primeiro dia é por conta de quem emprestou a sala
+const ALUGUEL = { cantina: 15, loja: 20, kids: 20, midia: 25, estac: 30, ampliar1: 120, ampliar2: 120, ampliar3: 120 }, SOM = { som: 10, musica: 15, bateria: 15, midia: 40, luzes: 60 };
+export function contasDoDia(tem, lugares, cultos) { if (cultos < 2) return { aluguel: 0, luz: 0, manutencao: 0 }; const soma = l => Object.keys(l).reduce((n, k) => n + (tem.has(k) ? l[k] : 0), 0), salas = ['cantina', 'loja', 'kids', 'midia', 'estac'].filter(k => tem.has(k)).length; return { aluguel: 20 + soma(ALUGUEL), luz: lugares * 2 + salas * 10, manutencao: soma(SOM) }; }
 // tarefas que preparam o culto do dia. Cada uma pronta traz mais gente
 export const TAREFAS = {
   convites: { nome: 'Convidar', feito: 'Convites feitos' }, arrumar: { nome: 'Arrumar o salão', feito: 'Salão arrumado' },
-  cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: -146, y: 200 },
-  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 0, get y() { return PONTOS.ensaio.y; } }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
+  cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: 330, y: -186 },
+  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 0, get y() { return PONTOS.ensaio.y; } }, contas: { nome: 'Pagar as contas', feito: 'Contas pagas' }, compras: { nome: 'Comprar reposição', feito: 'Reposição comprada' }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
 };
 export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
 
@@ -36,7 +40,7 @@ export const COMPRAS = {
   kids:    { nome: 'Sala Kids',        preco: 2400, tipo: 'sala', depois: ['loja'] },
   banco7:  { nome: 'Banco',            preco: 1700, tipo: 'banco', n: 6, depois: ['loja'] },
   bateria: { nome: 'Bateria',          preco: 1800, tipo: 'palco', depois: ['kids'] },
-  midia:   { nome: 'Sala de mídia',    preco: 3000, tipo: 'sala', depois: ['kids'] },
+  midia:   { nome: 'Mesa de mídia',    preco: 3000, tipo: 'palco', depois: ['kids'] },
   aMidia:  { nome: 'Equipe de mídia',  preco: 2000, tipo: 'ajudante', depois: ['midia'] },
   banco8:  { nome: 'Banco',            preco: 2200, tipo: 'banco', n: 7, depois: ['kids'] },
   estac:   { nome: 'Estacionamento',   preco: 3800, tipo: 'sala', depois: ['aMidia'] },
@@ -96,7 +100,7 @@ export const MISSOES = [
   { t: 'Prepare o Samuel para cuidar da lojinha', compra: 'aLoja', premio: 150 },
   { t: 'Abra a sala Kids', compra: 'kids', premio: 200 },
   { t: 'Compre a bateria', compra: 'bateria', premio: 200 },
-  { t: 'Abra a sala de mídia', compra: 'midia', premio: 250 },
+  { t: 'Monte a mesa de mídia', compra: 'midia', premio: 250 },
   { t: 'Prepare o Renan para transmitir o culto', compra: 'aMidia', premio: 250 },
   { t: 'Abra o estacionamento', compra: 'estac', premio: 300 },
   { t: 'Complete os 8 bancos', bancos: 8, premio: 300 },
