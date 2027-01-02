@@ -10,7 +10,7 @@ export const lidasDeManha = s => Array.from({ length: Math.min(s.manhas, VERSOS.
 // palavra que fecha o dia, conforme o que aconteceu
 const NOITE = ['Salmo 100:4-5', '1 Coríntios 3:7', 'Gálatas 6:9', 'Colossenses 3:23', '1 Tessalonicenses 5:16-18', '1 Coríntios 15:58', 'João 14:27', 'Salmo 133:1', 'Filipenses 1:6', 'Mateus 6:34'];
 export function noite(r) {
-  if (r.corte) return 'Salmo 46:1'; if (r.escuro) return 'João 1:5'; if (r.andamento?.some(o => o[1] <= 0)) return 'Salmo 127:1';
+  if (r.corte) return 'Salmo 46:1'; if (r.mudou < 0) return r.dia % 2 ? 'Gálatas 6:9' : 'Tiago 1:22'; if (r.escuro) return 'João 1:5'; if (r.andamento?.some(o => o[1] <= 0)) return 'Salmo 127:1';
   if (r.sentados && r.sentados >= r.lugares && r.dia % 3 === 0) return 'Salmo 122:1'; if (r.novos && r.dia % 2) return 'Lucas 15:7'; return NOITE[r.dia % NOITE.length];
 }
 export const BENCAO = ['O SENHOR te abençoe e te guarde.', 'Números 6:24-26'];
