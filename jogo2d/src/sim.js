@@ -96,7 +96,7 @@ const PASSO = {
   gazo(M, p, dt) { if (p.vez !== 0 || !chegou(p)) return; p.dir = 'cima'; p.deposita = (p.deposita || 0) + dt; if (p.deposita < .4 * agil(M)) return; const v = oferta(M, p); M.s.ofertas += v; ev(M, 'entregou', P.PONTOS.gazo); sairDaFila(M, p); proximoPasso(M, p); },
   cantina(M, p) { comprarNo(M, p, 'cantina'); },
   loja(M, p) { comprarNo(M, p, 'loja'); },
-  lanche(M, p) { if (chegou(p)) { p.dir = 'baixo'; if (p.t > 7) { p.copo = false; proximoPasso(M, p); } } },
+  lanche(M, p) { if (p.rota?.length && (p.t > 14 || (p.t > 2.5 && perto(p, p.alvo, 42)))) p.rota = null; /* mesa cheia: fica por ali mesmo */ if (chegou(p)) { p.dir = 'baixo'; if (p.t > 7) { p.copo = false; proximoPasso(M, p); } } },
   indo(M, p) { if (p.y > 470 && (p.carro || Math.abs(p.x) > 560) || (chegou(p) && p.t > 1)) { if (chegou(p) || Math.abs(p.x) > 575) { if (p.filho) sumir(M, p.filho); sumir(M, p); } } },
   // criança: anda com a família na rua e brinca na sala Kids durante o culto
   comPai(M, p) { const q = p.pai; if (!M.gente.includes(q)) return sumir(M, p); if (['chegando', 'acomoda', 'sentado'].includes(q.estado)) { p.estado = 'brinca'; p.t = 0; p.prox = 0; return; } if (!p.rota?.length && !perto(p, q, 44)) { p.alvo = null; ir(M, p, q.x + 24, q.y + 4); } else if (p.rota && p.t > .7) { p.t = 0; p.alvo = null; if (!perto(p, q, 40)) ir(M, p, q.x + (p.x > q.x ? 24 : -24), q.y + 4); else p.rota = null; } },
