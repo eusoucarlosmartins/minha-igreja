@@ -3,12 +3,12 @@ import { T, C, tela, caixa, bloco, pinta, disco, bola, risco, linha, dentro, tom
 import { NAVE, SALAS, PALCO, RUA, ESTAC, VAGAS } from '../mapa.js';
 import * as MARCA from '../../../jogo/src/marca.js';
 
-const ox = 650, oy = 590, W = 1300, H = 1400; // canto do desenho no mundo
+let oy = 634, H = 1444; const ox = 650, W = 1300; // canto do desenho no mundo
 const tons = { creme: '#fff0d3', cremeE: '#f0d8ae', rodape: '#2f7d6b', topo: '#1b4a43' };
 
 function grama(g) {
   g.fillStyle = '#93c86f'; g.fillRect(-ox, -oy, W, H); const r = semente(41); g.fillStyle = '#8abf66'; for (let y = -oy; y < 480; y += 60) for (let x = -ox + ((y / 60) & 1) * 60; x < ox; x += 120) g.fillRect(x, y, 60, 60);
-  for (let i = 0; i < 260; i++) { const x = r() * W - ox, y = r() * 1060 - oy; if (r() < .8) { g.strokeStyle = '#6fa753'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4, y - 5); g.lineTo(x - 1, y); g.lineTo(x, y - 7); g.lineTo(x + 1.5, y); g.lineTo(x + 5, y - 5); g.stroke(); } else { g.fillStyle = ['#fff8ec', '#f7cf5a', '#f0885a'][i % 3]; for (let k = 0; k < 4; k++) { bola(g, x + Math.cos(k * 1.57) * 2.6, y + Math.sin(k * 1.57) * 2.6, 2.1); g.fill(); } g.fillStyle = '#b96a1e'; bola(g, x, y, 1.5); g.fill(); } }
+  for (let i = 0; i < 260; i++) { const x = r() * W - ox, y = r() * (470 + oy) - oy; if (r() < .8) { g.strokeStyle = '#6fa753'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4, y - 5); g.lineTo(x - 1, y); g.lineTo(x, y - 7); g.lineTo(x + 1.5, y); g.lineTo(x + 5, y - 5); g.stroke(); } else { g.fillStyle = ['#fff8ec', '#f7cf5a', '#f0885a'][i % 3]; for (let k = 0; k < 4; k++) { bola(g, x + Math.cos(k * 1.57) * 2.6, y + Math.sin(k * 1.57) * 2.6, 2.1); g.fill(); } g.fillStyle = '#b96a1e'; bola(g, x, y, 1.5); g.fill(); } }
 }
 function rua(g) {
   const a = RUA.calcada0, b = RUA.calcada1; g.fillStyle = '#ead9ba'; g.fillRect(-ox, a, W, b - a); g.strokeStyle = '#d2bd97'; g.lineWidth = 1.8; for (let x = -ox; x < ox; x += 37) { linha(g, [x, a], [x, b]); g.stroke(); } risco(g, '#d2bd97', 1.8, [-ox, (a + b) / 2], [ox, (a + b) / 2]); risco(g, T, 2.4, [-ox, a], [ox, a]);
@@ -32,7 +32,7 @@ const sol = (g, x, y, w, h) => { g.fillStyle = '#fff6cf38'; linha(g, [x, y], [x 
 function nave(g, tem) {
   const n = NAVE; tabuas(g, n.x0, n.y0, n.x1, n.y1 + 12, '#e9bd82');
   // tapete até o altar
-  g.fillStyle = '#17574b'; g.fillRect(-42, -296, 84, 546); g.fillStyle = '#1f6f5f'; g.fillRect(-37, -296, 74, 546); g.strokeStyle = '#f0cf87'; g.lineWidth = 2; risco(g, '#f0cf87', 2, [-32, -296], [-32, 250]); risco(g, '#f0cf87', 2, [32, -296], [32, 250]); g.fillStyle = '#ffffff10'; for (let y = -270; y < 250; y += 44) { linha(g, [0, y - 9], [9, y], [0, y + 9], [-9, y]); g.closePath(); g.fill(); } risco(g, T, 2, [-42, -296], [-42, 250]); risco(g, T, 2, [42, -296], [42, 250]);
+  g.fillStyle = '#17574b'; const ta = PALCO.y1 + 14; g.fillRect(-42, ta, 84, 250 - ta); g.fillStyle = '#1f6f5f'; g.fillRect(-37, ta, 74, 250 - ta); g.strokeStyle = '#f0cf87'; g.lineWidth = 2; risco(g, '#f0cf87', 2, [-32, ta], [-32, 250]); risco(g, '#f0cf87', 2, [32, ta], [32, 250]); g.fillStyle = '#ffffff10'; for (let y = ta + 26; y < 250; y += 44) { linha(g, [0, y - 9], [9, y], [0, y + 9], [-9, y]); g.closePath(); g.fill(); } risco(g, T, 2, [-42, ta], [-42, 250]); risco(g, T, 2, [42, ta], [42, 250]);
   sol(g, -196, -286, 56, 190); sol(g, 92, -286, 56, 190); sol(g, -200, 40, 60, 150); sol(g, 96, 40, 60, 150);
   // parede do altar: painel de ripas, cruz iluminada e vitrais
   parede(g, n.x0 - 24, n.x1 + 24, n.y0, 84); const b = n.y0; bloco(g, -76, b - 82, 152, 82, 2, '#9a5a2e'); for (let x = -70; x < 72; x += 11) { g.fillStyle = (x / 11 & 1) ? '#b06b38' : '#a8642f'; g.fillRect(x, b - 79, 8, 80); } const l = g.createRadialGradient(0, b - 44, 4, 0, b - 44, 54); l.addColorStop(0, '#ffe9a8dd'); l.addColorStop(1, '#ffe9a800'); g.fillStyle = l; g.fillRect(-74, b - 82, 148, 80); const cruz = (q, cor) => { g.fillStyle = cor; caixa(g, -5 - q, b - 74 - q, 10 + q * 2, 58 + q * 2, 2); g.fill(); caixa(g, -19 - q, b - 58 - q, 38 + q * 2, 10 + q * 2, 2); g.fill(); }; cruz(2.4, T); cruz(0, '#fff8e8');
@@ -40,7 +40,7 @@ function nave(g, tem) {
   // palco
   const y = PALCO.y1, a = PALCO.alt; tabuas(g, n.x0, n.y0 - 0, n.x1, y - a, '#c98a52', 18, 120); sombraDaParede(g, n.x0, n.x1, n.y0, 18); bloco(g, n.x0, y - a, 440, a + 10, 1, '#8a4f2b'); g.fillStyle = '#a5623a'; g.fillRect(n.x0 + 1, y - a + 1, 438, 4); for (let x = n.x0 + 22; x < n.x1; x += 36) if (Math.abs(x) > 64) { disco(g, x, y - 1, 3, 3, '#ffe7a0', 1.4); }
   for (let i = 0; i < 3; i++) bloco(g, -PALCO.degrau, y - a + 1 + i * 8.5, PALCO.degrau * 2, 10, 1, ['#d49a62', '#c98a52', '#b97a45'][i], 2); risco(g, T, 2.4, [n.x0, y - a], [n.x1, y - a]); g.fillStyle = '#10241f30'; g.fillRect(n.x0, y + 11, 160, 8); g.fillRect(PALCO.degrau, y + 11, 160, 8);
-  if (tem.has('musica')) { bloco(g, -160, -400, 84, 48, 12, '#c9542c88', 0); } if (tem.has('bateria')) { bloco(g, 56, -412, 112, 62, 12, '#1f6f5f', 2); }
+  if (tem.has('musica')) bloco(g, -206, y - 148, 178, 104, 12, '#1f6f5f', 2); if (tem.has('coral')) for (const [k, q] of [[0, 0], [1, 9]]) bloco(g, 52 + q, y - 112 - k * 20, 166 - q * 2, 22, 3, k ? '#a5623a' : '#b97a45', 2); // tapete da banda e degraus do coral
 }
 const SALA = {
   cantina(g, q) { ladrilho(g, q, '#fbe6c0', '#f3cf9a', 30); parede(g, q.x0 - 12, q.x1 + 12, q.y0, 76, '#ffe3b8', '#c9542c'); sombraDaParede(g, q.x0, q.x1, q.y0); const b = q.y0; letreiro(g, 'CANTINA', -290, b - 56, C.laranja, 78); quadro(g, -372, b - 54, 46, 34, '#22463f', (x, y) => { for (let i = 0; i < 3; i++) risco(g, '#fff3d9', 1.6, [x - 15, y - 8 + i * 7], [x + 15 - i * 5, y - 8 + i * 7]); }); sol(g, -520, 110, 56, 120); },
@@ -58,6 +58,7 @@ function cerca(g, x0, x1) { risco(g, T, 7, [x0, 312], [x1, 312]); risco(g, '#fff
 function terreno(g, q) { g.setLineDash([12, 9]); g.strokeStyle = '#fff6e2aa'; g.lineWidth = 3; caixa(g, q.x0 + 14, q.y0 + 14, 272, q.y1 - q.y0 - 28, 12); g.fillStyle = '#c79a5f55'; g.fill(); g.stroke(); g.setLineDash([]); }
 
 export function pintar(tem, esc) {
+  oy = 170 - NAVE.y0; H = oy + 810; esc = Math.min(esc, Math.sqrt(15.5e6 / (W * H))); // o iPhone só aceita desenhos de até 16 milhões de pontos
   const [c, g] = tela(W, H, esc); g.translate(ox, oy); grama(g); rua(g);
   // jardim: caminho da porta até a calçada
   g.fillStyle = '#ead9ba'; g.fillRect(-58, 328, 116, 147); const r = semente(9); for (let y = 334; y < 470; y += 21) for (let x = -56; x < 50; x += 28) { caixa(g, x + ((y / 21 & 1) ? 8 : 0), y, 24, 17, 5); g.fillStyle = tom('#f6e8cb', -r() * .1); g.fill(); g.strokeStyle = '#cdb78f'; g.lineWidth = 1.4; g.stroke(); } risco(g, T, 2.2, [-58, 330], [-58, 474]); risco(g, T, 2.2, [58, 330], [58, 474]);

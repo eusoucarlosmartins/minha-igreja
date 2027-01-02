@@ -1,12 +1,12 @@
 // O dia a dia da igreja, sem tela: quem chega, senta, toma café e vai embora, o dinheiro, as placas e os ajudantes.
 // A tela só lê o que está aqui e manda a direção do dedo. Testado e simulado em Node.
-import { VEL, MAOS, ESTOQUE, MIN_CULTO, DIA, CUSTO, TAREFAS, PRECO, COMPRAS, AJUDANTES, MISSOES, PADRAO, ROUPAS, BONES, PRODUTOS, veste, pessoaDe } from './dados.js';
+import { VEL, MAOS, ESTOQUE, MIN_CULTO, DIA, CUSTO, TAREFAS, PRECO, COMPRAS, AJUDANTES, BANDA, MISSOES, FIM_DO_SALAO, jornada, PADRAO, ROUPAS, BONES, PRODUTOS, veste, pessoaDe } from './dados.js';
 import * as P from './mapa.js';
 import * as K from './culto.js';
 import { dar, AJUDA as TALENTO } from '../../jogo/src/talentos.js';
 
 export function novoJogo(igreja = 'Casa Cheia', ap = PADRAO) {
-  return { v: 1, igreja, ap: { ...ap }, caixa: 0, talentos: 0, membros: 0, compras: [], pago: {}, missao: 0, aprendidas: [], palavras: 0, vistos: [], cantadas: [], usam: {}, roupas: Object.keys(ROUPAS).filter(k => !ROUPAS[k].talentos), convites: 0, recebidos: 0, cultos: 0, arrumadas: 0, ofertas: 0, cafes: 0, vendas: 0, maiorCulto: 0, pilhas: { cantina: 0, loja: 0 }, est: { cantina: 0, loja: 0 }, tempo: 0, som: true, voz: true, visto: 0 };
+  return { v: 1, igreja, ap: { ...ap }, caixa: 0, talentos: 0, membros: 0, compras: [], pago: {}, missao: 0, aprendidas: [], palavras: 0, vistos: [], cantadas: [], usam: {}, roupas: Object.keys(ROUPAS).filter(k => !ROUPAS[k].talentos), convites: 0, recebidos: 0, cultos: 0, cheios: 0, preparos: 0, acolhidos: 0, certas: 0, base: null, lidas: 0, arrumadas: 0, ofertas: 0, cafes: 0, vendas: 0, maiorCulto: 0, pilhas: { cantina: 0, loja: 0 }, est: { cantina: 0, loja: 0 }, tempo: 0, som: true, voz: true, visto: 0 };
 }
 const sorteio = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
 const perto = (a, b, r) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < r * r;
@@ -15,7 +15,7 @@ export const R = 19, MURO = 12.5, FUNDO = 1.65; // meia largura da cabeça; folg
 export function criar(s, semente = Date.now() % 1e6 + 1) {
   const M = { s, r: sorteio(semente), t: 0, tem: new Set(s.compras), gente: [], eventos: [], culto: null, id: 1, rel: { rua: 0, membro: 3, midia: 5, carro: 4, libera: 0 }, filas: { porta: [], gazo: [], cantina: [], loja: [] }, recebe: 0, parado: 0, carros: [], biblias: [], placaT: 0,
     heroi: { heroi: true, x: -60, y: 440, dir: 'baixo', fase: 0, maos: null, n: 0, pegaT: 0, r: R } };
-  refazer(M); for (const a of Object.keys(AJUDANTES)) if (M.tem.has(a)) porAjudante(M, a); if (M.tem.has('kids')) porProfessora(M);
+  refazer(M); for (const a of Object.keys(AJUDANTES)) if (M.tem.has(a)) porAjudante(M, a); if (M.tem.has('kids')) porProfessora(M); porBanda(M);
   // quem fechou o jogo no meio da arrumação reencontra as Bíblias
   const mi = MISSOES[s.missao]; if (mi?.alvo === 'biblia') { M.biblias = [0, 1].map(i => { const a = P.ASSENTOS[i * 3 + 2]; return { a, x: a.x, y: a.y + 2 }; }); M.guarda = 45; }
   // quem fechou no meio do domingo volta para o começo daquela parte do dia
@@ -23,7 +23,7 @@ export function criar(s, semente = Date.now() % 1e6 + 1) {
   for (let i = 0; i < 4; i++) passante(M, -420 + i * 230); return M;
 }
 const ev = (M, tipo, d = {}) => { M.eventos.push({ tipo, ...d }); };
-export function refazer(M) { M.solidos = P.solidos(M.tem); M.grade = P.grade(M.solidos); for (const p of [M.heroi, ...M.gente]) if (!p.fixo && !PARADOS.has(p.estado)) P.solta(M.grade, p); for (const p of M.gente) if (p.rota?.length) p.rota = P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || p.rota; }
+export function refazer(M) { M.solidos = P.solidos(M.tem); M.grade = P.grade(M.solidos); for (const p of M.gente) { const q = p.fixo && P.POSTOS[p.posto || p.area]; if (q) { p.x = q.x; p.y = q.y; } } for (const p of [M.heroi, ...M.gente]) if (!p.fixo && !PARADOS.has(p.estado)) P.solta(M.grade, p); for (const p of M.gente) if (p.rota?.length) p.rota = P.caminho(M.grade, p.x, p.y, p.alvo.x, p.alvo.y) || p.rota; }
 export const bancos = M => P.BANCOS.filter((b, i) => i < 2 || M.tem.has('banco' + (i + 1))).length;
 export const lugares = M => P.ASSENTOS.filter(a => a.banco < 2 || M.tem.has('banco' + (a.banco + 1)));
 export const sentados = M => M.gente.filter(p => p.estado === 'sentado');
@@ -95,6 +95,8 @@ function sumir(M, p) { sairDaFila(M, p); p.fora = true; const i = M.gente.indexO
 // ---- ajudantes ----
 function porAjudante(M, area) { const a = AJUDANTES[area], onde = P.POSTOS[area] || P.PLACAS[area], p = nascer(M, onde.x, onde.y, false); Object.assign(p, { estado: 'ajudante', area, nome: a.nome, ap: { ...pessoaDe(a.semente, { cor: a.cor }), mulher: ['recepcao', 'louvor'].includes(area), barba: false }, vel: VEL.ajudante, n: 0, t: 0 }); if (area === 'louvor' || area === 'recepcao') p.ap.cabelo = area === 'louvor' ? 'black' : 'chanel'; else if (['longo', 'coque', 'rabo', 'trancas', 'chanel'].includes(p.ap.cabelo)) p.ap.cabelo = 'curto'; if (P.POSTOS[area]) p.fixo = true; falar(p, a.fala, 3); return p; }
 function porProfessora(M) { const p = nascer(M, P.POSTOS.professora.x, P.POSTOS.professora.y, false); Object.assign(p, { estado: 'ajudante', area: 'prof', nome: 'Lídia', fixo: true, ap: { ...pessoaDe(91, { cor: '#e0a02f' }), mulher: true, cabelo: 'rabo', barba: false } }); }
+// a banda inteira: cada instrumento comprado chega com quem toca
+function porBanda(M) { for (const b of BANDA) { if (!M.tem.has(b.de) || M.gente.some(p => p.posto === b.posto)) continue; const q = P.POSTOS[b.posto], p = nascer(M, q.x, q.y, false), ap = { ...pessoaDe(b.semente, { cor: b.cor }), mulher: !!b.mulher, barba: false }; if (b.mulher && !['longo', 'coque', 'rabo', 'trancas', 'chanel', 'black', 'cacheado'].includes(ap.cabelo)) ap.cabelo = 'longo'; if (!b.mulher && ['longo', 'coque', 'rabo', 'trancas', 'chanel'].includes(ap.cabelo)) ap.cabelo = 'curto'; Object.assign(p, { estado: 'ajudante', area: 'banda', posto: b.posto, nome: b.nome, toca: b.toca, fixo: true, ap }); } }
 const pagaReposicao = (s, f) => { s.caixa -= CUSTO[f]; s.hoje.reposicao += CUSTO[f]; };
 function carregador(M, p, dt, f, fonte, balcao) {
   if (p.n < MAOS && p.fazendo !== 'leva') { ir(M, p, fonte.x + 34 * (f === 'loja' ? -1 : 1), fonte.y); if (!chegou(p)) return; p.dir = 'cima'; if (M.s.est[f] >= ESTOQUE - 1) return; p.pega = (p.pega || 0) + dt; if (p.pega > .55 && M.s.caixa >= CUSTO[f]) { p.pega = 0; pagaReposicao(M.s, f); p.n++; p.maos = f; if (p.n >= MAOS) p.fazendo = 'leva'; } return; }
@@ -104,7 +106,8 @@ const AJUDA = {
   recepcao(M, p) { p.dir = M.filas.porta.length ? 'dir' : 'baixo'; },
   aCantina(M, p, dt) { carregador(M, p, dt, 'cantina', P.PONTOS.cafe, P.PONTOS.balcaoCafe); },
   aLoja(M, p, dt) { carregador(M, p, dt, 'loja', P.PONTOS.estoque, P.PONTOS.balcaoLoja); },
-  louvor(M, p) { p.dir = 'baixo'; p.canta = !!M.culto || M.gente.some(q => q.estado === 'sentado'); }, aMidia(M, p) { p.dir = 'baixo'; }, prof(M, p) { p.dir = 'baixo'; },
+  banda(M, p) { p.dir = 'baixo'; p.canta = M.culto ? M.culto.fase === 'louvor' : M.gente.some(q => q.estado === 'sentado'); },
+  louvor(M, p) { p.dir = 'baixo'; p.canta = M.culto ? M.culto.fase === 'louvor' : M.gente.some(q => q.estado === 'sentado'); }, aMidia(M, p) { p.dir = 'baixo'; }, prof(M, p) { p.dir = 'baixo'; },
 };
 
 // ---- o domingo: convidar, receber, cultuar, conviver ----
@@ -113,7 +116,7 @@ const pendentes = M => (M.s.agenda.tarefas || []).filter(q => !q.feita);
 function adianta(M, id, n, total) {
   const d = M.s.agenda, q = pendentes(M).find(q => q.id === id); if (!q || d.fase !== 'convidar') return; q.v = total ?? q.v + n; if (q.v < q.meta) return; q.v = q.meta; q.feita = true;
   const mais = id === 'convites' ? 0 : Math.min(livres(M), Math.max(1, Math.round(lugares(M).length * .08))); for (let i = 0; i < mais; i++) d.vem.push([1000 + Math.floor(M.r() * 1e6), 0]); ev(M, 'tarefa', { id, mais, x: M.heroi.x, y: M.heroi.y });
-  if (!pendentes(M).length && M.s.cultos) { dar(M.s, TALENTO); M.s.hoje.preparo = true; ev(M, 'preparado', { x: M.heroi.x, y: M.heroi.y }); }
+  if (!pendentes(M).length && M.s.cultos) { dar(M.s, TALENTO); M.s.hoje.preparo = true; M.s.preparos++; ev(M, 'preparado', { x: M.heroi.x, y: M.heroi.y }); }
 }
 function tarefas(M, dt) {
   const d = M.s.agenda, H = M.heroi; M.fazendo = null; if (d.fase !== 'convidar') return; for (const q of pendentes(M)) { const o = TAREFAS[q.id]; if (o.chao) { if (perto(H, o, 40)) { M.fazendo = q.id; if (M.parado > .1) adianta(M, q.id, dt); } } else if (q.id === 'arrumar') { if (!M.biblias.length) adianta(M, 'arrumar', 1); } else if (q.id !== 'convites') adianta(M, q.id, 0, M.s.est[q.id]); else if (!livres(M)) adianta(M, 'convites', 0, q.meta); }
@@ -129,8 +132,8 @@ const receita = h => h.dizimos + h.ofertas + h.cantina + h.loja;
 function fechar(M) { const s = M.s, h = s.hoje, antes = s.ontem; ev(M, 'fechamento', { ...h, dia: s.cultos, receitas: receita(h), saldo: receita(h) - h.obras - h.reposicao, antes: antes ? { passaram: antes.passaram, receitas: receita(antes) } : null, caixa: s.caixa, igreja: s.membros }); s.ontem = h; }
 const convida = M => ['convidar', 'chegada'].includes(M.s.agenda.fase) && livres(M) > 0;
 function novoDia(M) {
-  const s = M.s, n = lugares(M).length, vem = []; for (let i = 0; i < s.membros && vem.length < n - 2; i++) if (M.r() < .85) vem.push([200 + i, 1]); // quem é da igreja já vem; sobra lugar para convidados
-  for (let i = 0; i < s.membros && vem.length < n - 2; i++) if (M.r() < .08) vem.push([1000 + Math.floor(M.r() * 1e6), 0]); // alguns trazem um amigo
+  const s = M.s, n = lugares(M).length, cabe = n - Math.max(2, Math.round(n * .15)), vem = []; for (let i = 0; i < s.membros && vem.length < cabe; i++) if (M.r() < .85) vem.push([200 + i, 1]); // quem é da igreja já vem; sobra lugar para convidados
+  for (let i = 0; i < s.membros && vem.length < cabe; i++) if (M.r() < .08) vem.push([1000 + Math.floor(M.r() * 1e6), 0]); // alguns trazem um amigo
   const tarefas = [{ id: 'convites', v: 0, meta: s.cultos ? Math.max(2, Math.min(6, Math.round(n * .25))) : 5 }], poe = (id, meta = 1.5) => tarefas.length < 4 && tarefas.push({ id, v: 0, meta });
   if (s.cultos) { if (M.biblias.length && !M.tem.has('recepcao')) poe('arrumar', 1); for (const [f, a] of [['cantina', 'aCantina'], ['loja', 'aLoja']]) if (M.tem.has(f) && !M.tem.has(a) && s.est[f] < ESTOQUE - 3) poe(f, ESTOQUE - 2); const l = ['cartaz', 'mensagem', ...(M.tem.has('musica') ? ['ensaio'] : [])]; l.forEach((_, i) => poe(l[(i + s.cultos) % l.length])); }
   s.agenda = { fase: 'convidar', t: 0, vem, tarefas }; s.hoje = zerado(); ev(M, 'fase', { fase: 'convidar' });
@@ -182,26 +185,27 @@ function heroi(M, dt, ent) {
   M.naPlaca = null; for (const k of abertas(M)) { const q = P.PLACAS[k]; if (Math.abs(H.x - q.x) > 36 || Math.abs(H.y - q.y) > 30) continue; M.naPlaca = k; if (M.parado < .22 || s.caixa <= 0) break; M.placaT += dt; if (M.placaT < .05) break; M.placaT = 0; const n = Math.min(s.caixa, falta(M, k), Math.max(2, Math.ceil(COMPRAS[k].preco / 26))); s.caixa -= n; s.hoje.obras += n; s.pago[k] = (s.pago[k] || 0) + n; ev(M, 'paga', { x: q.x, y: q.y }); if (falta(M, k) <= 0) comprar(M, k); break; }
 }
 export function comprar(M, k) {
-  const s = M.s; if (M.tem.has(k)) return; M.tem.add(k); s.compras.push(k); delete s.pago[k]; refazer(M); if (AJUDANTES[k]) porAjudante(M, k); if (k === 'kids') porProfessora(M); ev(M, 'comprou', { k, ...P.PLACAS[k] });
+  const s = M.s; if (M.tem.has(k)) return; M.tem.add(k); s.compras.push(k); delete s.pago[k]; refazer(M); if (AJUDANTES[k]) porAjudante(M, k); if (k === 'kids') porProfessora(M); porBanda(M); ev(M, 'comprou', { k, ...P.PLACAS[k] });
 }
 
 // ---- culto ----
 export const podeCulto = M => (M.culto ? 'agora' : M.s.agenda.fase !== 'chegada' ? 'cedo' : sentados(M).length < MIN_CULTO ? 'poucos' : M.s.agenda.t < DIA.chegada.dura + 25 && (aCaminho(M) || M.gente.some(p => ['chegando', 'acomoda'].includes(p.estado)) || (M.filas.porta.length && vaga(M))) ? 'chegando' : '');
-export function comecarCulto(M) { if (podeCulto(M)) return false; for (const p of [...M.filas.porta]) { const a = vaga(M); if (!a) break; sairDaFila(M, p); M.s.hoje.passaram += p.filho ? 2 : 1; Object.assign(p, { lugar: a, estado: 'chegando', t: 0 }); ir(M, p, a.x, a.y - 27); } M.s.agenda.fase = 'culto'; M.s.agenda.t = 0; const g = sentados(M); M.culto = { fase: 'louvor', cancao: K.proximaCancao(M.s), tema: K.sortearTema(M.s, M.r), n: g.length, q: 0 }; M.culto.notas = K.notas(M.culto.cancao); Object.assign(M.heroi, { x: 0, y: -366, dir: 'baixo', anda: 0 }); M.heroi.maos = null; M.heroi.n = 0; ev(M, 'culto'); return true; }
+export function comecarCulto(M) { if (podeCulto(M)) return false; for (const p of [...M.filas.porta]) { const a = vaga(M); if (!a) break; sairDaFila(M, p); M.s.hoje.passaram += p.filho ? 2 : 1; Object.assign(p, { lugar: a, estado: 'chegando', t: 0 }); ir(M, p, a.x, a.y - 27); } M.s.agenda.fase = 'culto'; M.s.agenda.t = 0; const g = sentados(M); M.culto = { fase: 'louvor', cancao: K.proximaCancao(M.s), tema: K.sortearTema(M.s, M.r), n: g.length, q: 0 }; M.culto.notas = K.notas(M.culto.cancao); Object.assign(M.heroi, { x: 0, y: P.PONTOS.pulpito.y + 10, dir: 'baixo', anda: 0 }); M.heroi.maos = null; M.heroi.n = 0; ev(M, 'culto'); return true; }
 export function fimDoLouvor(M) { M.culto.q = K.notaDoLouvor(M.culto.notas); M.culto.fase = 'mensagem'; }
 export function pregar(M, i) { const c = M.culto; if (c.res) return c.res; c.fase = 'palavra'; c.res = K.aprender(M.s, c.tema, i); return c.res; }
 export function encerrar(M) {
   const c = M.culto, s = M.s, g = sentados(M); if (!c) return null; const q = c.q * .5 + (c.res?.ok ? .5 : .25), f = K.chanceDeVoltar(q, M.tem.has('kids')); let novos = 0, dizimos = 0, ofertas = s.ofertas;
   for (const p of g) { if (M.r() < (p.membro ? .85 : .6)) ofertas += oferta(M, p); if (p.membro && M.r() < .68) dizimos += 50 + Math.floor(M.r() * 50); p.cultuou = true; p.liberado = true; if (!p.membro && (M.r() < f || (!s.cultos && novos < 2))) { p.membro = true; p.semente = 200 + s.membros; s.membros++; novos++; p.novo = true; } }
-  s.cultos++; s.maiorCulto = Math.max(s.maiorCulto, g.length); M.s.agenda = { fase: 'depois', t: 0, vem: [] }; ev(M, 'fase', { fase: 'depois' }); M.rel.libera = 1; M.culto = null; M.heroi.y = -370; M.heroi.x = 0; M.saiuPulpito = false; s.ofertas = 0; s.caixa += dizimos + ofertas;
+  s.cultos++; s.maiorCulto = Math.max(s.maiorCulto, g.length); s.acolhidos += novos; if (c.res?.ok) s.certas++; if (g.length >= lugares(M).length * .9) s.cheios++; M.s.agenda = { fase: 'depois', t: 0, vem: [] }; ev(M, 'fase', { fase: 'depois' }); M.rel.libera = 1; M.culto = null; M.heroi.y = P.PONTOS.pulpito.y + 6; M.heroi.x = 0; M.saiuPulpito = false; s.ofertas = 0; s.caixa += dizimos + ofertas;
   const ordem = P.BANCOS.map((b, i) => i).filter(i => i < 2 || M.tem.has('banco' + (i + 1))).sort(() => M.r() - .5).slice(0, Math.min(5, 1 + Math.ceil(g.length / 4))); M.biblias = ordem.map(i => { const a = P.ASSENTOS[i * 3 + 2]; return { a, x: a.x, y: a.y + 2 }; }); M.guarda = 45; M.noPulpito = false;
   const r = { pessoas: g.length, dizimos, ofertas, novos, talentos: c.res?.talentos || 0, palavras: c.res?.novas || 0 }; Object.assign(s.hoje, { sentados: g.length, lugares: lugares(M).length, membros: g.filter(p => p.membro && !p.novo).length, novos, dizimos, ofertas, palavras: r.palavras, talentos: r.talentos }); ev(M, 'fimCulto', r); return r;
 }
 
 // ---- missões ----
-export function missao(M) { const m = MISSOES[M.s.missao]; if (!m) return null; const v = m.compra ? +M.tem.has(m.compra) : m.bancos ? bancos(M) : Math.min(m.meta, M.s[m.conta]); const k = m.compra || (m.bancos && proximoBanco(M)); return { ...m, v, de: m.meta || m.bancos || 1, k, falta: k && !M.tem.has(k) ? Math.max(0, falta(M, k) - M.s.caixa) : 0 }; }
+export const atual = s => MISSOES[s.missao] || jornada(s.missao - MISSOES.length);
+export function missao(M) { const s = M.s, m = atual(s); if (m.etapa) { if (s.base?.n !== s.missao) s.base = { n: s.missao, v: s[m.conta] }; const v = Math.min(m.meta, s[m.conta] - s.base.v); return { ...m, v, de: m.meta, falta: 0 }; } const v = m.compra ? +M.tem.has(m.compra) : m.bancos ? bancos(M) : Math.min(m.meta, M.s[m.conta]); const k = m.compra || (m.bancos && proximoBanco(M)); return { ...m, v, de: m.meta || m.bancos || 1, k, falta: k && !M.tem.has(k) ? Math.max(0, falta(M, k) - M.s.caixa) : 0 }; }
 const proximoBanco = M => Object.keys(COMPRAS).find(k => k.startsWith('banco') && !M.tem.has(k));
-function missoes(M) { const m = missao(M); if (!m || M.culto || m.v < m.de) return; if (m.dom) dar(M.s, m.dom); else M.s.caixa += m.premio; M.s.missao++; ev(M, 'missao', m); if (m.festa) ev(M, 'festa'); }
+function missoes(M) { const m = missao(M); if (!m || M.culto || m.v < m.de) return; M.s.caixa += m.premio; if (m.etapa) dar(M.s, TALENTO * 2); M.s.missao++; ev(M, 'missao', m); if (m.festa) ev(M, 'festa'); }
 // para onde a seta aponta
 export function alvo(M) { const a = alvoDaMissao(M); return M.culto || (a && Object.values(P.PLACAS).includes(a)) || !M.s.cultos ? a : tarefaAlvo(M) || a; }
 function alvoDaMissao(M) {
@@ -240,4 +244,4 @@ export function enquantoFora(s, agora = Date.now()) {
 }
 export function vestir(s, id) { const r = ROUPAS[id] || BONES[id]; if (!s.roupas.includes(id)) { if (s.talentos < r.talentos) return `Faltam ${r.talentos - s.talentos} talentos.`; s.talentos -= r.talentos; s.roupas.push(id); } if (BONES[id]) { if (s.ap.bone === id) delete s.ap.bone; else s.ap.bone = id; } else s.ap.roupa = id; return ''; }
 // jogo salvo: confere e completa; o que vier estragado é ignorado
-export function abrir(txt) { try { const d = JSON.parse(txt); if (!d || d.v !== 1) return null; const b = novoJogo(), s = { ...b, ...d, ap: { ...b.ap, ...d.ap }, usam: d.usam && typeof d.usam === 'object' ? d.usam : {}, pilhas: { ...b.pilhas, ...d.pilhas }, est: { ...b.est, ...d.est } }; s.compras = s.compras.filter(k => COMPRAS[k]); if (!ROUPAS[s.ap.roupa]) s.ap.roupa = 'camisa'; if (!BONES[s.ap.bone]) delete s.ap.bone; for (const k of b.roupas) if (!s.roupas.includes(k)) s.roupas.push(k); return s; } catch { return null; } }
+export function abrir(txt) { try { const d = JSON.parse(txt); if (!d || d.v !== 1) return null; const b = novoJogo(), s = { ...b, ...d, ap: { ...b.ap, ...d.ap }, usam: d.usam && typeof d.usam === 'object' ? d.usam : {}, pilhas: { ...b.pilhas, ...d.pilhas }, est: { ...b.est, ...d.est } }; s.compras = s.compras.filter(k => COMPRAS[k]); if (d.cheios === undefined && s.missao > FIM_DO_SALAO) s.missao = FIM_DO_SALAO; if (!ROUPAS[s.ap.roupa]) s.ap.roupa = 'camisa'; if (!BONES[s.ap.bone]) delete s.ap.bone; for (const k of b.roupas) if (!s.roupas.includes(k)) s.roupas.push(k); return s; } catch { return null; } }

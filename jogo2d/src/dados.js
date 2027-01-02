@@ -1,5 +1,7 @@
 // Tudo o que dá para ajustar sem mexer na lógica: preços, missões, roupas e ajudantes do protótipo 2D.
 
+import { PONTOS } from './mapa.js';
+
 export const CHAVE = 'casa-cheia-2d';
 export const VEL = { heroi: 176, gente: 92, ajudante: 112 };
 export const MAOS = 4;               // quantos cafés ou pacotes cabem nas mãos
@@ -12,7 +14,7 @@ export const CUSTO = { cantina: 3, loja: 18 }; // o que a igreja paga para repor
 export const TAREFAS = {
   convites: { nome: 'Convidar', feito: 'Convites feitos' }, arrumar: { nome: 'Arrumar o salão', feito: 'Salão arrumado' },
   cartaz: { nome: 'Pôr o cartaz', feito: 'Cartaz na rua', chao: 'CARTAZ', x: -124, y: 486 }, mensagem: { nome: 'Estudar a mensagem', feito: 'Mensagem pronta', chao: 'ESTUDAR', x: -146, y: 200 },
-  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 0, y: -258 }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
+  ensaio: { nome: 'Ensaiar o louvor', feito: 'Louvor ensaiado', chao: 'ENSAIAR', x: 0, get y() { return PONTOS.ensaio.y; } }, cantina: { nome: 'Repor a cantina', feito: 'Cantina pronta' }, loja: { nome: 'Repor a lojinha', feito: 'Lojinha pronta' },
 };
 export const PRECO = { cafe: 8, bolo: 15, loja: 45 };
 
@@ -38,6 +40,24 @@ export const COMPRAS = {
   aMidia:  { nome: 'Equipe de mídia',  preco: 2000, tipo: 'ajudante', depois: ['midia'] },
   banco8:  { nome: 'Banco',            preco: 2200, tipo: 'banco', n: 7, depois: ['kids'] },
   estac:   { nome: 'Estacionamento',   preco: 3800, tipo: 'sala', depois: ['aMidia'] },
+  // a igreja cresce: cada ampliação abre espaço para mais quatro bancos
+  ampliar1: { nome: 'Ampliar a igreja', preco: 9000, tipo: 'obra', depois: ['estac', 'banco8', 'bateria'] },
+  banco9: { nome: 'Banco', preco: 2600, tipo: 'banco', n: 8, depois: ['ampliar1'] },
+  banco10: { nome: 'Banco', preco: 2600, tipo: 'banco', n: 9, depois: ['ampliar1'] },
+  banco11: { nome: 'Banco', preco: 2600, tipo: 'banco', n: 10, depois: ['ampliar1'] },
+  banco12: { nome: 'Banco', preco: 2600, tipo: 'banco', n: 11, depois: ['ampliar1'] },
+  coral:    { nome: 'Coral', preco: 7000, tipo: 'palco', depois: ['ampliar1', 'banco10'] },
+  ampliar2: { nome: 'Ampliar a igreja', preco: 18000, tipo: 'obra', depois: ['coral', 'banco12'] },
+  banco13: { nome: 'Banco', preco: 3800, tipo: 'banco', n: 12, depois: ['ampliar2'] },
+  banco14: { nome: 'Banco', preco: 3800, tipo: 'banco', n: 13, depois: ['ampliar2'] },
+  banco15: { nome: 'Banco', preco: 3800, tipo: 'banco', n: 14, depois: ['ampliar2'] },
+  banco16: { nome: 'Banco', preco: 3800, tipo: 'banco', n: 15, depois: ['ampliar2'] },
+  luzes:    { nome: 'Luzes do palco', preco: 12000, tipo: 'palco', depois: ['ampliar2', 'banco14'] },
+  ampliar3: { nome: 'Ampliar a igreja', preco: 32000, tipo: 'obra', depois: ['luzes', 'banco16'] },
+  banco17: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 16, depois: ['ampliar3'] },
+  banco18: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 17, depois: ['ampliar3'] },
+  banco19: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 18, depois: ['ampliar3'] },
+  banco20: { nome: 'Banco', preco: 5200, tipo: 'banco', n: 19, depois: ['ampliar3'] },
 };
 export const TOTAL_COMPRAS = Object.keys(COMPRAS).length;
 
@@ -49,6 +69,12 @@ export const AJUDANTES = {
   aLoja:    { nome: 'Samuel', cor: '#2f7f8f', semente: 53, fala: 'Tem Bíblia nova!' },
   aMidia:   { nome: 'Renan',  cor: '#3c6ba5', semente: 77, fala: 'Estamos ao vivo!' },
 };
+
+// Quem toca e canta junto com a Keila. Chegam com os instrumentos; de = compra que traz a pessoa
+export const BANDA = [
+  { posto: 'teclado', de: 'musica', nome: 'Davi', semente: 61, cor: '#3f8f78', toca: 'teclado' }, { posto: 'violao', de: 'musica', nome: 'Lia', semente: 44, cor: '#e0a02f', toca: 'violao', mulher: true }, { posto: 'bateria', de: 'bateria', nome: 'Caio', semente: 83, cor: '#4a7fb5', toca: 'bateria' },
+  ...[21, 32, 47, 58].map((semente, i) => ({ posto: 'coral' + (i + 1), de: 'coral', nome: '', semente, cor: '#8c2f45', toca: 'voz', mulher: i % 2 === 0 })),
+];
 
 // Missões em fila, uma por vez. conta = contador do jogo salvo; compra = item da lista de compras.
 export const MISSOES = [
@@ -75,9 +101,22 @@ export const MISSOES = [
   { t: 'Abra o estacionamento', compra: 'estac', premio: 300 },
   { t: 'Complete os 8 bancos', bancos: 8, premio: 300 },
   { t: 'Faça um culto com 20 pessoas sentadas', conta: 'maiorCulto', meta: 20, premio: 500, alvo: 'pulpito', festa: true },
-  { t: 'Aprenda 15 palavras da Bíblia nos cultos', conta: 'palavras', meta: 15, dom: 10, alvo: 'pulpito' },
-  { t: 'Aprenda 30 palavras da Bíblia nos cultos', conta: 'palavras', meta: 30, dom: 20, alvo: 'pulpito' },
+  { t: 'Amplie a igreja', compra: 'ampliar1', premio: 600 },
+  { t: 'Forme o coral', compra: 'coral', premio: 700 },
+  { t: 'Complete os 12 bancos', bancos: 12, premio: 800 },
+  { t: 'Faça um culto com 32 pessoas sentadas', conta: 'maiorCulto', meta: 32, premio: 1000, alvo: 'pulpito' },
+  { t: 'Amplie a igreja outra vez', compra: 'ampliar2', premio: 1200 },
+  { t: 'Coloque as luzes do palco', compra: 'luzes', premio: 1200 },
+  { t: 'Complete os 16 bancos', bancos: 16, premio: 1400 },
+  { t: 'Faça um culto com 44 pessoas sentadas', conta: 'maiorCulto', meta: 44, premio: 1800, alvo: 'pulpito' },
+  { t: 'Faça a maior ampliação', compra: 'ampliar3', premio: 2000 },
+  { t: 'Complete os 20 bancos', bancos: 20, premio: 2500 },
+  { t: 'Faça um culto com 55 pessoas sentadas', conta: 'maiorCulto', meta: 55, premio: 4000, alvo: 'pulpito' },
 ];
+export const FIM_DO_SALAO = MISSOES.findIndex(m => m.festa) + 1; // daqui em diante vêm as ampliações
+// Jornada: depois das obras, as missões não acabam. Cada etapa pede um pouco mais e termina com um trecho da Bíblia
+const PASSOS = [['convites', n => 12 + n * 2, v => `Convide ${v} pessoas`], ['cheios', n => 2 + Math.floor(n / 6), v => `Faça ${v} cultos com a casa cheia`, 'pulpito'], ['preparos', n => 2 + Math.floor(n / 6), v => `Prepare tudo para o culto em ${v} dias`], ['acolhidos', n => 4 + Math.floor(n / 3), v => `Receba ${v} novos membros`, 'pulpito'], ['certas', n => 2 + Math.floor(n / 6), v => `Escolha a palavra certa em ${v} cultos`, 'pulpito']];
+export function jornada(n) { const [conta, quanto, t, alvo = 'passante'] = PASSOS[n % PASSOS.length], meta = quanto(n); return { t: t(meta), conta, meta, premio: 800 + Math.min(n, 30) * 60, alvo, etapa: n + 1 }; }
 
 // ---- aparência ----
 export const PELES = ['#ffd9bd', '#f0bd93', '#d79a6b', '#b0744a', '#8a5433', '#5f3822'];
