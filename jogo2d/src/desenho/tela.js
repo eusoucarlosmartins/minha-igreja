@@ -2,7 +2,7 @@
 import { T, C, por, caixa, bloco, pinta, disco, bola, risco, linha, texto, definirEscala, assar, esquecer, FONTE } from './tinta.js';
 import { movel } from './moveis.js';
 import { desenhar, aparenciaDoHeroi } from './pessoa.js';
-import { pintar, portal } from './chao.js';
+import { pintar, fundo, portal } from './chao.js';
 import * as P from '../mapa.js';
 import { nomeEm } from '../nomes.js';
 import { COMPRAS, AJUDANTES, ESTOQUE, DIA, TAREFAS, emDias, pessoaDe } from '../dados.js';
@@ -42,7 +42,7 @@ function carga(tipo, n) { if (tipo === 'caixa') return g => { g.save(); g.scale(
 
 export function quadro(g, M, t, dt, ui) {
   const z = cam.z, H = M.heroi, s = M.s, x0 = cam.x - L / 2 / z - 80, x1 = cam.x + L / 2 / z + 80, y0 = cam.y - A / 2 / z - 30, y1 = cam.y + A / 2 / z + 170, ve = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
-  const e = dpr * z, tx = Math.round((-cam.x * z + L / 2) * dpr), ty = Math.round((-cam.y * z + A / 2) * dpr); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#7fb65d'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(e, 0, 0, e, tx, ty); if (chao) g.drawImage(chao.c, -chao.ox, -chao.oy, chao.W, chao.H);
+  const e = dpr * z, tx = Math.round((-cam.x * z + L / 2) * dpr), ty = Math.round((-cam.y * z + A / 2) * dpr); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = fundo(bairro); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(e, 0, 0, e, tx, ty); if (chao) g.drawImage(chao.c, -chao.ox, -chao.oy, chao.W, chao.H);
   // telas da nave mostram o culto
   if (M.tem.has('midia')) for (const l of [-1, 1]) { const txt = ui.telao || (Math.floor(t / 6) % 2 && ui.manha) || 'Bem-vindo'; g.fillStyle = M.culto ? '#1f6f5f' : '#16544f'; g.fillRect(l * 180 - 30, P.NAVE.y0 - 68, 60, 34); texto(g, txt, l * 180, P.NAVE.y0 - 51, 10, '#fff8e8', { max: 54 }); }
   // círculos no chão

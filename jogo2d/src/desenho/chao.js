@@ -9,6 +9,7 @@ const tons = { creme: '#fff0d3', cremeE: '#f0d8ae', rodape: '#2f7d6b', topo: '#1
 
 // o chão de cada bairro: grama na Vila Nova, areia na praia, calçamento no centro e mata na serra
 const CHAO = { inicio: ['#93c86f', '#8abf66', '#6fa753', '#7fb65d'], praia: ['#f1dfae', '#ecd69d', '#cdb878', '#58b6c9'], centro: ['#cfcabd', '#c7c1b2', '#b3ac9b', '#b9b3a4'], serra: ['#7db278', '#74a86f', '#558b55', '#6a9e66'] };
+export const fundo = b => (CHAO[b] || CHAO.inicio)[b === 'praia' ? 0 : b === 'centro' ? 0 : 3]; // além do fim do terreno
 let cor = CHAO.inicio, lugar = 'inicio';
 function grama(g) {
   g.fillStyle = cor[0]; g.fillRect(-ox, -oy, W, H); const r = semente(41); g.fillStyle = cor[1]; for (let y = -oy; y < 480; y += 60) for (let x = -ox + ((y / 60) & 1) * 60; x < ox; x += 120) g.fillRect(x, y, 60, 60);
